@@ -1,5 +1,10 @@
 //! Screen capture contract. Backends live in [`sys`]; callers get one through [`default_backend`].
 
+pub mod compose;
+pub mod cursor;
+pub mod region;
+pub mod scaling;
+pub mod screen;
 pub mod sys;
 
 use crate::geometry::{Monitor, Point, Rect};
@@ -64,6 +69,12 @@ pub enum CaptureError {
     /// The OS refused access, for example macOS screen recording consent.
     PermissionDenied(String),
     Backend(String),
+}
+
+impl CaptureError {
+    pub fn backend(cause: impl fmt::Display) -> Self {
+        Self::Backend(cause.to_string())
+    }
 }
 
 impl fmt::Display for CaptureError {
