@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Speccraft
+GenericName=Screenshot Tool
+Comment=Capture and annotate screenshots
+Exec=speccraft-gui
+Icon=speccraft
+Categories=Utility;Graphics;
+Terminal=false
