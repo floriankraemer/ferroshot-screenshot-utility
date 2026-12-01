@@ -1,3 +1,5 @@
+use crate::capture::cursor::CursorImage;
+use crate::capture::screen::{Screen, WindowInfo};
 use crate::capture::{Capture, CaptureBackend, CaptureError, CaptureMode, CaptureOptions};
 use crate::geometry::{Monitor, Point, Rect};
 use image::{Rgba, RgbaImage};
@@ -105,6 +107,69 @@ impl CaptureBackend for MockBackend {
 
     fn pointer(&self) -> Option<Point> {
         self.pointer
+    }
+}
+
+/// Exposes a [`MockBackend`] through [`Screen`], so the shared desktop-cropping path can be checked
+/// against the mock's direct capture.
+pub struct MockScreen {
+    backend: MockBackend,
+    cursor: Option<CursorImage>,
+    has_windows: bool,
+}
+
+impl MockScreen {
+    pub fn new(backend: MockBackend) -> Self {
+        Self {
+            backend,
+            cursor: None,
+            has_windows: true,
+        }
+    }
+
+    pub fn with_cursor(mut self, cursor: CursorImage) -> Self {
+        self.cursor = Some(cursor);
+        self
+    }
+
+    pub fn without_windows(mut self) -> Self {
+        self.has_windows = false;
+        self
+    }
+
+    pub fn backend(&self) -> &MockBackend {
+        &self.backend
+    }
+}
+
+impl Screen for MockScreen {
+    fn monitors(&self) -> Result<Vec<Monitor>, CaptureError> {
+        CaptureBackend::monitors(&self.backend)
+    }
+
+    fn pointer(&self) -> Option<Point> {
+        CaptureBackend::pointer(&self.backend)
+    }
+
+    fn desktop(&self) -> Result<Capture, CaptureError> {
+        let opts = CaptureOptions::default();
+        self.backend.capture(&CaptureMode::FullScreen, &opts)
+    }
+
+    fn windows(&self) -> Result<Vec<WindowInfo>, CaptureError> {
+        if !self.has_windows {
+            return Err(CaptureError::Unsupported);
+        }
+        let rect = self.backend.window()?;
+        Ok(vec![WindowInfo {
+            frame: rect,
+            content: rect,
+            active: true,
+        }])
+    }
+
+    fn cursor(&self) -> Option<CursorImage> {
+        self.cursor.clone()
     }
 }
 
