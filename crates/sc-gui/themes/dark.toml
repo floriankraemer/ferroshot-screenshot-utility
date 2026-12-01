@@ -1,0 +1,8 @@
+bg = "#1B1D23"
+panel = "#23262E"
+border = "#3A3F4B"
+text = "#D8DEE9"
+dim = "#8A93A6"
+accent = "#38BDF8"
+error = "#F87171"
+base = "dark"
