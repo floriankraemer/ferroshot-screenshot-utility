@@ -1,0 +1,34 @@
+[language]
+system = "系统默认"
+
+[app]
+name = "Speccraft"
+
+[menu]
+file = "文件"
+edit = "编辑"
+view = "查看"
+help = "帮助"
+about = "关于 Speccraft"
+
+[cmd]
+capture_full_screen = "全屏"
+capture_current_monitor = "当前显示器"
+capture_active_window = "活动窗口"
+capture_window_under_cursor = "光标下的窗口"
+capture_region = "矩形区域"
+save = "保存"
+copy = "复制到剪贴板"
+undo = "撤销"
+redo = "重做"
+settings = "设置"
+quit = "退出"
+
+[welcome]
+hint = "选择一种截图模式开始截图。"
+
+[notice]
+captured = "已截取 {w}×{h} 像素"
+capture_failed = "截图失败：{reason}"
+saved = "已保存到 {path}"
+annotations.other = "{n} 个标注"

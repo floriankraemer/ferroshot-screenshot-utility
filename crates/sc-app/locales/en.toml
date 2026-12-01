@@ -1,0 +1,38 @@
+# English is the source of truth and the fallback for missing keys.
+# Plural groups use the suffixes .one .few .many .other; every plural text receives {n}.
+
+[language]
+system = "System default"
+
+[app]
+name = "Speccraft"
+
+[menu]
+file = "File"
+edit = "Edit"
+view = "View"
+help = "Help"
+about = "About Speccraft"
+
+[cmd]
+capture_full_screen = "Full screen"
+capture_current_monitor = "Current monitor"
+capture_active_window = "Active window"
+capture_window_under_cursor = "Window under cursor"
+capture_region = "Rectangular region"
+save = "Save"
+copy = "Copy to clipboard"
+undo = "Undo"
+redo = "Redo"
+settings = "Settings"
+quit = "Quit"
+
+[welcome]
+hint = "Choose a capture mode to take a screenshot."
+
+[notice]
+captured = "Captured {w}×{h} pixels"
+capture_failed = "Capture failed: {reason}"
+saved = "Saved to {path}"
+annotations.one = "{n} annotation"
+annotations.other = "{n} annotations"

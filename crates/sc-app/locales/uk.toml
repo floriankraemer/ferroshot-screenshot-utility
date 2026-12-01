@@ -1,0 +1,37 @@
+[language]
+system = "Типово для системи"
+
+[app]
+name = "Speccraft"
+
+[menu]
+file = "Файл"
+edit = "Редагування"
+view = "Вигляд"
+help = "Довідка"
+about = "Про Speccraft"
+
+[cmd]
+capture_full_screen = "Весь екран"
+capture_current_monitor = "Поточний монітор"
+capture_active_window = "Активне вікно"
+capture_window_under_cursor = "Вікно під курсором"
+capture_region = "Прямокутна область"
+save = "Зберегти"
+copy = "Копіювати до буфера обміну"
+undo = "Скасувати"
+redo = "Повторити"
+settings = "Налаштування"
+quit = "Вийти"
+
+[welcome]
+hint = "Оберіть режим знімка, щоб зробити знімок екрана."
+
+[notice]
+captured = "Знято {w}×{h} пікселів"
+capture_failed = "Не вдалося зробити знімок: {reason}"
+saved = "Збережено в {path}"
+annotations.one = "{n} анотація"
+annotations.few = "{n} анотації"
+annotations.many = "{n} анотацій"
+annotations.other = "{n} анотації"

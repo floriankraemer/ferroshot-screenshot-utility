@@ -1,0 +1,35 @@
+[language]
+system = "Predeterminado del sistema"
+
+[app]
+name = "Speccraft"
+
+[menu]
+file = "Archivo"
+edit = "Editar"
+view = "Ver"
+help = "Ayuda"
+about = "Acerca de Speccraft"
+
+[cmd]
+capture_full_screen = "Pantalla completa"
+capture_current_monitor = "Monitor actual"
+capture_active_window = "Ventana activa"
+capture_window_under_cursor = "Ventana bajo el cursor"
+capture_region = "Región rectangular"
+save = "Guardar"
+copy = "Copiar al portapapeles"
+undo = "Deshacer"
+redo = "Rehacer"
+settings = "Ajustes"
+quit = "Salir"
+
+[welcome]
+hint = "Elige un modo de captura para hacer una captura de pantalla."
+
+[notice]
+captured = "Capturados {w}×{h} píxeles"
+capture_failed = "Error en la captura: {reason}"
+saved = "Guardado en {path}"
+annotations.one = "{n} anotación"
+annotations.other = "{n} anotaciones"
