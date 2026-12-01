@@ -1,0 +1,15 @@
+[book]
+title = "Speccraft"
+description = "A screenshot and annotation tool written in Rust, modelled on KDE Spectacle."
+language = "en"
+src = "docs"
+
+[build]
+build-dir = "target/book"
+create-missing = false
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "light"
+git-repository-url = "https://github.com/floriankraemer/speccraft"
+edit-url-template = "https://github.com/floriankraemer/speccraft/edit/master/{path}"
