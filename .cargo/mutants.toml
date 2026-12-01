@@ -1,0 +1,7 @@
+# Mutants that no test can or should kill. Each line says why.
+exclude_re = [
+    # Painting and layout of the windows: checked by eye, not by tests.
+    '^crates/sc-gui/src/(app|views/.*)\.rs',
+    # Backends of systems this host does not build, and stubs without behavior.
+    '^crates/sc-core/src/capture/sys/(linux|windows|macos)\.rs',
+]
