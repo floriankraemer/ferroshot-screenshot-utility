@@ -6,6 +6,7 @@ pub mod clock;
 pub mod editor;
 pub mod hotkey;
 pub mod i18n;
+pub mod instance;
 pub mod notice;
 pub mod output;
 pub mod region;
