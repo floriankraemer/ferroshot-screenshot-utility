@@ -79,7 +79,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libwayland-dev libwayland-client0 \
         libx11-dev libxcursor-dev libxi-dev libxrandr-dev libxcb1-dev \
         libgl1 libgl1-mesa-dri libegl1 \
-        xvfb xauth \
+        xvfb xauth x11-xserver-utils imagemagick xxd \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /usr/local/cargo/registry /sccache && chmod 0777 /usr/local/cargo/registry /sccache
 
