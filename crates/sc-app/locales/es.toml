@@ -157,3 +157,43 @@ register_failed = "No se pudo registrar {key}: {reason}"
 
 [instance]
 already_running = "Speccraft ya se está ejecutando"
+
+[capture]
+on_click = "Al hacer clic"
+quit_after = "Salir tras guardar o copiar"
+take_new = "Hacer una nueva captura"
+
+[command]
+discard = "Descartar"
+global_capture = "Capturar con el modo actual (global)"
+global_full_screen = "Capturar toda la pantalla (global)"
+global_active_window = "Capturar la ventana activa (global)"
+global_region = "Capturar una región rectangular (global)"
+
+[shortcut]
+global = "Atajos globales (funcionan con la ventana oculta)"
+window = "Atajos de la ventana"
+invalid = "Atajo no válido. Ejemplo: ctrl+shift+s"
+reset = "Restablecer"
+wayland = "Los atajos globales no están disponibles en Wayland. Defínelos en la configuración de teclado de tu escritorio e inicia speccraft-gui con una opción de captura, por ejemplo --region."
+
+[appearance]
+title = "Apariencia"
+theme_system = "Sistema"
+theme_dark = "Oscuro"
+theme_light = "Claro"
+
+[general]
+remember_mode = "Recordar el último modo de captura"
+
+[launch]
+title = "Al iniciar"
+show = "Mostrar la ventana"
+take = "Hacer una captura"
+
+[save]
+choose_folder = "Elegir carpeta…"
+preview = "Vista previa"
+
+[tray]
+open = "Abrir Speccraft"

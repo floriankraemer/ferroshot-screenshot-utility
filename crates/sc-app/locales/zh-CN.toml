@@ -153,3 +153,43 @@ register_failed = "无法注册 {key}：{reason}"
 
 [instance]
 already_running = "Speccraft 已在运行"
+
+[capture]
+on_click = "点击时"
+quit_after = "保存或复制后退出"
+take_new = "截取新屏幕截图"
+
+[command]
+discard = "丢弃"
+global_capture = "用当前模式截图（全局）"
+global_full_screen = "截取整个屏幕（全局）"
+global_active_window = "截取活动窗口（全局）"
+global_region = "截取矩形区域（全局）"
+
+[shortcut]
+global = "全局快捷键（窗口隐藏时也有效）"
+window = "窗口快捷键"
+invalid = "快捷键无效。示例：ctrl+shift+s"
+reset = "重置"
+wayland = "Wayland 下无法使用全局快捷键。请在桌面环境的键盘设置中设定快捷键，并使用截图参数启动 speccraft-gui，例如 --region。"
+
+[appearance]
+title = "外观"
+theme_system = "跟随系统"
+theme_dark = "深色"
+theme_light = "浅色"
+
+[general]
+remember_mode = "记住上次的截图模式"
+
+[launch]
+title = "启动时"
+show = "显示窗口"
+take = "截取屏幕截图"
+
+[save]
+choose_folder = "选择文件夹…"
+preview = "预览"
+
+[tray]
+open = "打开 Speccraft"

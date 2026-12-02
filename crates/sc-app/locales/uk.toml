@@ -165,3 +165,43 @@ register_failed = "Не вдалося зареєструвати {key}: {reason
 
 [instance]
 already_running = "Speccraft уже запущено"
+
+[capture]
+on_click = "Після кліку"
+quit_after = "Вийти після збереження або копіювання"
+take_new = "Зробити новий знімок"
+
+[command]
+discard = "Відкинути"
+global_capture = "Знімок у поточному режимі (глобально)"
+global_full_screen = "Знімок усього екрана (глобально)"
+global_active_window = "Знімок активного вікна (глобально)"
+global_region = "Знімок прямокутної ділянки (глобально)"
+
+[shortcut]
+global = "Глобальні скорочення (працюють при схованому вікні)"
+window = "Скорочення вікна"
+invalid = "Недійсне скорочення. Приклад: ctrl+shift+s"
+reset = "Скинути"
+wayland = "Глобальні скорочення недоступні у Wayland. Налаштуйте їх у параметрах клавіатури вашого стільничного середовища та запускайте speccraft-gui з параметром знімка, наприклад --region."
+
+[appearance]
+title = "Вигляд"
+theme_system = "Системна"
+theme_dark = "Темна"
+theme_light = "Світла"
+
+[general]
+remember_mode = "Пам’ятати останній режим знімка"
+
+[launch]
+title = "Під час запуску"
+show = "Показати вікно"
+take = "Зробити знімок"
+
+[save]
+choose_folder = "Вибрати теку…"
+preview = "Попередній перегляд"
+
+[tray]
+open = "Відкрити Speccraft"

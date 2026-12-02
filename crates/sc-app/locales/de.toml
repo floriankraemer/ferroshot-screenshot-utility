@@ -157,3 +157,43 @@ register_failed = "{key} konnte nicht registriert werden: {reason}"
 
 [instance]
 already_running = "Speccraft läuft bereits"
+
+[capture]
+on_click = "Bei Klick"
+quit_after = "Nach dem Speichern oder Kopieren beenden"
+take_new = "Neuen Screenshot aufnehmen"
+
+[command]
+discard = "Verwerfen"
+global_capture = "Aufnahme mit aktuellem Modus (global)"
+global_full_screen = "Gesamten Bildschirm aufnehmen (global)"
+global_active_window = "Aktives Fenster aufnehmen (global)"
+global_region = "Rechteckigen Bereich aufnehmen (global)"
+
+[shortcut]
+global = "Globale Tastenkürzel (funktionieren bei verstecktem Fenster)"
+window = "Fensterkürzel"
+invalid = "Kein gültiges Tastenkürzel. Beispiel: ctrl+shift+s"
+reset = "Zurücksetzen"
+wayland = "Globale Tastenkürzel sind unter Wayland nicht verfügbar. Lege sie in den Tastatureinstellungen deines Desktops fest und starte speccraft-gui mit einer Aufnahme-Option, zum Beispiel --region."
+
+[appearance]
+title = "Darstellung"
+theme_system = "System"
+theme_dark = "Dunkel"
+theme_light = "Hell"
+
+[general]
+remember_mode = "Letzten Aufnahmemodus merken"
+
+[launch]
+title = "Beim Start"
+show = "Fenster anzeigen"
+take = "Screenshot aufnehmen"
+
+[save]
+choose_folder = "Ordner wählen…"
+preview = "Vorschau"
+
+[tray]
+open = "Speccraft öffnen"

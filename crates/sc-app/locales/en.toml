@@ -160,3 +160,43 @@ register_failed = "Could not register {key}: {reason}"
 
 [instance]
 already_running = "Speccraft is already running"
+
+[capture]
+on_click = "On click"
+quit_after = "Quit after saving or copying"
+take_new = "Take a New Screenshot"
+
+[command]
+discard = "Discard"
+global_capture = "Capture with the current mode (global)"
+global_full_screen = "Capture the full screen (global)"
+global_active_window = "Capture the active window (global)"
+global_region = "Capture a rectangular region (global)"
+
+[shortcut]
+global = "Global shortcuts (work while the window is hidden)"
+window = "Window shortcuts"
+invalid = "Not a valid shortcut. Example: ctrl+shift+s"
+reset = "Reset"
+wayland = "Global shortcuts are not available on Wayland. Set them in your desktop's keyboard settings and start speccraft-gui with a capture flag, for example --region."
+
+[appearance]
+title = "Appearance"
+theme_system = "System"
+theme_dark = "Dark"
+theme_light = "Light"
+
+[general]
+remember_mode = "Remember the last capture mode"
+
+[launch]
+title = "On launch"
+show = "Show the window"
+take = "Take a screenshot"
+
+[save]
+choose_folder = "Choose folder…"
+preview = "Preview"
+
+[tray]
+open = "Open Speccraft"
