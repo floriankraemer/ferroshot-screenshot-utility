@@ -3,6 +3,7 @@
 
 pub mod clipboard;
 pub mod clock;
+pub mod hotkey;
 pub mod i18n;
 pub mod session;
 
