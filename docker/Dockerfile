@@ -3,7 +3,8 @@
 # ---------------------------------------------------------------------------
 # base: pinned Rust toolchain via rustup plus common build tools.
 # ---------------------------------------------------------------------------
-FROM debian:bookworm-slim AS base
+# Ubuntu 22.04 (glibc 2.35) so the release binaries run on the oldest supported desktop distro.
+FROM ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb AS base
 
 ENV DEBIAN_FRONTEND=noninteractive \
     RUSTUP_HOME=/usr/local/rustup \
@@ -11,15 +12,30 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/usr/local/cargo/bin:$PATH
 
 ARG RUST_VERSION=1.100.0
+ARG RUSTUP_VERSION=1.29.3
+ARG RUSTUP_SHA256_X86_64=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
+ARG RUSTUP_SHA256_AARCH64=9f608c142e0e38a78957d0661ba1dfaf0b6fb37184cfaa4b9a0aa57af6184282
+ARG SCCACHE_SHA256_X86_64=67c4a96dd237c1f518f6b36083f270f9976d516f1e57fce891755ea782e50006
+ARG SCCACHE_SHA256_AARCH64=821a86343191aa1cbab74bd42f9e93c9a63bf85e4742945f40d3ae84193c1c77
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates curl build-essential pkg-config git \
     && rm -rf /var/lib/apt/lists/*
 
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \
-        sh -s -- -y --no-modify-path --profile minimal \
+RUN arch="$(uname -m)" \
+    && case "$arch" in \
+        x86_64) sha="$RUSTUP_SHA256_X86_64" ;; \
+        aarch64) sha="$RUSTUP_SHA256_AARCH64" ;; \
+        *) echo "unsupported arch $arch" >&2; exit 1 ;; \
+    esac \
+    && curl --proto '=https' --tlsv1.2 -fsSL -o /tmp/rustup-init \
+        "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/${arch}-unknown-linux-gnu/rustup-init" \
+    && echo "$sha  /tmp/rustup-init" | sha256sum -c - \
+    && chmod +x /tmp/rustup-init \
+    && /tmp/rustup-init -y --no-modify-path --profile minimal \
         --default-toolchain "${RUST_VERSION}" \
         --component clippy,rustfmt \
+    && rm /tmp/rustup-init \
     && rustc --version && cargo --version
 
 # sccache is a compiler-output cache keyed on source, flags and the target
@@ -29,9 +45,15 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \
 # `cargo install`, which would compile it from source on every image rebuild.
 ARG SCCACHE_VERSION=0.17.0
 RUN arch="$(uname -m)" \
+    && case "$arch" in \
+        x86_64) sha="$SCCACHE_SHA256_X86_64" ;; \
+        aarch64) sha="$SCCACHE_SHA256_AARCH64" ;; \
+        *) echo "unsupported arch $arch" >&2; exit 1 ;; \
+    esac \
     && dir="sccache-v${SCCACHE_VERSION}-${arch}-unknown-linux-musl" \
     && curl -fsSL -o /tmp/sccache.tar.gz \
       "https://github.com/mozilla/sccache/releases/download/v${SCCACHE_VERSION}/${dir}.tar.gz" \
+    && echo "$sha  /tmp/sccache.tar.gz" | sha256sum -c - \
     && tar -xzf /tmp/sccache.tar.gz -C /tmp \
     && mv "/tmp/${dir}/sccache" /usr/local/cargo/bin/sccache \
     && chmod +x /usr/local/cargo/bin/sccache \
