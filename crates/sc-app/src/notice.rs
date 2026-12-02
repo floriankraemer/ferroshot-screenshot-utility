@@ -8,6 +8,21 @@ use sc_core::capture::CaptureError;
 use sc_core::encode::EncodeError;
 use std::path::Path;
 
+/// Escapes the three characters that start markup, so captured text such as a window title or a path
+/// cannot be read as tags in a notification body.
+pub fn escape_markup(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
 fn shown(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
@@ -118,6 +133,16 @@ impl SessionEvent {
 mod tests {
     use super::*;
     use crate::clipboard::ClipboardError;
+
+    #[test]
+    fn markup_characters_are_escaped_and_ampersands_only_once() {
+        assert_eq!(
+            escape_markup("<b>a & b</b>"),
+            "&lt;b&gt;a &amp; b&lt;/b&gt;"
+        );
+        assert_eq!(escape_markup("plain ü"), "plain ü");
+        assert_eq!(escape_markup("&lt;"), "&amp;lt;");
+    }
 
     #[test]
     fn outcomes_and_errors_resolve_to_real_texts() {
