@@ -8,6 +8,7 @@ pub mod hotkey;
 pub mod i18n;
 pub mod notice;
 pub mod output;
+pub mod region;
 pub mod session;
 
 pub use clipboard::{ClipboardError, ClipboardSink};
