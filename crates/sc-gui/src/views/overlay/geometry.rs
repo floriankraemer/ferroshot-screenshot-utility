@@ -5,12 +5,14 @@ use egui::{Pos2, Rect, Vec2, pos2, vec2};
 use sc_core::capture::Capture;
 use sc_core::geometry::{Monitor, Point, Rect as PixelRect};
 
-fn valid_scale(scale: f32) -> f32 {
-    if scale.is_finite() && scale > 0.0 {
-        scale
-    } else {
-        1.0
-    }
+/// The density to size a window with: the one egui reports for the window once it exists, else the
+/// one the capture backend reported for the monitor, else 1.
+pub fn pixels_per_point(native: Option<f32>, reported: f32) -> f32 {
+    [native, Some(reported)]
+        .into_iter()
+        .flatten()
+        .find(|scale| scale.is_finite() && *scale > 0.0)
+        .unwrap_or(1.0)
 }
 
 /// The monitors to cover, or one stand-in for the whole capture when the backend reported none.
@@ -28,8 +30,7 @@ pub fn monitors_of(capture: &Capture) -> Vec<Monitor> {
 }
 
 /// Position and size, in points, of the window that covers `monitor`.
-pub fn window_for(monitor: &Monitor) -> (Pos2, Vec2) {
-    let scale = valid_scale(monitor.scale);
+pub fn window_for(monitor: &Monitor, scale: f32) -> (Pos2, Vec2) {
     let r = &monitor.rect;
     (
         pos2(r.x as f32 / scale, r.y as f32 / scale),
@@ -88,7 +89,7 @@ mod tests {
     #[test]
     fn a_monitor_left_of_the_primary_keeps_its_negative_origin() {
         let left = monitor(1, PixelRect::new(-1920, 0, 1920, 1080), 1.0);
-        let (pos, size) = window_for(&left);
+        let (pos, size) = window_for(&left, 1.0);
         assert_eq!((pos, size), (pos2(-1920.0, 0.0), vec2(1920.0, 1080.0)));
         let p = to_desktop(&left.rect, pos2(10.0, 20.0), 1.0);
         assert_eq!(p, Point { x: -1910, y: 20 });
@@ -97,7 +98,7 @@ mod tests {
     #[test]
     fn a_hidpi_monitor_is_half_as_many_points_as_pixels() {
         let hidpi = monitor(2, PixelRect::new(1920, 0, 3840, 2160), 2.0);
-        let (pos, size) = window_for(&hidpi);
+        let (pos, size) = window_for(&hidpi, 2.0);
         assert_eq!((pos, size), (pos2(960.0, 0.0), vec2(1920.0, 1080.0)));
         assert_eq!(
             to_desktop(&hidpi.rect, pos2(100.5, 50.0), 2.0),
@@ -106,9 +107,19 @@ mod tests {
     }
 
     #[test]
-    fn a_broken_scale_counts_as_one() {
-        let odd = monitor(3, PixelRect::new(0, 0, 100, 100), 0.0);
-        assert_eq!(window_for(&odd).1, vec2(100.0, 100.0));
+    fn the_density_egui_reports_wins_over_the_one_the_backend_reported() {
+        assert_eq!(pixels_per_point(Some(1.5), 2.0), 1.5);
+        assert_eq!(pixels_per_point(None, 2.0), 2.0);
+        assert_eq!(pixels_per_point(Some(0.0), 2.0), 2.0);
+        assert_eq!(pixels_per_point(Some(f32::NAN), 0.0), 1.0);
+        assert_eq!(pixels_per_point(None, f32::INFINITY), 1.0);
+    }
+
+    #[test]
+    fn a_window_is_sized_from_the_density_it_is_given_not_the_monitor_scale() {
+        let monitor = monitor(2, PixelRect::new(1500, 0, 3000, 1500), 1.0);
+        let (pos, size) = window_for(&monitor, 1.5);
+        assert_eq!((pos, size), (pos2(1000.0, 0.0), vec2(2000.0, 1000.0)));
     }
 
     #[test]

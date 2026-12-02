@@ -32,6 +32,7 @@ pub struct OverlayViewState {
     capture: Option<CaptureIdentity>,
     textures: HashMap<u32, Vec<Tile>>,
     focused: HashSet<u32>,
+    native_scales: HashMap<u32, f32>,
     #[cfg(test)]
     bounds: HashMap<u32, Rect>,
 }
@@ -63,6 +64,11 @@ impl OverlayViewState {
     fn first_frame(&mut self, monitor: &Monitor) -> bool {
         self.focused.insert(monitor.id)
     }
+
+    fn window_scale(&self, monitor: &Monitor) -> f32 {
+        let native = self.native_scales.get(&monitor.id).copied();
+        geometry::pixels_per_point(native, monitor.scale)
+    }
 }
 
 /// The part of the snapshot on `monitor`, tiled to fit the GPU; tile areas are in image pixels.
@@ -91,16 +97,18 @@ pub fn show(
     state.follow(desktop);
     for monitor in geometry::monitors_of(desktop) {
         let id = ViewportId::from_hash_of(("region-overlay", monitor.id));
-        let raised = ctx.show_viewport_immediate(id, builder(&monitor), |ui, _class| {
-            window(ui, &monitor, selector, desktop, state)
-        });
+        let window_scale = state.window_scale(&monitor);
+        let raised =
+            ctx.show_viewport_immediate(id, builder(&monitor, window_scale), |ui, _class| {
+                window(ui, &monitor, selector, desktop, state)
+            });
         actions.extend(raised);
     }
     actions
 }
 
-fn builder(monitor: &Monitor) -> ViewportBuilder {
-    let (position, size) = geometry::window_for(monitor);
+fn builder(monitor: &Monitor, pixels_per_point: f32) -> ViewportBuilder {
+    let (position, size) = geometry::window_for(monitor, pixels_per_point);
     ViewportBuilder::default()
         .with_title(t("app.name"))
         .with_decorations(false)
@@ -119,6 +127,9 @@ fn window(
     state: &mut OverlayViewState,
 ) -> Option<Action> {
     let ctx = ui.ctx().clone();
+    if let Some(native) = ctx.input(|i| i.viewport().native_pixels_per_point) {
+        state.native_scales.insert(monitor.id, native);
+    }
     if state.first_frame(monitor) {
         ctx.send_viewport_cmd(ViewportCommand::Focus);
     }
