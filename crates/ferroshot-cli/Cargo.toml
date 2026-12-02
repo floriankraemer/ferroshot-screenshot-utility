@@ -17,7 +17,7 @@ arboard = { version = "3.7.0", default-features = false, features = ["image-data
 clap = { version = "4.6.10", features = ["derive"] }
 image = { version = "0.25.10", default-features = false }
 jiff = { version = "1.0.3", features = ["tz-system"] }
-ferroshot-core = { version = "0.1.0", path = "../ferroshot-core" }
+ferroshot-core = { path = "../ferroshot-core" }
 serde_json = "1.0.154"
 
 [build-dependencies]
