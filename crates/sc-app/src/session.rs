@@ -212,6 +212,31 @@ impl Session {
         }
     }
 
+    /// Narrows the current capture, a desktop snapshot, to `region`. The snapshot leaves the history
+    /// and the cropped capture takes its place.
+    pub fn select_region(&mut self, region: Rect) -> Result<&Capture, CaptureError> {
+        let snapshot = self
+            .capture
+            .clone()
+            .ok_or(CaptureError::InvalidRegion(region))?;
+        let cropped = sc_core::capture::region::crop(&snapshot, region)?;
+        self.forget(&snapshot);
+        self.store(CaptureMode::Region(region), cropped);
+        Ok(self.capture.as_deref().expect("capture was just stored"))
+    }
+
+    /// Like [`Session::discard`], and the capture does not stay in the history either.
+    pub fn drop_current(&mut self) {
+        if let Some(capture) = self.capture.clone() {
+            self.forget(&capture);
+        }
+        self.discard();
+    }
+
+    fn forget(&mut self, capture: &Arc<Capture>) {
+        self.history.retain(|kept| !Arc::ptr_eq(kept, capture));
+    }
+
     pub fn discard(&mut self) {
         self.generation += 1;
         self.countdown = None;
@@ -319,6 +344,36 @@ mod tests {
             std::thread::sleep(Duration::from_millis(2));
         }
         panic!("no capture result within 5 s");
+    }
+
+    #[test]
+    fn select_region_replaces_the_snapshot_with_the_cropped_capture() {
+        let mut session = session();
+        session.take(&CaptureMode::FullScreen).unwrap();
+        let region = Rect::new(10, 20, 30, 40);
+        let cropped = session.select_region(region).unwrap();
+        assert_eq!(cropped.origin, region);
+        assert_eq!(session.history().len(), 1);
+        assert_eq!(session.last_region(), Some(region));
+        assert_eq!(session.state(), State::Captured);
+    }
+
+    #[test]
+    fn select_region_without_a_snapshot_or_outside_the_desktop_fails() {
+        let mut session = session();
+        assert!(session.select_region(Rect::new(0, 0, 5, 5)).is_err());
+        session.take(&CaptureMode::FullScreen).unwrap();
+        assert!(session.select_region(Rect::new(5000, 0, 5, 5)).is_err());
+        assert_eq!(session.history().len(), 1);
+    }
+
+    #[test]
+    fn drop_current_removes_the_capture_from_the_history() {
+        let mut session = session();
+        session.take(&CaptureMode::FullScreen).unwrap();
+        session.drop_current();
+        assert_eq!(session.history().len(), 0);
+        assert_eq!(session.state(), State::Idle);
     }
 
     #[test]
