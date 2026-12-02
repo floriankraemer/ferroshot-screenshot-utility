@@ -229,7 +229,7 @@ fn paint(
     let accent = ui.visuals().selection.stroke.color;
     painter.rect_filled(rect, 0.0, ui.visuals().extreme_bg_color);
     let image = state.image_area(proj, editor);
-    for tile in state.textures.tiles(ui.ctx(), editor) {
+    for tile in state.textures.tiles(ui.ctx(), editor, proj.zoom) {
         tile.paint(&painter, proj.rect_to_screen(&tile.area));
     }
     painter.rect_stroke(
