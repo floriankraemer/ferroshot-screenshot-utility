@@ -19,6 +19,14 @@ pub enum AfterCapture {
     SaveAndCopy,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OnLaunch {
+    #[default]
+    ShowWindow,
+    TakeScreenshot,
+}
+
 /// Stored as `settings.toml`; keys missing from the file keep their default.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -34,6 +42,13 @@ pub struct Settings {
     pub include_pointer: bool,
     pub include_decorations: bool,
     pub include_shadow: bool,
+    pub on_launch: OnLaunch,
+    /// Whether the mode picked in the main window becomes `default_mode`.
+    pub remember_mode: bool,
+    /// Close the application once a capture was saved or copied.
+    pub quit_after_output: bool,
+    /// Wait for a mouse click instead of the `delay_ms` countdown.
+    pub capture_on_click: bool,
     /// Theme id: a built-in name or the file stem of a user theme.
     pub theme: String,
     /// Language code of `sc_app::i18n::Language`; `system` follows the OS.
@@ -56,6 +71,10 @@ impl Default for Settings {
             include_pointer: options.include_pointer,
             include_decorations: options.include_decorations,
             include_shadow: options.include_shadow,
+            on_launch: OnLaunch::default(),
+            remember_mode: true,
+            quit_after_output: false,
+            capture_on_click: false,
             theme: "dark".into(),
             language: "system".into(),
             keymap: BTreeMap::new(),
