@@ -47,11 +47,11 @@ debug:
 release:
 	$(CARGO) build --workspace --release
 
-## Build and start the egui explorer: make gui ARGS=/usr
+## Build and run the GUI (speccraft-gui), e.g. make gui ARGS=--help
 gui:
 	$(CARGO) run --release -p sc-gui -- $(ARGS)
 
-## Build and run the console lister: make cli ARGS="walk /usr --quiet"
+## Build and run the console capture tool (speccraft), e.g. make cli ARGS="-f -o /tmp/s.png"
 cli:
 	$(CARGO) run --release -p sc-cli -- $(ARGS)
 
@@ -81,9 +81,9 @@ coupling:
 		$(CARGO) coupling --check --no-git --max-critical=0 --max-circular=0 --min-grade=C crates/$$crate/src || exit 1; \
 	done
 
-## Known vulnerabilities in Cargo.lock (needs cargo-audit and network access)
+## Advisories and warnings for Cargo.lock, new ones fail (needs cargo-audit and network access)
 audit:
-	$(CARGO) audit
+	$(CARGO) audit --deny warnings
 
 ## Format all crates
 fmt:
