@@ -177,7 +177,7 @@ pub const COMMANDS: &[Def] = &[
         Command::GlobalActiveWindow,
         "global_active_window",
         "command.global_active_window",
-        "Meta+Print",
+        ACTIVE_WINDOW_KEY,
     ),
     global(
         Command::GlobalRegion,
@@ -186,6 +186,13 @@ pub const COMMANDS: &[Def] = &[
         "Meta+Shift+Print",
     ),
 ];
+
+/// Windows reserves Win+PrintScreen for its own screenshot, so `RegisterHotKey` always refuses it there.
+const ACTIVE_WINDOW_KEY: &str = if cfg!(windows) {
+    "Ctrl+Print"
+} else {
+    "Meta+Print"
+};
 
 impl Command {
     pub fn from_id(id: &str) -> Option<Self> {
