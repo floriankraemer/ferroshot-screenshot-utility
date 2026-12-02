@@ -5,6 +5,7 @@ pub mod clipboard;
 pub mod clock;
 pub mod hotkey;
 pub mod i18n;
+pub mod output;
 pub mod session;
 
 pub use clipboard::{ClipboardError, ClipboardSink};
