@@ -4,7 +4,8 @@
 pub mod clipboard;
 pub mod clock;
 pub mod i18n;
+pub mod session;
 
 pub use clipboard::{ClipboardError, ClipboardSink};
 pub use sc_core::settings::AfterCapture;
-pub use session::{Session, State};
+pub use session::{CaptureRequest, Session, SessionEvent, State};
