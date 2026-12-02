@@ -2,14 +2,14 @@
 system = "Systemstandard"
 
 [app]
-name = "Speccraft"
+name = "Ferroshot"
 
 [menu]
 file = "Datei"
 edit = "Bearbeiten"
 view = "Ansicht"
 help = "Hilfe"
-about = "Über Speccraft"
+about = "Über Ferroshot"
 
 [cmd]
 capture_full_screen = "Gesamter Bildschirm"
@@ -156,7 +156,7 @@ conflict = "{key} wird bereits von {other} verwendet"
 register_failed = "{key} konnte nicht registriert werden: {reason}"
 
 [instance]
-already_running = "Speccraft läuft bereits"
+already_running = "Ferroshot läuft bereits"
 
 [capture]
 on_click = "Bei Klick"
@@ -175,7 +175,7 @@ global = "Globale Tastenkürzel (funktionieren bei verstecktem Fenster)"
 window = "Fensterkürzel"
 invalid = "Kein gültiges Tastenkürzel. Beispiel: ctrl+shift+s"
 reset = "Zurücksetzen"
-wayland = "Globale Tastenkürzel sind unter Wayland nicht verfügbar. Lege sie in den Tastatureinstellungen deines Desktops fest und starte speccraft-gui mit einer Aufnahme-Option, zum Beispiel --region."
+wayland = "Globale Tastenkürzel sind unter Wayland nicht verfügbar. Lege sie in den Tastatureinstellungen deines Desktops fest und starte ferroshot-gui mit einer Aufnahme-Option, zum Beispiel --region."
 
 [appearance]
 title = "Darstellung"
@@ -196,4 +196,4 @@ choose_folder = "Ordner wählen…"
 preview = "Vorschau"
 
 [tray]
-open = "Speccraft öffnen"
+open = "Ferroshot öffnen"

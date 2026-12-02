@@ -165,7 +165,7 @@ body {
 }
 
 .content main > h1:first-child::before {
-  content: "speccraft";
+  content: "ferroshot";
   display: block;
   margin-bottom: 12px;
   color: var(--fk-navy);
@@ -285,7 +285,7 @@ body::before {
   width: 40px;
   height: 40px;
   margin-right: 8px;
-  background: url("../../assets/speccraft-icon.png") center / contain no-repeat;
+  background: url("../../assets/ferroshot-icon.png") center / contain no-repeat;
 }
 
 #mdbook-menu-bar .menu-title {

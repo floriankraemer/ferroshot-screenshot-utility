@@ -1,4 +1,4 @@
-//! `speccraft`: console front end of the screenshot tool. Parse, plan, then execute against injected ports.
+//! `ferroshot`: console front end of the screenshot tool. Parse, plan, then execute against injected ports.
 
 pub mod args;
 pub mod clipboard;

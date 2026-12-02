@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Speccraft
+Name=Ferroshot
 GenericName=Screenshot Tool
 Comment=Capture and annotate screenshots
-Exec=speccraft-gui
-Icon=speccraft
+Exec=ferroshot-gui
+Icon=ferroshot
 Categories=Graphics;Utility;
 Terminal=false

@@ -1,10 +1,10 @@
-Package: speccraft
+Package: ferroshot
 Version: @VERSION@
 Section: graphics
 Priority: optional
 Architecture: @ARCH@
 Maintainer: Florian Kraemer
-Homepage: https://github.com/floriankraemer/speccraft
-Description: speccraft screenshot and annotation tool
+Homepage: https://github.com/floriankraemer/ferroshot
+Description: ferroshot screenshot and annotation tool
  A screenshot tool with annotations, modelled on KDE Spectacle, with an egui GUI
- (speccraft-gui) and a console front end (speccraft).
+ (ferroshot-gui) and a console front end (ferroshot).

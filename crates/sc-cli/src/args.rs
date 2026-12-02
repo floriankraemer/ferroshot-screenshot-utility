@@ -5,7 +5,7 @@ use std::path::PathBuf;
 /// Mirrors the Spectacle command line. Flags that need a GUI are accepted and have no effect.
 #[derive(Parser, Debug)]
 #[command(
-    name = "speccraft",
+    name = "ferroshot",
     version,
     about = "Screenshot and annotation tool",
     arg_required_else_help = true,
@@ -101,7 +101,7 @@ mod tests {
     use clap::CommandFactory;
 
     fn parse(argv: &[&str]) -> Result<Args, clap::Error> {
-        Args::try_parse_from([&["speccraft"], argv].concat())
+        Args::try_parse_from([&["ferroshot"], argv].concat())
     }
 
     #[test]

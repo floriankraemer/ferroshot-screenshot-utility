@@ -169,7 +169,7 @@ fn stage(path: &Path, bytes: &[u8]) -> std::io::Result<NamedTempFile> {
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     let mut file = Builder::new()
-        .prefix(".speccraft-")
+        .prefix(".ferroshot-")
         .suffix(".tmp")
         .tempfile_in(dir)?;
     file.write_all(bytes)?;

@@ -2,14 +2,14 @@
 system = "Predeterminado del sistema"
 
 [app]
-name = "Speccraft"
+name = "Ferroshot"
 
 [menu]
 file = "Archivo"
 edit = "Editar"
 view = "Ver"
 help = "Ayuda"
-about = "Acerca de Speccraft"
+about = "Acerca de Ferroshot"
 
 [cmd]
 capture_full_screen = "Pantalla completa"
@@ -156,7 +156,7 @@ conflict = "{key} ya lo usa {other}"
 register_failed = "No se pudo registrar {key}: {reason}"
 
 [instance]
-already_running = "Speccraft ya se está ejecutando"
+already_running = "Ferroshot ya se está ejecutando"
 
 [capture]
 on_click = "Al hacer clic"
@@ -175,7 +175,7 @@ global = "Atajos globales (funcionan con la ventana oculta)"
 window = "Atajos de la ventana"
 invalid = "Atajo no válido. Ejemplo: ctrl+shift+s"
 reset = "Restablecer"
-wayland = "Los atajos globales no están disponibles en Wayland. Defínelos en la configuración de teclado de tu escritorio e inicia speccraft-gui con una opción de captura, por ejemplo --region."
+wayland = "Los atajos globales no están disponibles en Wayland. Defínelos en la configuración de teclado de tu escritorio e inicia ferroshot-gui con una opción de captura, por ejemplo --region."
 
 [appearance]
 title = "Apariencia"
@@ -196,4 +196,4 @@ choose_folder = "Elegir carpeta…"
 preview = "Vista previa"
 
 [tray]
-open = "Abrir Speccraft"
+open = "Abrir Ferroshot"

@@ -3,13 +3,13 @@ ARGS   ?=
 DOCKER ?= docker
 MUTANTS_EXCLUDE = --exclude '**/*tests.rs'
 DOCKERFILE := docker/Dockerfile
-LINUX_IMAGE := speccraft-linux-builder
+LINUX_IMAGE := ferroshot-linux-builder
 
 # Named volumes so the crate registry and the sccache store survive `--rm`.
 # The image chmods both mountpoints 0777, so any uid can write them.
 DOCKER_MOUNTS = -v "$(CURDIR)":/workspace -w /workspace \
-	-v speccraft-cargo-registry:/usr/local/cargo/registry \
-	-v speccraft-sccache:/sccache
+	-v ferroshot-cargo-registry:/usr/local/cargo/registry \
+	-v ferroshot-sccache:/sccache
 
 # Run as the developer who owns the checkout, not root: `/workspace` is a bind
 # mount, and a root container would leave `target/` owned by root on the host.
@@ -47,11 +47,11 @@ debug:
 release:
 	$(CARGO) build --workspace --release
 
-## Build and run the GUI (speccraft-gui), e.g. make gui ARGS=--help
+## Build and run the GUI (ferroshot-gui), e.g. make gui ARGS=--help
 gui:
 	$(CARGO) run --release -p sc-gui -- $(ARGS)
 
-## Build and run the console capture tool (speccraft), e.g. make cli ARGS="-f -o /tmp/s.png"
+## Build and run the console capture tool (ferroshot), e.g. make cli ARGS="-f -o /tmp/s.png"
 cli:
 	$(CARGO) run --release -p sc-cli -- $(ARGS)
 
@@ -109,11 +109,11 @@ linux-image:
 ## Linux and Windows artifacts (macOS needs a Mac: see build-osx)
 build: build-linux build-windows
 
-## Export dist/linux/ (speccraft-gui, speccraft) built in Docker
+## Export dist/linux/ (ferroshot-gui, ferroshot) built in Docker
 build-linux:
 	$(DOCKER) buildx build --target linux-artifact -f $(DOCKERFILE) --output type=local,dest=dist/ .
 
-## Export dist/windows/ (speccraft-gui.exe, speccraft.exe) cross-built with mingw-w64
+## Export dist/windows/ (ferroshot-gui.exe, ferroshot.exe) cross-built with mingw-w64
 build-windows:
 	$(DOCKER) buildx build --target windows-artifact -f $(DOCKERFILE) --output type=local,dest=dist/ .
 
@@ -122,7 +122,7 @@ build-osx:
 	@if [ "$$(uname -s)" != Darwin ]; then echo "build-osx needs a macOS host (Apple SDK cannot run in a Linux container)" >&2; exit 1; fi
 	$(CARGO) build --release --workspace
 	mkdir -p dist/macos
-	cp target/release/speccraft-gui target/release/speccraft dist/macos/
+	cp target/release/ferroshot-gui target/release/ferroshot dist/macos/
 
 ##@ Maintenance
 

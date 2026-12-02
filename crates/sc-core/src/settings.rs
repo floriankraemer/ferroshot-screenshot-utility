@@ -6,7 +6,7 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 pub const MAX_DELAY_MS: u32 = 60_000;
-const APP_DIR: &str = "speccraft";
+const APP_DIR: &str = "ferroshot";
 const FILE_NAME: &str = "settings.toml";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -174,7 +174,7 @@ fn default_table() -> toml::Table {
     toml::Table::try_from(Settings::default()).unwrap_or_default()
 }
 
-/// `<config dir>/speccraft/settings.toml` of the current OS, if it has a config dir.
+/// `<config dir>/ferroshot/settings.toml` of the current OS, if it has a config dir.
 pub fn config_path() -> Option<PathBuf> {
     dirs::config_dir().map(|dir| dir.join(APP_DIR).join(FILE_NAME))
 }
@@ -298,7 +298,7 @@ mod tests {
     #[test]
     fn config_path_ends_with_app_file() {
         if let Some(path) = config_path() {
-            assert!(path.ends_with("speccraft/settings.toml"));
+            assert!(path.ends_with("ferroshot/settings.toml"));
         }
     }
 }

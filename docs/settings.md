@@ -4,9 +4,9 @@ Settings are stored in `settings.toml` in the config folder of the operating sys
 
 | System | Path |
 | --- | --- |
-| Linux | `$XDG_CONFIG_HOME/speccraft/settings.toml`, or `~/.config/speccraft/settings.toml` |
-| Windows | `%APPDATA%\speccraft\settings.toml` |
-| macOS | `~/Library/Application Support/speccraft/settings.toml` |
+| Linux | `$XDG_CONFIG_HOME/ferroshot/settings.toml`, or `~/.config/ferroshot/settings.toml` |
+| Windows | `%APPDATA%\ferroshot\settings.toml` |
+| macOS | `~/Library/Application Support/ferroshot/settings.toml` |
 
 A missing file means defaults.
 A key that is missing, has the wrong type, or is out of range falls back to its default without discarding the other keys.

@@ -2,14 +2,14 @@
 system = "Типово для системи"
 
 [app]
-name = "Speccraft"
+name = "Ferroshot"
 
 [menu]
 file = "Файл"
 edit = "Редагування"
 view = "Вигляд"
 help = "Довідка"
-about = "Про Speccraft"
+about = "Про Ferroshot"
 
 [cmd]
 capture_full_screen = "Весь екран"
@@ -164,7 +164,7 @@ conflict = "{key} уже використовує {other}"
 register_failed = "Не вдалося зареєструвати {key}: {reason}"
 
 [instance]
-already_running = "Speccraft уже запущено"
+already_running = "Ferroshot уже запущено"
 
 [capture]
 on_click = "Після кліку"
@@ -183,7 +183,7 @@ global = "Глобальні скорочення (працюють при сх�
 window = "Скорочення вікна"
 invalid = "Недійсне скорочення. Приклад: ctrl+shift+s"
 reset = "Скинути"
-wayland = "Глобальні скорочення недоступні у Wayland. Налаштуйте їх у параметрах клавіатури вашого стільничного середовища та запускайте speccraft-gui з параметром знімка, наприклад --region."
+wayland = "Глобальні скорочення недоступні у Wayland. Налаштуйте їх у параметрах клавіатури вашого стільничного середовища та запускайте ferroshot-gui з параметром знімка, наприклад --region."
 
 [appearance]
 title = "Вигляд"
@@ -204,4 +204,4 @@ choose_folder = "Вибрати теку…"
 preview = "Попередній перегляд"
 
 [tray]
-open = "Відкрити Speccraft"
+open = "Відкрити Ferroshot"

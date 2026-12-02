@@ -7,7 +7,7 @@ edition = "2024"
 version = "0.1.0"
 publish = false
 authors = ["Florian Krämer"]
-repository = "https://github.com/floriankraemer/speccraft"
+repository = "https://github.com/floriankraemer/ferroshot"
 license = "GPL-3.0-only"
 rust-version = "1.100"
 

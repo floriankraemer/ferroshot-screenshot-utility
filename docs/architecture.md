@@ -21,8 +21,8 @@ The Mermaid diagrams render on GitHub; the mdBook site shows them as code.
 ```mermaid
 flowchart LR
     user([User])
-    gui[speccraft-gui]
-    cli[speccraft]
+    gui[ferroshot-gui]
+    cli[ferroshot]
     user --> gui
     user --> cli
     gui --> os[(Screen, clipboard, files)]
@@ -62,8 +62,8 @@ flowchart TD
 | --- | --- | --- |
 | `sc-core` | | Domain without UI: `Rect`, `Monitor`, `CaptureBackend` and the per-OS backends, `Document` with shapes, undo and rendering, encoders, file name templates, `Settings` |
 | `sc-app` | | UI-agnostic application layer: `Session` capture state machine, `Editor`, region selection, `Output` (save, copy, open), i18n catalogs, hotkey specs, single-instance guard |
-| `sc-gui` | `speccraft-gui` | egui presentation. Views raise `Action`s, `App` runs them against the `Session` |
-| `sc-cli` | `speccraft` | Console front end with Spectacle compatible flags, see [Command line](cli.md) |
+| `sc-gui` | `ferroshot-gui` | egui presentation. Views raise `Action`s, `App` runs them against the `Session` |
+| `sc-cli` | `ferroshot` | Console front end with Spectacle compatible flags, see [Command line](cli.md) |
 | `icon-theme` | | Embedded Material icon theme, packed from `third_party/`; used by the GUI |
 
 The diagram shows the layering; each crate's `Cargo.toml` lists its exact dependencies.

@@ -1,5 +1,5 @@
 [book]
-title = "Speccraft"
+title = "Ferroshot"
 description = "A screenshot and annotation tool written in Rust, modelled on KDE Spectacle."
 language = "en"
 src = "docs"
@@ -11,6 +11,6 @@ create-missing = false
 [output.html]
 default-theme = "light"
 preferred-dark-theme = "light"
-additional-css = ["docs/assets/speccraft.css"]
-git-repository-url = "https://github.com/floriankraemer/speccraft"
-edit-url-template = "https://github.com/floriankraemer/speccraft/edit/master/{path}"
+additional-css = ["docs/assets/ferroshot.css"]
+git-repository-url = "https://github.com/floriankraemer/ferroshot"
+edit-url-template = "https://github.com/floriankraemer/ferroshot/edit/master/{path}"

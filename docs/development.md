@@ -13,8 +13,8 @@ Run `make` for the list.
 
 | Target | What it does |
 | --- | --- |
-| `make gui` | Release build, then start `speccraft-gui` |
-| `make cli ARGS="--version"` | Release build, then run `speccraft` |
+| `make gui` | Release build, then start `ferroshot-gui` |
+| `make cli ARGS="--version"` | Release build, then run `ferroshot` |
 | `make debug`, `make release` | Build the workspace |
 | `make test` | Tests on the host |
 | `make lint` | Clippy with `-D warnings` |
@@ -39,7 +39,7 @@ CI fails when code crosses these thresholds:
 - Coupling: `make coupling` runs [cargo-coupling](https://crates.io/crates/cargo-coupling) per crate and fails on any circular module dependency or a health grade below C.
   Settings live in `.coupling.toml`.
 - Dependencies: `make audit` checks `Cargo.lock` against the [RustSec advisory database](https://rustsec.org).
-- Tests, formatting and clippy run on Linux, Windows and macOS, followed by a smoke run of `speccraft --version`.
+- Tests, formatting and clippy run on Linux, Windows and macOS, followed by a smoke run of `ferroshot --version`.
 
 Fix a finding by splitting the code, not by raising a threshold or adding `#[allow]`.
 
@@ -51,8 +51,8 @@ Five crates with downward dependencies; see [Architecture](architecture.md).
 | --- | --- |
 | `sc-core` | Domain without UI: geometry, capture backends, annotation engine, encoders, naming, settings |
 | `sc-app` | Session state machine, editor model, output, i18n, hotkey specs |
-| `sc-gui` | egui presentation, binary `speccraft-gui` |
-| `sc-cli` | Console front end, binary `speccraft` |
+| `sc-gui` | egui presentation, binary `ferroshot-gui` |
+| `sc-cli` | Console front end, binary `ferroshot` |
 | `icon-theme` | Embedded Material icon theme |
 
 Rules that matter when you add code:

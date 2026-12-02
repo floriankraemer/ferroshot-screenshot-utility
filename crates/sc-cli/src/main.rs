@@ -25,7 +25,7 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
-            eprintln!("speccraft: {err}");
+            eprintln!("ferroshot: {err}");
             ExitCode::from(err.exit_code())
         }
     }

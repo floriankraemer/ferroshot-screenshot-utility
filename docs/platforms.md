@@ -1,6 +1,6 @@
 # Platforms
 
-Speccraft captures through a different mechanism on each system.
+Ferroshot captures through a different mechanism on each system.
 This page lists what each one can and cannot do.
 
 | | Linux X11 | Linux Wayland | Windows | macOS |
@@ -16,7 +16,7 @@ This page lists what each one can and cannot do.
 
 ## Linux
 
-Speccraft reads `WAYLAND_DISPLAY`, `XDG_SESSION_TYPE` and `DISPLAY`.
+Ferroshot reads `WAYLAND_DISPLAY`, `XDG_SESSION_TYPE` and `DISPLAY`.
 Wayland wins whenever it runs, because under XWayland an X11 grab sees only X clients.
 
 ### X11
@@ -27,7 +27,7 @@ A window manager that does not set them makes the window modes fail with "not su
 ### Wayland
 
 The compositor hides windows, monitors and the pointer from applications.
-The only portable way is the Screenshot request of `xdg-desktop-portal`, so Speccraft asks for one picture of the whole desktop and crops it.
+The only portable way is the Screenshot request of `xdg-desktop-portal`, so Ferroshot asks for one picture of the whole desktop and crops it.
 The consequences:
 
 - The window modes fail, because the portal gives no window list.
@@ -42,7 +42,7 @@ The consequences:
 ### Global shortcuts on Wayland
 
 Applications cannot grab keys globally on Wayland.
-Bind a key in your desktop environment to the command line instead, for example `speccraft -f` for the whole desktop.
+Bind a key in your desktop environment to the command line instead, for example `ferroshot -f` for the whole desktop.
 The GUI registers them on X11, Windows and macOS.
 
 ### Clipboard
@@ -53,7 +53,7 @@ It stays running for up to 30 seconds, or until another program takes the clipbo
 ## Windows
 
 The GUI process is per-monitor DPI aware, so coordinates are physical pixels.
-The release is a zip with `speccraft-gui.exe` and `speccraft.exe`.
+The release is a zip with `ferroshot-gui.exe` and `ferroshot.exe`.
 The binaries are not code-signed, so SmartScreen may warn on first start.
 
 ## macOS
@@ -65,11 +65,11 @@ There is no Intel build.
 
 macOS refuses screen capture until the user allows it.
 
-1. Start Speccraft and take a capture.
+1. Start Ferroshot and take a capture.
    The first attempt fails with "Permission denied".
 2. Open System Settings, Privacy & Security, Screen Recording.
-3. Switch Speccraft on.
-4. Quit Speccraft and start it again.
+3. Switch Ferroshot on.
+4. Quit Ferroshot and start it again.
    macOS applies the permission only to processes that start afterwards.
 
 The command line needs the permission for the terminal program that runs it.
@@ -77,10 +77,10 @@ The command line needs the permission for the terminal program that runs it.
 ### Unsigned dmg
 
 There is no Apple Developer account behind the release yet, so Gatekeeper refuses to open the app.
-Copy `speccraft.app` to `/Applications`, then remove the quarantine flag:
+Copy `ferroshot.app` to `/Applications`, then remove the quarantine flag:
 
 ```
-xattr -cr /Applications/speccraft.app
+xattr -cr /Applications/ferroshot.app
 ```
 
 Right-click the app and choosing Open works as well.

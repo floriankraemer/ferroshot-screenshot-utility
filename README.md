@@ -1,11 +1,11 @@
-<p align="center"><img src="assets/icon.png" alt="Speccraft icon" width="128"></p>
+<p align="center"><img src="assets/icon.png" alt="Ferroshot icon" width="128"></p>
 
-# Speccraft
+# Ferroshot
 
 A screenshot and annotation tool written in Rust with egui, modelled on KDE Spectacle.
 It runs on Linux (X11 and Wayland), Windows and macOS.
 
-> Speccraft is under construction.
+> Ferroshot is under construction.
 > The capture backends, annotation engine, settings, command line and application layer are done and tested.
 > [docs/features.md](docs/features.md) marks what works today.
 
@@ -15,19 +15,19 @@ It runs on Linux (X11 and Wayland), Windows and macOS.
 - Delay, pointer, window decoration options.
 - Annotation tools: pen, highlighter, line, arrow, rectangle, ellipse, text, step markers, blur, pixelate, crop, with undo and redo.
 - Save as PNG, JPEG, WebP or BMP with a Spectacle style file name template, or copy to the clipboard.
-- Spectacle compatible command line (`speccraft`).
+- Spectacle compatible command line (`ferroshot`).
 - Light and dark theme, six languages, remappable shortcuts.
 
 ## Install
 
-Download a package from the [latest stable release](https://github.com/floriankraemer/speccraft/releases) or the rolling [latest build](https://github.com/floriankraemer/speccraft/releases/tag/latest).
+Download a package from the [latest stable release](https://github.com/floriankraemer/ferroshot/releases) or the rolling [latest build](https://github.com/floriankraemer/ferroshot/releases/tag/latest).
 
 | System | Package | Notes |
 | --- | --- | --- |
-| Linux x86_64 | `.AppImage`, `.deb`, `.tar.gz` | `chmod +x` the AppImage and run it, or `sudo apt install ./speccraft-*.deb` |
+| Linux x86_64 | `.AppImage`, `.deb`, `.tar.gz` | `chmod +x` the AppImage and run it, or `sudo apt install ./ferroshot-*.deb` |
 | Linux arm64 | `.deb`, `.tar.gz` | |
-| Windows x86_64 | `.zip` | Unzip and run `speccraft-gui.exe` |
-| macOS (Apple Silicon) | `.dmg` | Unsigned: run `xattr -cr /Applications/speccraft.app`, then grant Screen Recording |
+| Windows x86_64 | `.zip` | Unzip and run `ferroshot-gui.exe` |
+| macOS (Apple Silicon) | `.dmg` | Unsigned: run `xattr -cr /Applications/ferroshot.app`, then grant Screen Recording |
 
 Each file has a `.sha256` next to it.
 Platform limits, such as Wayland and the macOS permission, are in [docs/platforms.md](docs/platforms.md).
@@ -39,8 +39,8 @@ On Linux you also need the X11, Wayland and OpenGL development headers.
 
 ```
 cargo build --workspace --release
-make gui     # start the GUI (speccraft-gui)
-make cli     # run the console binary (speccraft)
+make gui     # start the GUI (ferroshot-gui)
+make cli     # run the console binary (ferroshot)
 make check   # fmt, clippy, tests, coupling, audit
 ```
 

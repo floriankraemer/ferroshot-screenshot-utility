@@ -5,14 +5,14 @@
 system = "System default"
 
 [app]
-name = "Speccraft"
+name = "Ferroshot"
 
 [menu]
 file = "File"
 edit = "Edit"
 view = "View"
 help = "Help"
-about = "About Speccraft"
+about = "About Ferroshot"
 
 [cmd]
 capture_full_screen = "Full screen"
@@ -159,7 +159,7 @@ conflict = "{key} is already used by {other}"
 register_failed = "Could not register {key}: {reason}"
 
 [instance]
-already_running = "Speccraft is already running"
+already_running = "Ferroshot is already running"
 
 [capture]
 on_click = "On click"
@@ -178,7 +178,7 @@ global = "Global shortcuts (work while the window is hidden)"
 window = "Window shortcuts"
 invalid = "Not a valid shortcut. Example: ctrl+shift+s"
 reset = "Reset"
-wayland = "Global shortcuts are not available on Wayland. Set them in your desktop's keyboard settings and start speccraft-gui with a capture flag, for example --region."
+wayland = "Global shortcuts are not available on Wayland. Set them in your desktop's keyboard settings and start ferroshot-gui with a capture flag, for example --region."
 
 [appearance]
 title = "Appearance"
@@ -199,4 +199,4 @@ choose_folder = "Choose folder…"
 preview = "Preview"
 
 [tray]
-open = "Open Speccraft"
+open = "Open Ferroshot"

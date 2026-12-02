@@ -98,9 +98,9 @@ ARG SC_BUILD_DATE
 ENV SC_GIT_HASH=$SC_GIT_HASH SC_BUILD_DATE=$SC_BUILD_DATE
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/sccache \
-    --mount=type=cache,id=speccraft-target-linux,target=/workspace/target \
+    --mount=type=cache,id=ferroshot-target-linux,target=/workspace/target \
     cargo build --release -p sc-gui -p sc-cli \
-    && mkdir -p /out && cp target/release/speccraft-gui target/release/speccraft /out/
+    && mkdir -p /out && cp target/release/ferroshot-gui target/release/ferroshot /out/
 
 FROM scratch AS linux-artifact
 COPY --from=linux-build /out/ /linux/
@@ -123,9 +123,9 @@ ARG SC_BUILD_DATE
 ENV SC_GIT_HASH=$SC_GIT_HASH SC_BUILD_DATE=$SC_BUILD_DATE
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/sccache \
-    --mount=type=cache,id=speccraft-target-windows,target=/workspace/target \
+    --mount=type=cache,id=ferroshot-target-windows,target=/workspace/target \
     cargo build --release --target x86_64-pc-windows-gnu -p sc-gui -p sc-cli \
-    && mkdir -p /out && cp target/x86_64-pc-windows-gnu/release/speccraft-gui.exe target/x86_64-pc-windows-gnu/release/speccraft.exe /out/
+    && mkdir -p /out && cp target/x86_64-pc-windows-gnu/release/ferroshot-gui.exe target/x86_64-pc-windows-gnu/release/ferroshot.exe /out/
 
 FROM scratch AS windows-artifact
 COPY --from=windows-builder /out/ /windows/

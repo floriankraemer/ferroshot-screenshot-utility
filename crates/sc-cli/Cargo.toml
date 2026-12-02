@@ -9,7 +9,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [[bin]]
-name = "speccraft"
+name = "ferroshot"
 path = "src/main.rs"
 
 [dependencies]

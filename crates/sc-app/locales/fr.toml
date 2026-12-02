@@ -2,14 +2,14 @@
 system = "Par défaut du système"
 
 [app]
-name = "Speccraft"
+name = "Ferroshot"
 
 [menu]
 file = "Fichier"
 edit = "Édition"
 view = "Affichage"
 help = "Aide"
-about = "À propos de Speccraft"
+about = "À propos de Ferroshot"
 
 [cmd]
 capture_full_screen = "Plein écran"
@@ -156,7 +156,7 @@ conflict = "{key} est déjà utilisé par {other}"
 register_failed = "Impossible d’enregistrer {key} : {reason}"
 
 [instance]
-already_running = "Speccraft est déjà en cours d’exécution"
+already_running = "Ferroshot est déjà en cours d’exécution"
 
 [capture]
 on_click = "Au clic"
@@ -175,7 +175,7 @@ global = "Raccourcis globaux (actifs fenêtre masquée)"
 window = "Raccourcis de la fenêtre"
 invalid = "Raccourci non valide. Exemple : ctrl+shift+s"
 reset = "Réinitialiser"
-wayland = "Les raccourcis globaux ne sont pas disponibles sous Wayland. Définissez-les dans les paramètres clavier de votre bureau et lancez speccraft-gui avec une option de capture, par exemple --region."
+wayland = "Les raccourcis globaux ne sont pas disponibles sous Wayland. Définissez-les dans les paramètres clavier de votre bureau et lancez ferroshot-gui avec une option de capture, par exemple --region."
 
 [appearance]
 title = "Apparence"
@@ -196,4 +196,4 @@ choose_folder = "Choisir un dossier…"
 preview = "Aperçu"
 
 [tray]
-open = "Ouvrir Speccraft"
+open = "Ouvrir Ferroshot"

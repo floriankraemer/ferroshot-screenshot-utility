@@ -1,14 +1,14 @@
 # Command line
 
-`speccraft` is the console front end.
+`ferroshot` is the console front end.
 It has no window: every run captures once, delivers the result and exits.
 The flags follow the Spectacle man page.
 
 ```
-speccraft -f                         # save the whole desktop with the settings' name template
-speccraft -r 100,50,800x600 -o a.png
-speccraft -a -c                      # active window to the clipboard only
-speccraft -f -o - > shot.png         # PNG on stdout
+ferroshot -f                         # save the whole desktop with the settings' name template
+ferroshot -r 100,50,800x600 -o a.png
+ferroshot -a -c                      # active window to the clipboard only
+ferroshot -f -o - > shot.png         # PNG on stdout
 ```
 
 ## Capture mode
@@ -48,7 +48,7 @@ Pointer, decorations and shadow otherwise follow the settings.
 | `-c`, `--copy-image` | Copy the image to the clipboard. Without `-o` no file is written |
 | `-C`, `--copy-path` | Copy the absolute path of the saved file. Not possible with `-o -`. Excludes `-c` |
 
-On Linux the clipboard content lives in the `speccraft` process, so it stays running for up to 30 seconds or until another program takes the clipboard over.
+On Linux the clipboard content lives in the `ferroshot` process, so it stays running for up to 30 seconds or until another program takes the clipboard over.
 
 ## Monitors
 
@@ -70,4 +70,4 @@ On Linux the clipboard content lives in the `speccraft` process, so it stays run
 | 4 | The OS denied access or the platform cannot capture |
 | 5 | Writing the file, stdout or the clipboard failed |
 
-Errors go to stderr as `speccraft: <message>`.
+Errors go to stderr as `ferroshot: <message>`.

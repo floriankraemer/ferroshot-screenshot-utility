@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-CI (`.github/workflows/test.yml`, also called by the release workflows) runs on Linux, Windows and macOS: fmt check, clippy with `-D warnings`, tests, then a release `speccraft` smoke run. Separate Linux jobs run the coupling gate and the dependency audit.
+CI (`.github/workflows/test.yml`, also called by the release workflows) runs on Linux, Windows and macOS: fmt check, clippy with `-D warnings`, tests, then a release `ferroshot` smoke run. Separate Linux jobs run the coupling gate and the dependency audit.
 
 ```
 make check                    # cargo fmt --check + clippy -D warnings + tests + coupling + audit (host)
@@ -14,8 +14,8 @@ make mutants ARGS="-p sc-core"   # mutation tests, manual, not in CI (cargo inst
 cargo test --workspace
 cargo test -p sc-app every_catalog_matches   # one test by name filter
 cargo clippy --workspace --all-targets -- -D warnings
-make gui                      # release build + run egui app (binary `speccraft-gui`)
-make cli ARGS="--version"     # console binary `speccraft`
+make gui                      # release build + run egui app (binary `ferroshot-gui`)
+make cli ARGS="--version"     # console binary `ferroshot`
 make test-container           # fmt/clippy/tests in Linux Docker image under Xvfb
 make coverage                 # cargo-llvm-cov, fails under 85% lines (sc-gui excluded)
 ```
@@ -25,7 +25,7 @@ Linux and Windows release artifacts are built in Docker (`make build-linux`, `ma
 
 ## Architecture
 
-Five-crate workspace with strict layering; dependencies point downward only. Speccraft is a function-wise clone of KDE Spectacle.
+Five-crate workspace with strict layering; dependencies point downward only. Ferroshot is a function-wise clone of KDE Spectacle.
 
 - `sc-core`: domain, no UI.
   - `geometry.rs`: `Point`, `Size`, `Rect` (pixel rectangle, build from drag corners with `Rect::from_corners`), `Monitor`.
@@ -33,12 +33,12 @@ Five-crate workspace with strict layering; dependencies point downward only. Spe
   - `annotate/`: `Shape`, `Stroke`, `Document` (shapes, undo/redo, render, crop) in image pixel coordinates.
   - `naming.rs` (file name templates), `encode.rs` (PNG, JPEG, WebP, BMP), `settings.rs` (`Settings`, serde, every field defaulted).
 - `sc-app`: UI-agnostic application layer. `Session` is the capture state machine (`State`), `ClipboardSink` is the port the GUI implements, `i18n` holds the catalogs. No egui dependency.
-- `sc-gui`: egui/eframe presentation only; "renders state and forwards input; holds no logic". Binary `speccraft-gui`.
+- `sc-gui`: egui/eframe presentation only; "renders state and forwards input; holds no logic". Binary `ferroshot-gui`.
   - The content of every window and dialog is padded with `views::CONTENT_PADDING`; never use another value.
   - Views (`views/*`) raise `Action`s (`action.rs`); `App` (`app.rs`) executes them against `Session`.
   - `command.rs` maps named `Command`s to default shortcuts plus the user `[keymap]` from `settings.toml`; the resolved `Keymap` is rebuilt on settings change, not per frame.
   - Themes are TOML files in `crates/sc-gui/themes/`. `build.rs` embeds git hash (`SC_GIT_HASH`) and build date (`SC_BUILD_DATE`/`SOURCE_DATE_EPOCH`) and the Windows exe icon.
-- `sc-cli`: console app, binary `speccraft`.
+- `sc-cli`: console app, binary `ferroshot`.
 - `icon-theme`: embedded Material icon theme packed from `third_party/material-icon-theme`.
 
 ## Code quality

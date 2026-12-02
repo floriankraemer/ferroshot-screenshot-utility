@@ -39,8 +39,8 @@ jobs:
     with:
       version: ${{ needs.meta.outputs.version }}
       # `+` is awkward in URLs, so the rolling build has a fixed archive name;
-      # `speccraft --version` still reports the full version.
-      asset_prefix: speccraft-latest
+      # `ferroshot --version` still reports the full version.
+      asset_prefix: ferroshot-latest
       git_hash: ${{ needs.meta.outputs.git_hash }}
       build_date: ${{ needs.meta.outputs.build_date }}
 

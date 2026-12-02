@@ -1,4 +1,4 @@
-//! speccraft-gui: egui presentation layer over `sc-app`. Renders state and forwards input; holds no logic.
+//! ferroshot-gui: egui presentation layer over `sc-app`. Renders state and forwards input; holds no logic.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod action;
@@ -58,7 +58,7 @@ fn workflow(settings: Settings) -> Workflow {
 
 fn main() -> eframe::Result {
     log::info!(
-        "speccraft {} ({}, built {}) on {} {}",
+        "ferroshot {} ({}, built {}) on {} {}",
         env!("CARGO_PKG_VERSION"),
         env!("SC_GIT_HASH"),
         env!("SC_BUILD_DATE"),

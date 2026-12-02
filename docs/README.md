@@ -1,10 +1,10 @@
-# Speccraft
+# Ferroshot
 
 A screenshot and annotation tool written in Rust, modelled on KDE Spectacle.
 It runs on Linux (X11 and Wayland), Windows and macOS.
 
-Speccraft is under construction.
+Ferroshot is under construction.
 The capture backends, the annotation engine, the settings, the command line and the application layer exist and are tested.
 [Features](features.md) lists the state of every function.
 
-Source code, releases and issues are on [GitHub](https://github.com/floriankraemer/speccraft).
+Source code, releases and issues are on [GitHub](https://github.com/floriankraemer/ferroshot).

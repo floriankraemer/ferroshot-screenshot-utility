@@ -87,7 +87,7 @@ fn run_with(
     clipboard: &FakeClipboard,
     stdin: &str,
 ) -> Run {
-    let args = Args::try_parse_from([&["speccraft"], argv].concat()).unwrap();
+    let args = Args::try_parse_from([&["ferroshot"], argv].concat()).unwrap();
     let (mut input, mut stdout, mut stderr) = (stdin.as_bytes(), Vec::new(), Vec::new());
     let mut env = Env {
         now: NOW,

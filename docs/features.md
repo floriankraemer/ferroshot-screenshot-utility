@@ -1,6 +1,6 @@
 # Features
 
-Speccraft copies the functions of KDE Spectacle.
+Ferroshot copies the functions of KDE Spectacle.
 The Status column tells where each function stands today:
 
 - **Done**: implemented, tested and reachable by the user.
@@ -92,7 +92,7 @@ An unknown field stays as written.
 
 ## Shortcuts
 
-Shortcuts apply inside the Speccraft window.
+Shortcuts apply inside the Ferroshot window.
 `Ctrl` means Command on macOS.
 
 | Command | Default | Id in `[keymap]` |
@@ -126,7 +126,7 @@ Wayland has no portable way to do it; see [Platforms](platforms.md).
 - Notifications are texts, not yet OS toasts.
   `sc-app/src/notice.rs` translates every outcome and error (saved, copied, folder opened, permission denied and so on) into the user's language.
   The window shows the latest one in its status line.
-- A second start of `speccraft-gui` asks the running instance to come to the front instead of opening another window.
+- A second start of `ferroshot-gui` asks the running instance to come to the front instead of opening another window.
   The guard is in `sc-app/src/instance.rs`; the window does not react to the request yet.
 
 ## Languages

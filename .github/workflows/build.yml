@@ -12,7 +12,7 @@ on:
         required: true
         type: string
       asset_prefix:
-        description: Archive name prefix (e.g. speccraft-v0.1.0 or speccraft-latest)
+        description: Archive name prefix (e.g. ferroshot-v0.1.0 or ferroshot-latest)
         required: true
         type: string
       git_hash:
@@ -68,16 +68,16 @@ jobs:
         run: |
           set -eu
           test -n "$SC_GIT_HASH" && [ "$SC_GIT_HASH" != unknown ]
-          grep -qa "$SC_GIT_HASH" dist/linux/speccraft-gui
-          [ "$(dist/linux/speccraft --version)" = "speccraft $VERSION" ]
-          dist/linux/speccraft --help
+          grep -qa "$SC_GIT_HASH" dist/linux/ferroshot-gui
+          [ "$(dist/linux/ferroshot --version)" = "ferroshot $VERSION" ]
+          dist/linux/ferroshot --help
 
       - name: Package tarball
         run: |
           set -eux
           name="$PREFIX-linux-${{ matrix.arch }}"
           mkdir "$name"
-          cp dist/linux/speccraft dist/linux/speccraft-gui "$name/"
+          cp dist/linux/ferroshot dist/linux/ferroshot-gui "$name/"
           tar czf "$name.tar.gz" "$name"
           sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
 
@@ -86,15 +86,15 @@ jobs:
           set -eux
           name="$PREFIX-linux-${{ matrix.arch }}"
           pkgroot="$(mktemp -d)"
-          mkdir -p "$pkgroot/opt/speccraft" "$pkgroot/usr/bin" \
+          mkdir -p "$pkgroot/opt/ferroshot" "$pkgroot/usr/bin" \
             "$pkgroot/usr/share/applications" \
             "$pkgroot/usr/share/icons/hicolor/512x512/apps" \
             "$pkgroot/DEBIAN"
-          cp dist/linux/speccraft dist/linux/speccraft-gui "$pkgroot/opt/speccraft/"
-          ln -s /opt/speccraft/speccraft-gui "$pkgroot/usr/bin/speccraft-gui"
-          ln -s /opt/speccraft/speccraft "$pkgroot/usr/bin/speccraft"
-          cp assets/linux/speccraft.desktop "$pkgroot/usr/share/applications/speccraft.desktop"
-          cp assets/icon.png "$pkgroot/usr/share/icons/hicolor/512x512/apps/speccraft.png"
+          cp dist/linux/ferroshot dist/linux/ferroshot-gui "$pkgroot/opt/ferroshot/"
+          ln -s /opt/ferroshot/ferroshot-gui "$pkgroot/usr/bin/ferroshot-gui"
+          ln -s /opt/ferroshot/ferroshot "$pkgroot/usr/bin/ferroshot"
+          cp assets/linux/ferroshot.desktop "$pkgroot/usr/share/applications/ferroshot.desktop"
+          cp assets/icon.png "$pkgroot/usr/share/icons/hicolor/512x512/apps/ferroshot.png"
           sed -e "s/@VERSION@/$VERSION/g" -e "s/@ARCH@/${{ matrix.deb_arch }}/g" \
             assets/linux/control > "$pkgroot/DEBIAN/control"
           dpkg-deb --build --root-owner-group "$pkgroot" "$name.deb"
@@ -110,10 +110,10 @@ jobs:
           name="$PREFIX-linux-${{ matrix.arch }}"
           appdir="$(mktemp -d)/AppDir"
           mkdir -p "$appdir/bin"
-          cp dist/linux/speccraft dist/linux/speccraft-gui "$appdir/bin/"
+          cp dist/linux/ferroshot dist/linux/ferroshot-gui "$appdir/bin/"
           install -m 755 assets/linux/AppRun "$appdir/AppRun"
-          cp assets/linux/speccraft.desktop "$appdir/speccraft.desktop"
-          cp assets/icon.png "$appdir/speccraft.png"
+          cp assets/linux/ferroshot.desktop "$appdir/ferroshot.desktop"
+          cp assets/icon.png "$appdir/ferroshot.png"
 
           curl -fsSL -o appimagetool \
             https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
@@ -170,16 +170,16 @@ jobs:
           set -eu
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends wine wine64
-          [ "$(wine dist/windows/speccraft.exe --version | tr -d '\r')" = "speccraft $VERSION" ]
-          wine dist/windows/speccraft.exe --help
-          grep -qa "$SC_GIT_HASH" dist/windows/speccraft-gui.exe
+          [ "$(wine dist/windows/ferroshot.exe --version | tr -d '\r')" = "ferroshot $VERSION" ]
+          wine dist/windows/ferroshot.exe --help
+          grep -qa "$SC_GIT_HASH" dist/windows/ferroshot-gui.exe
 
       - name: Package zip
         run: |
           set -eux
           name="$PREFIX-windows-x86_64"
           mkdir "$name"
-          cp dist/windows/speccraft.exe dist/windows/speccraft-gui.exe "$name/"
+          cp dist/windows/ferroshot.exe dist/windows/ferroshot-gui.exe "$name/"
           zip -r "$name.zip" "$name"
           sha256sum "$name.zip" > "$name.zip.sha256"
 
@@ -210,16 +210,16 @@ jobs:
       - name: Smoke test
         run: |
           set -eu
-          [ "$(target/release/speccraft --version)" = "speccraft $VERSION" ]
-          target/release/speccraft --help
-          grep -qa "$SC_GIT_HASH" target/release/speccraft-gui
+          [ "$(target/release/ferroshot --version)" = "ferroshot $VERSION" ]
+          target/release/ferroshot --help
+          grep -qa "$SC_GIT_HASH" target/release/ferroshot-gui
 
       - name: Assemble app bundle and dmg
         run: |
           set -eux
-          app=speccraft.app
+          app=ferroshot.app
           mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-          cp target/release/speccraft-gui "$app/Contents/MacOS/speccraft-gui"
+          cp target/release/ferroshot-gui "$app/Contents/MacOS/ferroshot-gui"
           # CFBundleVersion must be plain MAJOR.MINOR.PATCH: drop any -pre or +build suffix.
           sed "s/@VERSION@/${VERSION%%[-+]*}/g" assets/macos/Info.plist > "$app/Contents/Info.plist"
 
@@ -235,7 +235,7 @@ jobs:
           stage="$(mktemp -d)"
           cp -R "$app" "$stage/"
           ln -s /Applications "$stage/Applications"
-          hdiutil create -volname speccraft -srcfolder "$stage" -ov -format UDZO "$name.dmg"
+          hdiutil create -volname ferroshot -srcfolder "$stage" -ov -format UDZO "$name.dmg"
           shasum -a 256 "$name.dmg" > "$name.dmg.sha256"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

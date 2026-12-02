@@ -167,7 +167,7 @@ mod tests {
     use sc_core::geometry::Rect;
 
     fn plan_for(argv: &[&str]) -> Result<Plan, CliError> {
-        let args = Args::try_parse_from([&["speccraft"], argv].concat()).unwrap();
+        let args = Args::try_parse_from([&["ferroshot"], argv].concat()).unwrap();
         plan(&args, &Settings::default())
     }
 
@@ -190,7 +190,7 @@ mod tests {
 
     #[test]
     fn the_settings_pick_the_mode_when_no_flag_does() {
-        let args = Args::try_parse_from(["speccraft", "-p"]).unwrap();
+        let args = Args::try_parse_from(["ferroshot", "-p"]).unwrap();
         let settings = Settings {
             default_mode: CaptureMode::CurrentMonitor,
             ..Settings::default()

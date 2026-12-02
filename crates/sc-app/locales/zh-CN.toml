@@ -2,14 +2,14 @@
 system = "系统默认"
 
 [app]
-name = "Speccraft"
+name = "Ferroshot"
 
 [menu]
 file = "文件"
 edit = "编辑"
 view = "查看"
 help = "帮助"
-about = "关于 Speccraft"
+about = "关于 Ferroshot"
 
 [cmd]
 capture_full_screen = "全屏"
@@ -152,7 +152,7 @@ conflict = "{key} 已被 {other} 使用"
 register_failed = "无法注册 {key}：{reason}"
 
 [instance]
-already_running = "Speccraft 已在运行"
+already_running = "Ferroshot 已在运行"
 
 [capture]
 on_click = "点击时"
@@ -171,7 +171,7 @@ global = "全局快捷键（窗口隐藏时也有效）"
 window = "窗口快捷键"
 invalid = "快捷键无效。示例：ctrl+shift+s"
 reset = "重置"
-wayland = "Wayland 下无法使用全局快捷键。请在桌面环境的键盘设置中设定快捷键，并使用截图参数启动 speccraft-gui，例如 --region。"
+wayland = "Wayland 下无法使用全局快捷键。请在桌面环境的键盘设置中设定快捷键，并使用截图参数启动 ferroshot-gui，例如 --region。"
 
 [appearance]
 title = "外观"
@@ -192,4 +192,4 @@ choose_folder = "选择文件夹…"
 preview = "预览"
 
 [tray]
-open = "打开 Speccraft"
+open = "打开 Ferroshot"
