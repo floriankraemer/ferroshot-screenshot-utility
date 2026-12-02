@@ -1,7 +1,7 @@
 //! What happens to a finished capture: save, copy, open. Every step reports an [`Outcome`] or an [`OutputError`].
 
 use crate::clipboard::{ClipboardError, ClipboardSink};
-use crate::clock::WallClock;
+use crate::clock::{LocalWallClock, WallClock};
 use image::RgbaImage;
 use sc_core::annotate::Document;
 use sc_core::encode::{self, EncodeError, ImageFormat};
@@ -158,7 +158,10 @@ impl Output {
     /// Opens the folder that contains `file`.
     pub fn open_folder(&self, file: &Path) -> Result<Outcome, OutputError> {
         let dir = file.parent().filter(|p| !p.as_os_str().is_empty());
-        let dir = dir.unwrap_or(Path::new("."));
+        self.open_dir(dir.unwrap_or(Path::new(".")))
+    }
+
+    pub fn open_dir(&self, dir: &Path) -> Result<Outcome, OutputError> {
         self.launcher.open_folder(dir)?;
         Ok(Outcome::FolderOpened(dir.to_path_buf()))
     }
@@ -170,6 +173,12 @@ impl Output {
             app: app.to_owned(),
         })
     }
+}
+
+/// The file name the next save would get, for a live preview next to the template field.
+pub fn filename_preview(settings: &Settings, title: &str) -> String {
+    let name = render_template(&settings.filename_template, &LocalWallClock.now(), title, 1);
+    format!("{name}.{}", settings.format.extension())
 }
 
 fn write_image(
@@ -207,6 +216,16 @@ fn free_path(settings: &Settings, now: &DateTimeParts, title: &str) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_preview_applies_the_template_and_the_format_extension() {
+        let settings = Settings {
+            filename_template: "shot_%d".into(),
+            format: ImageFormat::Jpeg,
+            ..Settings::default()
+        };
+        assert_eq!(filename_preview(&settings, "x"), "shot_1.jpg");
+    }
+
     use super::*;
     use crate::clock::FixedWallClock;
     use image::Rgba;
