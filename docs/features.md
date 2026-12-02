@@ -1,0 +1,135 @@
+# Features
+
+Speccraft copies the functions of KDE Spectacle.
+The Status column tells where each function stands today:
+
+- **Done**: implemented, tested and reachable by the user.
+
+## Capture modes
+
+| Mode | Command line | GUI shortcut | Status |
+| --- | --- | --- | --- |
+| Full screen (all monitors) | `-f` | `Ctrl+1` | Done |
+| Current monitor (under the pointer) | `-m` | `Ctrl+2` | Done |
+| Active window | `-a` | `Ctrl+3` | Done on X11, Windows and macOS |
+| Window under cursor | `-u` | `Ctrl+4` | Done on X11, Windows and macOS |
+| Rectangular region | `-r X,Y,WxH` | `Ctrl+5` | Done |
+
+Every mode is served from one shot of the whole desktop that is then cropped.
+The Wayland portal gives no window list, so the window modes fail there; see [Platforms](platforms.md).
+
+The region selection model supports dragging a new rectangle, moving and resizing it by its handles, accepting on mouse release, and reusing the last region.
+It lives in `sc-app/src/region.rs`; the overlay window in `sc-gui/src/views/overlay` uses it.
+
+## Delay and options
+
+| Option | Range or default | Status |
+| --- | --- | --- |
+| Delay | 0 to 60000 ms, default 0 | Done |
+| Wait for Enter first (`--onclick`) | CLI only | Done |
+| Include the pointer | off | Done on X11, Windows, macOS |
+| Include window decorations | on | Done |
+| Include the window shadow | off | Stored, but no backend draws a shadow yet |
+
+The capture session counts the delay down on a clock, can cancel it, runs the capture on a worker thread, drops the result of a superseded request, and keeps a history of captures.
+This is in `sc-app/src/session.rs`.
+
+## Annotation tools
+
+The editor model in `sc-app/src/editor` and the drawing engine in `sc-core/src/annotate` provide:
+
+| Tool | Notes |
+| --- | --- |
+| Select | Click a shape to select it, drag to move it |
+| Pen | Free-hand stroke |
+| Highlighter | Free-hand stroke, semi-transparent |
+| Line | |
+| Arrow | |
+| Rectangle | Optional fill |
+| Ellipse | Optional fill |
+| Text | DejaVu Sans, adjustable size |
+| Step marker | Numbered circle |
+| Blur | Blurs the area under the rectangle |
+| Pixelate | Pixelates the area under the rectangle |
+| Crop | Pending crop rectangle that is applied or discarded, and can be restored |
+
+Colour, line width, fill and text size are part of the editor style.
+Undo and redo cover every change.
+Shapes are stored in image pixel coordinates and rendered onto the base image on save and copy.
+Status: Done.
+
+## Saving and clipboard
+
+| Function | Status |
+| --- | --- |
+| Save with a file name template | Done |
+| Formats PNG, JPEG, WebP, BMP | Done |
+| JPEG and WebP quality 1 to 100 | Done |
+| Never overwrite: `-2`, `-3` are appended | Done |
+| Atomic writes, so a failed save leaves no partial file | Done |
+| Save as to a chosen path | Done |
+| Copy the image to the clipboard | Done |
+| Copy the file path | Done |
+| Open the containing folder, open with another program | Done |
+| After capture: open editor, save, copy, save and copy | Done |
+
+Annotations are included in what is saved and copied.
+
+### File name template
+
+The default template is `Screenshot_%Y%M%D_%H%m%S`.
+
+| Field | Meaning |
+| --- | --- |
+| `%Y`, `%y` | Year with four or two digits |
+| `%M`, `%D` | Month, day |
+| `%H`, `%m`, `%S` | Hour, minute, second |
+| `%T` | Window title, sanitized so it cannot leave the save folder |
+| `%d`, `%N` | Counter; `%3d` pads it to three digits |
+| `%%` | A literal percent sign |
+
+An unknown field stays as written.
+
+## Shortcuts
+
+Shortcuts apply inside the Speccraft window.
+`Ctrl` means Command on macOS.
+
+| Command | Default | Id in `[keymap]` |
+| --- | --- | --- |
+| Full screen | `Ctrl+1` | `capture_full_screen` |
+| Current monitor | `Ctrl+2` | `capture_current_monitor` |
+| Active window | `Ctrl+3` | `capture_active_window` |
+| Window under cursor | `Ctrl+4` | `capture_window_under_cursor` |
+| Rectangular region | `Ctrl+5` | `capture_region` |
+| Save | `Ctrl+S` | `save` |
+| Copy to clipboard | `Ctrl+C` | `copy` |
+| Undo | `Ctrl+Z` | `undo` |
+| Redo | `Ctrl+Shift+Z` | `redo` |
+| Settings | `Ctrl+,` | `settings` |
+| Quit | `Ctrl+Q` | `quit` |
+
+Change a binding in the `[keymap]` table of [settings.toml](settings.md).
+An empty text unbinds the command.
+Today only the capture and quit commands have a handler in the window.
+
+### Global shortcuts
+
+`sc-app/src/hotkey.rs` parses shortcut specs such as `ctrl+shift+PrintScreen` and detects conflicts between them.
+They are registered with the operating system through `global-hotkey`, except on Wayland.
+Wayland has no portable way to do it; see [Platforms](platforms.md).
+
+## Tray and notifications
+
+- A tray icon offers the capture modes, opening the window and quit.
+  There is no tray code yet.
+- Notifications are texts, not yet OS toasts.
+  `sc-app/src/notice.rs` translates every outcome and error (saved, copied, folder opened, permission denied and so on) into the user's language.
+  The window shows the latest one in its status line.
+- A second start of `speccraft-gui` asks the running instance to come to the front instead of opening another window.
+  The guard is in `sc-app/src/instance.rs`; the window does not react to the request yet.
+
+## Languages
+
+English, German, Spanish, French, Ukrainian and Simplified Chinese.
+Add another one with [Translating](translating.md).

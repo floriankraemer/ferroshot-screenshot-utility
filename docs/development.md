@@ -7,12 +7,95 @@ cargo fmt --all --check
 make check
 ```
 
-`make check` adds the coupling gate and the dependency audit.
-Linux and Windows release artifacts are built in Docker with `make build`.
-macOS needs a Mac host: `make build-osx`.
+## Make targets
+
+Run `make` for the list.
+
+| Target | What it does |
+| --- | --- |
+| `make gui` | Release build, then start `speccraft-gui` |
+| `make cli ARGS="--version"` | Release build, then run `speccraft` |
+| `make debug`, `make release` | Build the workspace |
+| `make test` | Tests on the host |
+| `make lint` | Clippy with `-D warnings` |
+| `make fmt` | Format all crates |
+| `make coupling` | Coupling gate, needs `cargo install --locked cargo-coupling` |
+| `make audit` | RustSec advisories for `Cargo.lock`, needs `cargo install --locked cargo-audit` |
+| `make check` | fmt check, lint, test, coupling and audit |
+| `make coverage` | Line coverage with cargo-llvm-cov, fails under 85 percent; `sc-gui` is excluded |
+| `make mutants ARGS="-p sc-core"` | Mutation tests with cargo-mutants, slow and manual |
+| `make test-container` | fmt, clippy and tests in the Linux Docker image under Xvfb |
+| `make build-linux`, `make build-windows` | Release binaries from Docker into `dist/linux/` and `dist/windows/` |
+| `make build-osx` | Release binaries on a Mac into `dist/macos/` |
+
+Building the GUI on Linux needs the X11, Wayland and OpenGL development libraries; the Docker image lists them.
+`make build-osx` copies the two binaries only; the app bundle and dmg are assembled by the build workflow.
+
+## Quality gates
+
+CI fails when code crosses these thresholds:
+
+- Complexity: clippy's `excessive_nesting` (4), `cognitive_complexity` (15), `too_many_lines` (80) and `too_many_arguments` (7), enabled in the workspace `Cargo.toml` with limits in `clippy.toml`.
+- Coupling: `make coupling` runs [cargo-coupling](https://crates.io/crates/cargo-coupling) per crate and fails on any circular module dependency or a health grade below C.
+  Settings live in `.coupling.toml`.
+- Dependencies: `make audit` checks `Cargo.lock` against the [RustSec advisory database](https://rustsec.org).
+- Tests, formatting and clippy run on Linux, Windows and macOS, followed by a smoke run of `speccraft --version`.
+
+Fix a finding by splitting the code, not by raising a threshold or adding `#[allow]`.
+
+## Architecture
+
+Five crates with downward dependencies; see [Architecture](architecture.md).
+
+| Crate | Role |
+| --- | --- |
+| `sc-core` | Domain without UI: geometry, capture backends, annotation engine, encoders, naming, settings |
+| `sc-app` | Session state machine, editor model, output, i18n, hotkey specs |
+| `sc-gui` | egui presentation, binary `speccraft-gui` |
+| `sc-cli` | Console front end, binary `speccraft` |
+| `icon-theme` | Embedded Material icon theme |
+
+Rules that matter when you add code:
+
+- No user-facing string literal in `sc-gui`.
+  Use `t`, `tr` or `tn` from `sc_app::i18n` and add the key to all six catalogs.
+- Views raise `Action`s and hold no logic; `App` executes them.
+- The content of every window and dialog is padded with `views::CONTENT_PADDING`.
+- Icons come from the Material icon theme first, then from Lucide in `third_party/lucide/`.
 
 ## Releases
 
-Bump the workspace `version` in `Cargo.toml`, commit, and tag `vX.Y.Z`.
-The release workflow checks that the tag matches the version, runs the tests, builds all platforms and creates a draft release.
-Every push to the default branch refreshes the rolling `latest` pre-release.
+Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+`fix` bumps the patch version, `feat` the minor version, and `!` or `BREAKING CHANGE` the major version.
+
+1. Bump `version` in the workspace `Cargo.toml`.
+2. Commit it.
+3. Tag the commit `vX.Y.Z`, or `vX.Y.Z-rc.1` for a pre-release, and push the tag.
+
+`.github/workflows/release.yml` then:
+
+1. Rejects a tag that is not strict semver or does not match the version in `Cargo.toml`.
+2. Runs the tests on all three systems.
+3. Builds through `build.yml`, which stamps the version, smoke-tests each binary and uploads the packages.
+4. Creates a **draft** release with a `SHA256SUMS` file and generated notes.
+
+Edit the notes and publish the draft by hand.
+Run the workflow from the Actions tab without a tag to dry-run the builds without publishing.
+
+Every push to the default branch rebuilds the rolling `latest` pre-release through `latest.yml`.
+It replaces the previous one and keeps GitHub's "Latest" badge on the newest stable tag.
+
+| Platform | Assets |
+| --- | --- |
+| Linux x86_64 | `.tar.gz`, `.deb`, `.AppImage` |
+| Linux arm64 | `.tar.gz`, `.deb` |
+| Windows x86_64 | `.zip` |
+| macOS arm64 | `.dmg`, unsigned |
+
+The Windows and macOS legs may fail without blocking the Linux artifacts.
+
+## Documentation
+
+The book in `docs/` is built with [mdBook](https://rust-lang.github.io/mdBook/) and published to GitHub Pages by `docs.yml`.
+Preview it with `mdbook serve`.
+Write each sentence on its own line.

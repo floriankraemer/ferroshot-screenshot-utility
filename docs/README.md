@@ -1,6 +1,10 @@
 # Speccraft
 
 A screenshot and annotation tool written in Rust, modelled on KDE Spectacle.
-It runs on Linux, Windows and macOS.
+It runs on Linux (X11 and Wayland), Windows and macOS.
+
+Speccraft is under construction.
+The capture backends, the annotation engine, the settings, the command line and the application layer exist and are tested.
+[Features](features.md) lists the state of every function.
 
 Source code, releases and issues are on [GitHub](https://github.com/floriankraemer/speccraft).
