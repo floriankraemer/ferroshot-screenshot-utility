@@ -13,6 +13,7 @@ pub mod notice;
 pub mod output;
 pub mod region;
 pub mod session;
+pub mod workflow;
 
 pub use clipboard::{ClipboardError, ClipboardSink};
 pub use sc_core::settings::AfterCapture;
