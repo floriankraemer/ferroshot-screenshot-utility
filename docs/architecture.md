@@ -116,4 +116,4 @@ The gates are listed in [Development](development.md#quality-gates).
 - The GUI covers a fraction of the library; see [Features](features.md).
 - No window or monitor capture on Wayland.
 - The window shadow option has no effect.
-- No tray icon and no global shortcut registration.
+- On Linux the tray icon needs a StatusNotifier host, and global shortcuts are not registered on Wayland.

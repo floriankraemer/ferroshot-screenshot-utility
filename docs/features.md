@@ -121,13 +121,21 @@ Wayland has no portable way to do it; see [Platforms](platforms.md).
 
 ## Tray and notifications
 
-- A tray icon offers the capture modes, opening the window and quit.
-  There is no tray code yet.
-- Notifications are texts, not yet OS toasts.
-  `ferroshot-app/src/notice.rs` translates every outcome and error (saved, copied, folder opened, permission denied and so on) into the user's language.
-  The window shows the latest one in its status line.
-- A second start of `ferroshot-gui` asks the running instance to come to the front instead of opening another window.
-  The guard is in `ferroshot-app/src/instance.rs`; the window does not react to the request yet.
+- A tray icon offers one entry per capture mode, then opening the window and quit.
+  A click on the icon shows the window, or hides it when it is shown.
+  Windows and macOS use `tray-icon`.
+  Linux serves a StatusNotifierItem on D-Bus through `ksni`, so the desktop needs a StatusNotifier host: KDE has one, GNOME needs the AppIndicator extension.
+  Without a host the app runs without a tray icon.
+  The code is in `ferroshot-gui/src/system/tray/`.
+- `ferroshot-app/src/notice.rs` translates every outcome and error (saved, copied, folder opened, permission denied and so on) into the user's language.
+  While the window is on screen, each one appears as a toast in its lower right corner: 4 seconds for info, 8 seconds for errors.
+  While the window is hidden, it is sent as an operating system notification through `notify-rust`.
+  Clicking a toast that names a saved file opens its folder.
+  On Linux, clicking the system notification does the same.
+  The countdown of a delayed capture is always sent as a system notification.
+- A second start of `ferroshot-gui` asks the running instance to act instead of opening another window.
+  The instance shows its window, or starts the capture that the command line of the second start asks for.
+  The guard is in `ferroshot-app/src/instance.rs`.
 
 ## Languages
 
