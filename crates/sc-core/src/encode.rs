@@ -2,8 +2,9 @@ use image::codecs::jpeg::JpegEncoder;
 use image::{ExtendedColorType, ImageEncoder, Rgb, RgbImage, RgbaImage};
 use serde::{Deserialize, Serialize};
 use std::fmt;
-use std::io::Cursor;
+use std::io::{Cursor, ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use tempfile::{Builder, NamedTempFile};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -115,7 +116,7 @@ fn flatten_on_white(img: &RgbaImage) -> RgbImage {
 }
 
 /// Writes `img` to `path` through a temp file in the same directory, so a failed write never leaves a
-/// truncated screenshot behind. `quality` is 1 to 100 and only matters for lossy formats.
+/// truncated screenshot behind. An existing file is replaced. `quality` is 1 to 100 and only matters for lossy formats.
 pub fn save(
     img: &RgbaImage,
     path: &Path,
@@ -127,21 +128,53 @@ pub fn save(
     Ok(())
 }
 
-/// Writes `bytes` to a temp file next to `path` and renames it over `path`.
-pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    let tmp = temp_sibling(path);
-    let result = std::fs::write(&tmp, bytes).and_then(|()| std::fs::rename(&tmp, path));
-    if result.is_err() {
-        let _ = std::fs::remove_file(&tmp);
+/// Like [`save`], but takes the first of `candidates` that is free, so a file that appears between the
+/// existence check and the write is never overwritten. Returns the path that was written.
+pub fn save_new(
+    img: &RgbaImage,
+    candidates: impl IntoIterator<Item = PathBuf>,
+    fmt: ImageFormat,
+    quality: u8,
+) -> Result<PathBuf, EncodeError> {
+    let bytes = encode_to_bytes(img, fmt, quality)?;
+    for path in candidates {
+        match write_new(&path, &bytes) {
+            Ok(()) => return Ok(path),
+            Err(err) if err.kind() == ErrorKind::AlreadyExists => {}
+            Err(err) => return Err(err.into()),
+        }
     }
-    result
+    Err(std::io::Error::new(ErrorKind::AlreadyExists, "no free file name").into())
 }
 
-fn temp_sibling(path: &Path) -> PathBuf {
-    let mut name = std::ffi::OsString::from(".");
-    name.push(path.file_name().unwrap_or_default());
-    name.push(format!(".{}.tmp", std::process::id()));
-    path.with_file_name(name)
+/// Writes `bytes` to a private temp file next to `path`, flushes it to disk and renames it over `path`.
+pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let staged = stage(path, bytes)?;
+    staged.persist(path).map(drop).map_err(|err| err.error)
+}
+
+/// Like [`write_atomic`], but fails with `AlreadyExists` instead of replacing a file.
+pub fn write_new(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let staged = stage(path, bytes)?;
+    staged
+        .persist_noclobber(path)
+        .map(drop)
+        .map_err(|err| err.error)
+}
+
+/// The temp file has a random name, is created exclusively and is private (mode 0600 on Unix).
+fn stage(path: &Path, bytes: &[u8]) -> std::io::Result<NamedTempFile> {
+    let dir = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let mut file = Builder::new()
+        .prefix(".speccraft-")
+        .suffix(".tmp")
+        .tempfile_in(dir)?;
+    file.write_all(bytes)?;
+    file.as_file().sync_all()?;
+    Ok(file)
 }
 
 #[cfg(test)]
@@ -205,6 +238,64 @@ mod tests {
         assert!(save(&sample(), &target, ImageFormat::Png, 90).is_err());
         assert!(target.is_dir());
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn write_new_refuses_to_replace_and_keeps_the_old_content() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.png");
+        write_new(&path, b"first").unwrap();
+        let err = write_new(&path, b"second").unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&path).unwrap(), b"first");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn save_new_skips_taken_candidates() {
+        let dir = tempfile::tempdir().unwrap();
+        let taken = dir.path().join("a.png");
+        std::fs::write(&taken, b"mine").unwrap();
+        let free = dir.path().join("b.png");
+        let candidates = [taken.clone(), free.clone()];
+        let written = save_new(&sample(), candidates, ImageFormat::Png, 90).unwrap();
+        assert_eq!(written, free);
+        assert_eq!(std::fs::read(&taken).unwrap(), b"mine");
+    }
+
+    #[test]
+    fn save_new_without_a_free_candidate_fails() {
+        let dir = tempfile::tempdir().unwrap();
+        let taken = dir.path().join("a.png");
+        std::fs::write(&taken, b"mine").unwrap();
+        let err = save_new(&sample(), [taken], ImageFormat::Png, 90).unwrap_err();
+        assert!(matches!(err, EncodeError::Io(e) if e.kind() == ErrorKind::AlreadyExists));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn written_files_are_private_and_the_temp_name_is_unpredictable() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.png");
+        write_atomic(&path, b"x").unwrap();
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+        let first = stage(&path, b"x").unwrap();
+        let second = stage(&path, b"x").unwrap();
+        assert_ne!(first.path(), second.path());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_planted_symlink_at_the_old_temp_name_is_not_followed() {
+        let dir = tempfile::tempdir().unwrap();
+        let victim = dir.path().join("victim");
+        std::fs::write(&victim, b"keep").unwrap();
+        let old_name = dir.path().join(".a.png.1.tmp");
+        std::os::unix::fs::symlink(&victim, &old_name).unwrap();
+        write_atomic(&dir.path().join("a.png"), b"new").unwrap();
+        assert_eq!(std::fs::read(&victim).unwrap(), b"keep");
     }
 
     #[test]
