@@ -7,9 +7,11 @@ use crate::command::Keymap;
 use crate::system::dialogs::Picked;
 use crate::system::tray::TrayEvent;
 use crate::theme;
+use crate::views::editor::EditorViewState;
 use crate::views::settings::SettingsView;
 use egui::Context;
 use sc_app::i18n::{self, Language};
+use sc_app::launch::Launch;
 use sc_app::mode::ModeChoice;
 use sc_app::output::filename_preview;
 use sc_app::session::CaptureRequest;
@@ -48,10 +50,22 @@ impl App {
 
     pub(super) fn on_shell_event(&mut self, ctx: &Context, event: Event) {
         match event {
-            Event::Activate => self.window.show(),
+            Event::Activate(args) => self.activate(args),
             Event::Tray(tray) => self.on_tray(ctx, tray),
             Event::Hotkey(command) => self.execute(ctx, command.action()),
             Event::Picked(picked) => self.on_picked(ctx, picked),
+        }
+    }
+
+    /// A second launch starts the capture its flags ask for, else it brings the window to the front.
+    fn activate(&mut self, args: Vec<String>) {
+        let (launch, unknown) = Launch::parse(args);
+        for argument in unknown {
+            log::warn!("ignored command line argument {argument}");
+        }
+        match launch.request(self.flow.settings()) {
+            Some(request) => self.flow.start(request),
+            None => self.window.show(),
         }
     }
 
@@ -115,7 +129,7 @@ impl App {
 
     fn discard(&mut self) {
         self.flow.discard();
-        self.views.editor = crate::views::editor::EditorViewState::new();
+        self.views.editor = EditorViewState::new();
     }
 
     /// Escape stops a capture in progress; with nothing in progress it drops the capture.

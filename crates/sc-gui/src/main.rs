@@ -31,11 +31,11 @@ fn first_capture(launch: &Launch, settings: &Settings) -> Option<CaptureRequest>
 }
 
 /// `Ok(None)` when the lock cannot be taken for another reason than a running instance; the app starts anyway.
-fn claim_instance() -> Result<Option<PrimaryInstance>, ()> {
+fn claim_instance(args: &[String]) -> Result<Option<PrimaryInstance>, ()> {
     let Some(dir) = config_path().and_then(|path| path.parent().map(ToOwned::to_owned)) else {
         return Ok(None);
     };
-    match acquire(&dir) {
+    match acquire(&dir, args) {
         Ok(Instance::Primary(primary)) => Ok(Some(primary)),
         Ok(Instance::Existing { .. }) => Err(()),
         Err(err) => {
@@ -64,10 +64,11 @@ fn main() -> eframe::Result {
         std::env::consts::OS,
         std::env::consts::ARCH,
     );
-    let Ok(instance) = claim_instance() else {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let Ok(instance) = claim_instance(&args) else {
         return Ok(());
     };
-    let (launch, unknown) = Launch::parse(std::env::args().skip(1));
+    let (launch, unknown) = Launch::parse(args);
     for argument in unknown {
         log::warn!("ignored command line argument {argument}");
     }

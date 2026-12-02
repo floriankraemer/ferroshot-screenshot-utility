@@ -15,8 +15,8 @@ use std::time::Duration;
 const ACTIVATION_POLL: Duration = Duration::from_millis(200);
 
 pub enum Event {
-    /// The program was started a second time.
-    Activate,
+    /// The program was started a second time with these command line arguments.
+    Activate(Vec<String>),
     Tray(TrayEvent),
     Hotkey(Command),
     Picked(Picked),
@@ -27,7 +27,7 @@ pub struct Shell {
     hotkeys: Option<Hotkeys>,
     registry: HotkeyRegistry,
     dialogs: Dialogs,
-    activations: Option<Receiver<()>>,
+    activations: Option<Receiver<Vec<String>>>,
 }
 
 impl Shell {
@@ -84,12 +84,8 @@ impl Shell {
 
     pub fn poll(&mut self) -> Vec<Event> {
         let mut events = Vec::new();
-        if self
-            .activations
-            .as_ref()
-            .is_some_and(|rx| rx.try_iter().count() > 0)
-        {
-            events.push(Event::Activate);
+        if let Some(activations) = &self.activations {
+            events.extend(activations.try_iter().map(Event::Activate));
         }
         if let Some(tray) = &self.tray {
             events.extend(tray.poll().into_iter().map(Event::Tray));
@@ -117,15 +113,23 @@ fn start_hotkeys(ctx: &Context) -> Option<Hotkeys> {
 }
 
 /// Nothing wakes the app when another launch connects, so a thread listens and wakes it.
-fn watch(ctx: &Context, instance: PrimaryInstance) -> Receiver<()> {
+fn watch(ctx: &Context, mut instance: PrimaryInstance) -> Receiver<Vec<String>> {
     let (activated, inbox) = channel();
     let ctx = ctx.clone();
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(ACTIVATION_POLL);
-            if instance.take_activation() && activated.send(()).is_ok() {
-                ctx.request_repaint();
+            let launches = instance.take_activations();
+            if launches.is_empty() {
+                continue;
             }
+            if launches
+                .into_iter()
+                .any(|args| activated.send(args).is_err())
+            {
+                return;
+            }
+            ctx.request_repaint();
         }
     });
     inbox

@@ -191,6 +191,26 @@ fn the_mode_and_options_picked_in_the_window_are_remembered() {
 }
 
 #[test]
+fn a_second_launch_with_a_capture_flag_starts_that_capture() {
+    let mut rig = rig(AfterCapture::OpenEditor, false);
+    let args = |list: &[&str]| list.iter().map(|a| (*a).to_owned()).collect();
+    rig.app
+        .on_shell_event(&rig.ctx, shell::Event::Activate(args(&["--fullscreen"])));
+    assert_ne!(rig.app.flow.progress(), Progress::Idle);
+    rig.run_until_idle();
+    assert!(rig.app.flow.editor().is_some());
+}
+
+#[test]
+fn a_second_launch_without_flags_only_shows_the_window() {
+    let mut rig = rig(AfterCapture::OpenEditor, true);
+    rig.app
+        .on_shell_event(&rig.ctx, shell::Event::Activate(Vec::new()));
+    assert_eq!(rig.app.flow.progress(), Progress::Idle);
+    assert!(rig.app.window.wants_to_be_shown());
+}
+
+#[test]
 fn undo_and_tool_actions_reach_the_editor() {
     let mut rig = rig(AfterCapture::OpenEditor, false);
     rig.act(Action::TakeScreenshot);
