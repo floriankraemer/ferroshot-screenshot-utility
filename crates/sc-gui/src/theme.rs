@@ -1,9 +1,13 @@
 //! Themes are TOML files in `themes/`; the built-ins are embedded. A theme is a base (dark or light) plus a palette.
 
-use eframe::egui::{Color32, Context, Visuals};
+use eframe::egui::{Color32, Context, Theme as SystemTheme, Visuals};
 use serde::{Deserialize, Deserializer, de};
 
 pub const DEFAULT_THEME: &str = "dark";
+/// Settings id that follows the operating system's light or dark mode.
+pub const SYSTEM: &str = "system";
+/// Every id the settings offer.
+pub const CHOICES: [&str; 3] = [SYSTEM, "dark", "light"];
 
 const BUILTIN: [(&str, &str); 2] = [
     ("dark", include_str!("../themes/dark.toml")),
@@ -88,6 +92,26 @@ pub fn find(id: &str) -> Theme {
     parse(id, text).expect("built-in theme is valid")
 }
 
+/// The theme for a settings id. `system` is dark when the system does not say.
+pub fn resolve(id: &str, system: Option<SystemTheme>) -> Theme {
+    if id != SYSTEM {
+        return find(id);
+    }
+    find(match system {
+        Some(SystemTheme::Light) => "light",
+        _ => DEFAULT_THEME,
+    })
+}
+
+/// Catalog key of the name of a theme id.
+pub fn label_key(id: &str) -> &'static str {
+    match id {
+        "dark" => "appearance.theme_dark",
+        "light" => "appearance.theme_light",
+        _ => "appearance.theme_system",
+    }
+}
+
 pub fn apply(ctx: &Context, theme: &Theme) {
     let p = &theme.palette;
     let mut visuals = match theme.base {
@@ -119,6 +143,21 @@ mod tests {
     #[test]
     fn an_unknown_theme_falls_back_to_the_default() {
         assert_eq!(find("missing").id, DEFAULT_THEME);
+    }
+
+    #[test]
+    fn system_follows_the_os_and_defaults_to_dark() {
+        assert_eq!(resolve(SYSTEM, Some(SystemTheme::Light)).id, "light");
+        assert_eq!(resolve(SYSTEM, Some(SystemTheme::Dark)).id, "dark");
+        assert_eq!(resolve(SYSTEM, None).id, DEFAULT_THEME);
+        assert_eq!(resolve("light", Some(SystemTheme::Dark)).id, "light");
+    }
+
+    #[test]
+    fn every_choice_has_a_label() {
+        for id in CHOICES {
+            assert_ne!(sc_app::i18n::t(label_key(id)), label_key(id));
+        }
     }
 
     #[test]
