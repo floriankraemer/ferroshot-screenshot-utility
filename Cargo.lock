@@ -4052,6 +4052,7 @@ dependencies = [
  "sc-core",
  "serde_json",
  "tempfile",
+ "winresource",
 ]
 
 [[package]]
