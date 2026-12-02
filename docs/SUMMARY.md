@@ -6,3 +6,4 @@
 
 - [Development](development.md)
 - [Translating](translating.md)
+- [Command line](cli.md)
