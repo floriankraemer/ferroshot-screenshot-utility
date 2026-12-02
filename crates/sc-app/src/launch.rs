@@ -4,6 +4,7 @@ use crate::session::CaptureRequest;
 use sc_core::capture::{CaptureMode, CaptureOptions};
 use sc_core::geometry::Rect;
 use sc_core::settings::{MAX_DELAY_MS, Settings};
+use std::iter::Peekable;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Launch {
@@ -25,8 +26,11 @@ impl Launch {
                 launch.mode = Some(mode);
             } else if let Some(text) = arg.strip_prefix("--region=") {
                 launch.mode = parse_region(text).map(CaptureMode::Region).or(launch.mode);
-            } else if arg == "--delay" || arg == "-d" {
-                launch.delay_ms = args.next().and_then(|v| v.parse().ok());
+            } else if let Some(delay) = delay_flag(&arg, &mut args) {
+                match delay {
+                    Some(ms) => launch.delay_ms = Some(ms),
+                    None => unknown.push(arg),
+                }
             } else if !launch.set_switch(&arg) {
                 unknown.push(arg);
             }
@@ -67,6 +71,18 @@ fn mode_flag(arg: &str) -> Option<CaptureMode> {
         "-r" | "--region" => Some(CaptureMode::Region(Rect::default())),
         _ => None,
     }
+}
+
+/// `None` when `arg` is no delay flag; `Some(None)` when it lacks a usable value. A following flag is never its value.
+fn delay_flag(arg: &str, rest: &mut Peekable<impl Iterator<Item = String>>) -> Option<Option<u32>> {
+    if let Some(text) = arg.strip_prefix("--delay=") {
+        return Some(text.parse().ok());
+    }
+    if arg != "--delay" && arg != "-d" {
+        return None;
+    }
+    let value = rest.next_if(|next| !next.starts_with('-'));
+    Some(value.and_then(|text| text.parse().ok()))
 }
 
 /// `X,Y,WxH` in desktop pixels.
@@ -123,6 +139,22 @@ mod tests {
         assert!(options.include_pointer);
         assert!(!options.include_decorations);
         assert_eq!(options.delay_ms, 1500);
+    }
+
+    #[test]
+    fn a_delay_does_not_swallow_the_flag_after_it() {
+        let (launch, unknown) = parse(&["-d", "-f"]);
+        assert_eq!(launch.mode, Some(CaptureMode::FullScreen));
+        assert_eq!(launch.delay_ms, None);
+        assert_eq!(unknown, vec!["-d".to_owned()]);
+    }
+
+    #[test]
+    fn a_delay_can_be_attached_with_an_equals_sign() {
+        let (launch, unknown) = parse(&["--delay=2500", "-f"]);
+        assert_eq!(launch.delay_ms, Some(2500));
+        assert!(unknown.is_empty());
+        assert_eq!(parse(&["--delay", "300"]).0.delay_ms, Some(300));
     }
 
     #[test]
