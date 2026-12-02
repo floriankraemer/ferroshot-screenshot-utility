@@ -3,7 +3,9 @@ use std::iter::Peekable;
 use std::path::{Path, PathBuf};
 use std::str::Chars;
 
-const MAX_NAME_CHARS: usize = 200;
+const MAX_NAME_BYTES: usize = 240;
+const MAX_COUNTER_WIDTH: usize = 20;
+const MAX_COUNTER: u32 = 999;
 const FALLBACK_NAME: &str = "Screenshot";
 const FORBIDDEN_CHARS: &[char] = &['/', '\\', ':', '*', '?', '"', '<', '>', '|'];
 const RESERVED_DEVICE_NAMES: &[&str] = &["CON", "PRN", "AUX", "NUL"];
@@ -32,7 +34,7 @@ impl fmt::Display for UnsafeName {
 impl std::error::Error for UnsafeName {}
 
 /// Expands a Spectacle style file name template: `%Y %y %M %D %H %m %S` date and time fields, `%T` window title,
-/// `%d` (or `%N`) the counter, `%Nd` the counter zero padded to N digits, `%%` a literal percent sign.
+/// `%d` (or `%N`) the counter, `%Nd` the counter zero padded to N digits (at most 20), `%%` a literal percent sign.
 /// Unknown placeholders stay as written. The result is always a safe single file name component.
 pub fn render_template(tpl: &str, now: &DateTimeParts, title: &str, counter: u32) -> String {
     let title = scrub(title);
@@ -49,13 +51,23 @@ pub fn render_template(tpl: &str, now: &DateTimeParts, title: &str, counter: u32
             out.push_str(&digits);
             break;
         };
-        let width = digits.parse().unwrap_or(0);
+        let width = counter_width(&digits);
         match expand(spec, width, now, &title, counter) {
             Some(text) => out.push_str(&text),
             None => out.push_str(&format!("%{digits}{spec}")),
         }
     }
     sanitize_file_name(&out)
+}
+
+fn counter_width(digits: &str) -> usize {
+    if digits.is_empty() {
+        return 0;
+    }
+    digits
+        .parse()
+        .unwrap_or(MAX_COUNTER_WIDTH)
+        .min(MAX_COUNTER_WIDTH)
 }
 
 fn take_digits(chars: &mut Peekable<Chars<'_>>) -> String {
@@ -118,10 +130,22 @@ fn is_reserved(name: &str) -> bool {
 }
 
 /// Turns arbitrary text into one portable file name component: no separators, no Windows forbidden or
-/// control characters, no trailing dots or spaces, no reserved device names, at most 200 characters.
+/// control characters, no trailing dots or spaces, no reserved device names, at most 240 UTF-8 bytes.
 pub fn sanitize_file_name(name: &str) -> String {
+    sanitize_to(name, MAX_NAME_BYTES)
+}
+
+fn truncate_bytes(text: &str, max: usize) -> &str {
+    let end = (0..=max.min(text.len()))
+        .rev()
+        .find(|&i| text.is_char_boundary(i))
+        .unwrap_or(0);
+    &text[..end]
+}
+
+fn sanitize_to(name: &str, max_bytes: usize) -> String {
     let scrubbed = scrub(name);
-    let capped: String = scrubbed.chars().take(MAX_NAME_CHARS).collect();
+    let capped = truncate_bytes(&scrubbed, max_bytes);
     let trimmed = capped.trim_start().trim_end_matches(['.', ' ']);
     if trimmed.is_empty() {
         return FALLBACK_NAME.to_owned();
@@ -140,17 +164,25 @@ pub fn safe_join(dir: &Path, name: &str) -> Result<PathBuf, UnsafeName> {
     Ok(dir.join(name))
 }
 
-/// `dir/name.ext`, or `dir/name-2.ext`, `-3`... with the first free counter so nothing gets overwritten.
-pub fn unique_path(dir: &Path, name: &str, ext: &str) -> PathBuf {
-    let name = sanitize_file_name(name);
-    let first = dir.join(format!("{name}.{ext}"));
-    if !first.exists() {
-        return first;
-    }
-    (2u32..)
-        .map(|n| dir.join(format!("{name}-{n}.{ext}")))
-        .find(|candidate| !candidate.exists())
-        .unwrap_or(first)
+/// The paths a save may use, best first. A template with a counter placeholder counts up from 1;
+/// one without, or one whose counter ran out, gets a `-2`, `-3` suffix. The file name including `ext`
+/// stays within 240 bytes. The caller publishes the first path that is still free.
+pub fn candidate_paths<'a>(
+    dir: &'a Path,
+    template: &'a str,
+    now: &'a DateTimeParts,
+    title: &'a str,
+    ext: &'a str,
+) -> impl Iterator<Item = PathBuf> + 'a {
+    let budget = MAX_NAME_BYTES.saturating_sub(ext.len() + 1);
+    let name_for = move |n| sanitize_to(&render_template(template, now, title, n), budget);
+    let first = name_for(1);
+    let counted = if first == name_for(2) { 1 } else { MAX_COUNTER };
+    let numbered = (1..=counted).map(name_for);
+    let suffixed = (2u32..).map(move |n| format!("{first}-{n}"));
+    numbered
+        .chain(suffixed)
+        .map(move |name| dir.join(format!("{name}.{ext}")))
 }
 
 #[cfg(test)]
@@ -213,9 +245,32 @@ mod tests {
     }
 
     #[test]
-    fn long_names_are_capped_on_char_boundaries() {
-        let out = sanitize_file_name(&"é".repeat(500));
-        assert_eq!(out.chars().count(), MAX_NAME_CHARS);
+    fn long_names_are_capped_by_bytes_on_char_boundaries() {
+        let accents = sanitize_file_name(&"é".repeat(500));
+        assert_eq!(accents.len(), MAX_NAME_BYTES);
+        let cjk = sanitize_file_name(&"窗".repeat(500));
+        assert_eq!(cjk.len(), MAX_NAME_BYTES);
+        let odd = sanitize_file_name(&format!("a{}", "窗".repeat(500)));
+        assert!(odd.len() <= MAX_NAME_BYTES && odd.is_char_boundary(odd.len()));
+    }
+
+    #[test]
+    fn counter_width_is_capped() {
+        let out = render_template("%70000d", &NOW, "", 1);
+        assert_eq!(out, format!("{:0>20}", 1));
+        let huge = render_template(&format!("%{}d", "9".repeat(40)), &NOW, "", 1);
+        assert_eq!(huge.len(), MAX_COUNTER_WIDTH);
+    }
+
+    #[test]
+    fn a_cjk_window_title_keeps_the_whole_file_name_within_the_limit() {
+        let title = "窗口".repeat(200);
+        let first = candidate_paths(Path::new("/s"), "%T", &NOW, &title, "webp")
+            .next()
+            .unwrap();
+        let name = first.file_name().unwrap().to_str().unwrap();
+        assert!(name.len() <= MAX_NAME_BYTES, "{}", name.len());
+        assert!(name.ends_with(".webp"));
     }
 
     #[test]
@@ -227,18 +282,24 @@ mod tests {
         assert_eq!(safe_join(dir, "a.png").unwrap(), dir.join("a.png"));
     }
 
+    fn names(template: &str, count: usize) -> Vec<String> {
+        candidate_paths(Path::new("/s"), template, &NOW, "", "png")
+            .take(count)
+            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+            .collect()
+    }
+
     #[test]
-    fn unique_path_appends_the_first_free_counter() {
-        let dir = tempfile::tempdir().unwrap();
-        let first = unique_path(dir.path(), "shot", "png");
-        assert_eq!(first, dir.path().join("shot.png"));
-        std::fs::write(&first, b"x").unwrap();
-        let second = unique_path(dir.path(), "shot", "png");
-        assert_eq!(second, dir.path().join("shot-2.png"));
-        std::fs::write(&second, b"x").unwrap();
-        assert_eq!(
-            unique_path(dir.path(), "shot", "png"),
-            dir.path().join("shot-3.png")
-        );
+    fn a_template_without_counter_gets_numeric_suffixes() {
+        assert_eq!(names("shot", 3), ["shot.png", "shot-2.png", "shot-3.png"]);
+    }
+
+    #[test]
+    fn a_template_with_counter_counts_up_then_falls_back_to_suffixes() {
+        assert_eq!(names("s_%d", 3), ["s_1.png", "s_2.png", "s_3.png"]);
+        let all = names("s_%d", MAX_COUNTER as usize + 2);
+        assert_eq!(all[MAX_COUNTER as usize - 1], "s_999.png");
+        assert_eq!(all[MAX_COUNTER as usize], "s_1-2.png");
+        assert_eq!(names("s_%3d", 1), ["s_001.png"]);
     }
 }

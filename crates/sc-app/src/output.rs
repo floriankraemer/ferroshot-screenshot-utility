@@ -5,12 +5,10 @@ use crate::clock::{LocalWallClock, WallClock};
 use image::RgbaImage;
 use sc_core::annotate::Document;
 use sc_core::encode::{self, EncodeError, ImageFormat};
-use sc_core::naming::{DateTimeParts, render_template, unique_path};
+use sc_core::naming::{candidate_paths, render_template};
 use sc_core::settings::{AfterCapture, Settings};
 use std::fmt;
 use std::path::{Path, PathBuf};
-
-const MAX_COUNTER: u32 = 999;
 
 /// The image being exported: the base picture, its annotations and the title of the captured window.
 pub struct Source<'a> {
@@ -124,8 +122,18 @@ impl Output {
     /// Saves into `settings.save_dir` under the file name template; an existing file is never overwritten.
     pub fn save(&self, settings: &Settings, source: &Source) -> Result<Outcome, OutputError> {
         std::fs::create_dir_all(&settings.save_dir)?;
-        let path = free_path(settings, &self.wall.now(), source.title.unwrap_or(""));
-        write_image(&path, settings.format, settings, source)?;
+        let now = self.wall.now();
+        let title = source.title.unwrap_or("");
+        let ext = settings.format.extension();
+        let candidates = candidate_paths(
+            &settings.save_dir,
+            &settings.filename_template,
+            &now,
+            title,
+            ext,
+        );
+        let image = source.document.render(source.base);
+        let path = encode::save_new(&image, candidates, settings.format, settings.quality)?;
         Ok(Outcome::Saved(path))
     }
 
@@ -199,21 +207,6 @@ fn append_extension(path: &Path, format: ImageFormat) -> PathBuf {
     PathBuf::from(name)
 }
 
-/// First unused file for the template. A template with a counter placeholder counts up;
-/// one without falls back to a `-2`, `-3` suffix.
-fn free_path(settings: &Settings, now: &DateTimeParts, title: &str) -> PathBuf {
-    let (dir, ext) = (&settings.save_dir, settings.format.extension());
-    let name_for = |n| render_template(&settings.filename_template, now, title, n);
-    let first = name_for(1);
-    if first == name_for(2) {
-        return unique_path(dir, &first, ext);
-    }
-    (1..=MAX_COUNTER)
-        .map(|n| dir.join(format!("{}.{ext}", name_for(n))))
-        .find(|path| !path.exists())
-        .unwrap_or_else(|| unique_path(dir, &first, ext))
-}
-
 #[cfg(test)]
 mod tests {
     #[test]
@@ -231,6 +224,7 @@ mod tests {
     use image::Rgba;
     use sc_core::annotate::Shape;
     use sc_core::geometry::Rect;
+    use sc_core::naming::DateTimeParts;
     use std::cell::RefCell;
     use std::rc::Rc;
 

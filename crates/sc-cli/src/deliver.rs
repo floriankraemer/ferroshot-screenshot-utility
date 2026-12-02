@@ -3,8 +3,8 @@ use crate::clipboard::ClipboardSink;
 use crate::error::CliError;
 use crate::plan::{Dest, Output};
 use image::RgbaImage;
-use sc_core::encode::{ImageFormat, encode_to_bytes, save};
-use sc_core::naming::{render_template, unique_path};
+use sc_core::encode::{ImageFormat, encode_to_bytes, save, save_new};
+use sc_core::naming::candidate_paths;
 use std::path::{Path, PathBuf};
 
 pub fn deliver(
@@ -73,9 +73,8 @@ fn save_auto(
     env: &mut Env,
 ) -> Result<PathBuf, CliError> {
     std::fs::create_dir_all(dir).map_err(CliError::output)?;
-    let name = render_template(template, &env.now, "", 1);
-    let path = unique_path(dir, &name, format.extension());
-    save(image, &path, format, quality).map_err(CliError::output)?;
+    let candidates = candidate_paths(dir, template, &env.now, "", format.extension());
+    let path = save_new(image, candidates, format, quality).map_err(CliError::output)?;
     writeln!(env.stdout, "{}", path.display()).map_err(CliError::output)?;
     Ok(path)
 }
