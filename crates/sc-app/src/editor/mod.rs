@@ -7,6 +7,7 @@ use drag::Drag;
 use image::{RgbaImage, imageops};
 use sc_core::annotate::{Document, Point2, Shape, translate};
 use sc_core::geometry::Rect;
+use std::sync::atomic::{AtomicU64, Ordering};
 pub use tool::{Style, Tool};
 
 /// What a finished drag did.
@@ -23,7 +24,10 @@ struct Retained {
     offset: (i32, i32),
 }
 
+static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+
 pub struct Editor {
+    id: u64,
     base: RgbaImage,
     document: Document,
     tool: Tool,
@@ -38,6 +42,7 @@ pub struct Editor {
 impl Editor {
     pub fn new(base: RgbaImage) -> Self {
         Self {
+            id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
             base,
             document: Document::default(),
             tool: Tool::Select,
@@ -48,6 +53,11 @@ impl Editor {
             original: None,
             revision: 0,
         }
+    }
+
+    /// Unique among all editors of the process, so a view can tell this editor from the next one.
+    pub fn id(&self) -> u64 {
+        self.id
     }
 
     /// Changes whenever the rendered image (base or annotations) changes, so a view can cache it.
@@ -303,6 +313,13 @@ mod tests {
 
     fn at(x: f32, y: f32) -> Point2 {
         Point2 { x, y }
+    }
+
+    #[test]
+    fn every_editor_has_its_own_id() {
+        let (first, second) = (editor(), editor());
+        assert_ne!(first.id(), second.id());
+        assert_eq!(first.revision(), second.revision());
     }
 
     fn drag_with(editor: &mut Editor, tool: Tool, from: Point2, to: Point2) -> Option<Commit> {

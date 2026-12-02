@@ -10,5 +10,6 @@ pub mod notifications;
 pub mod overlay;
 pub mod selection;
 pub mod settings;
+pub mod tiles;
 pub mod toolbar;
 pub mod welcome;

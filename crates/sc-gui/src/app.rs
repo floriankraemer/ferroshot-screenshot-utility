@@ -213,6 +213,7 @@ impl eframe::App for App {
         self.announce(ctx, notices);
         self.announce_countdown();
         if self.flow.take_editor_opened() {
+            self.views.editor = EditorViewState::new();
             self.window.show();
         }
         if self.flow.take_quit() {

@@ -21,8 +21,8 @@ use text_entry::TextEntry;
 use textures::TextureCache;
 use viewport::{Projection, View};
 
-/// View-only state of one editor. Create a new one whenever the `Editor` is replaced: the texture
-/// cache is keyed by the editor's revision, not by its identity.
+/// View-only state of one editor. Create a new one whenever the `Editor` is replaced: the view, text
+/// entry and crop belong to one image.
 pub struct EditorViewState {
     view: View,
     textures: TextureCache,
