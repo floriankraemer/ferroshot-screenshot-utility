@@ -1,22 +1,29 @@
 use super::CONTENT_PADDING;
-use crate::action::Action;
-use crate::command::CAPTURES;
-use eframe::egui::{Frame, Margin, Ui};
+use egui::{Frame, Margin, RichText, Ui};
 use sc_app::i18n::t;
 
-pub fn show(ui: &mut Ui, status: &str) -> Option<Action> {
-    let mut raised = None;
+/// Shown while there is no capture to edit.
+pub fn show(ui: &mut Ui) {
     Frame::NONE
         .inner_margin(Margin::same(CONTENT_PADDING))
         .show(ui, |ui| {
-            ui.heading(t("app.name"));
-            ui.label(t("welcome.hint"));
-            for command in CAPTURES {
-                if ui.button(t(command.def().title)).clicked() {
-                    raised = Some(command.action());
-                }
-            }
-            ui.label(status);
+            ui.vertical_centered(|ui| {
+                ui.add_space(ui.available_height() / 3.0);
+                ui.label(RichText::new(t("app.name")).heading());
+                ui.label(t("welcome.hint"));
+            });
         });
-    raised
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui_kittest::Harness;
+    use egui_kittest::kittest::Queryable;
+
+    #[test]
+    fn the_hint_tells_what_to_do() {
+        let harness = Harness::new_ui(show);
+        assert!(harness.query_by_label(t("welcome.hint")).is_some());
+    }
 }
