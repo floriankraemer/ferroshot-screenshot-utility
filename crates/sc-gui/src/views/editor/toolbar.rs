@@ -1,8 +1,8 @@
 //! Tool buttons, history, zoom and the options of the current tool.
 
 use super::EditorViewState;
-use super::icons::Icon;
 use crate::action::Action;
+use crate::icons::{self, Icon};
 use egui::{Color32, Slider, Ui, color_picker};
 use sc_app::editor::{Editor, Tool};
 use sc_app::i18n::{t, tr};
@@ -48,17 +48,17 @@ pub fn options_for(tool: Tool) -> Options {
 pub fn show(ui: &mut Ui, editor: &mut Editor, state: &mut EditorViewState) -> Vec<Action> {
     let mut actions = Vec::new();
     ui.horizontal_wrapped(|ui| {
-        history(ui, editor, state, &mut actions);
+        history(ui, editor, &mut actions);
         ui.separator();
-        tools(ui, editor, state);
+        tools(ui, editor);
         ui.separator();
         zoom(ui, state);
     });
-    ui.horizontal_wrapped(|ui| options(ui, editor, state));
+    ui.horizontal_wrapped(|ui| options(ui, editor));
     actions
 }
 
-fn history(ui: &mut Ui, editor: &Editor, state: &EditorViewState, actions: &mut Vec<Action>) {
+fn history(ui: &mut Ui, editor: &Editor, actions: &mut Vec<Action>) {
     let doc = editor.document();
     let buttons = [
         (Icon::Undo, "cmd.undo", doc.can_undo(), Action::Undo),
@@ -67,7 +67,7 @@ fn history(ui: &mut Ui, editor: &Editor, state: &EditorViewState, actions: &mut 
     for (icon, key, enabled, action) in buttons {
         let clicked = ui
             .add_enabled_ui(enabled, |ui| {
-                state.icons.button(ui, icon, false, t(key)).clicked()
+                icons::tool_button(ui, icon, false, t(key)).clicked()
             })
             .inner;
         if clicked {
@@ -76,15 +76,11 @@ fn history(ui: &mut Ui, editor: &Editor, state: &EditorViewState, actions: &mut 
     }
 }
 
-fn tools(ui: &mut Ui, editor: &mut Editor, state: &EditorViewState) {
+fn tools(ui: &mut Ui, editor: &mut Editor) {
     for tool in Tool::ALL {
         let selected = editor.tool() == tool;
         let label = t(tool.label_key());
-        if state
-            .icons
-            .button(ui, Icon::of(tool), selected, label)
-            .clicked()
-        {
+        if icons::tool_button(ui, Icon::of(tool), selected, label).clicked() {
             editor.set_tool(tool);
         }
     }
@@ -92,27 +88,15 @@ fn tools(ui: &mut Ui, editor: &mut Editor, state: &EditorViewState) {
 
 fn zoom(ui: &mut Ui, state: &mut EditorViewState) {
     let anchor = state.canvas_size() / 2.0;
-    if state
-        .icons
-        .button(ui, Icon::ZoomOut, false, t("editor.zoom_out"))
-        .clicked()
-    {
+    if icons::tool_button(ui, Icon::ZoomOut, false, t("editor.zoom_out")).clicked() {
         state.view.step(false, anchor);
     }
     let percent = (state.view.zoom() * 100.0).round().to_string();
     ui.label(tr("editor.zoom_percent", &[("n", &percent)]));
-    if state
-        .icons
-        .button(ui, Icon::ZoomIn, false, t("editor.zoom_in"))
-        .clicked()
-    {
+    if icons::tool_button(ui, Icon::ZoomIn, false, t("editor.zoom_in")).clicked() {
         state.view.step(true, anchor);
     }
-    if state
-        .icons
-        .button(ui, Icon::Fit, state.view.is_fit(), t("editor.zoom_fit"))
-        .clicked()
-    {
+    if icons::tool_button(ui, Icon::Fit, state.view.is_fit(), t("editor.zoom_fit")).clicked() {
         state.view.fit_window();
     }
     let actual = ui.button(tr("editor.zoom_percent", &[("n", "100")]));
@@ -121,7 +105,7 @@ fn zoom(ui: &mut Ui, state: &mut EditorViewState) {
     }
 }
 
-fn options(ui: &mut Ui, editor: &mut Editor, state: &EditorViewState) {
+fn options(ui: &mut Ui, editor: &mut Editor) {
     let wanted = options_for(editor.tool());
     if wanted.color {
         color(ui, editor);
@@ -138,7 +122,7 @@ fn options(ui: &mut Ui, editor: &mut Editor, state: &EditorViewState) {
         ui.add(Slider::new(size, 8.0..=96.0).text(t("editor.text_size")));
     }
     if wanted.crop || editor.pending_crop().is_some() || editor.is_cropped() {
-        crop(ui, editor, state);
+        crop(ui, editor);
     }
 }
 
@@ -162,24 +146,17 @@ fn fill(ui: &mut Ui, editor: &mut Editor) {
     }
 }
 
-fn crop(ui: &mut Ui, editor: &mut Editor, state: &EditorViewState) {
+fn crop(ui: &mut Ui, editor: &mut Editor) {
     let pending = editor.pending_crop().is_some();
     let apply = ui.add_enabled_ui(pending, |ui| {
-        let apply = state
-            .icons
-            .button(ui, Icon::Apply, false, t("editor.apply_crop"));
-        let discard = state
-            .icons
-            .button(ui, Icon::Discard, false, t("editor.cancel_crop"));
+        let apply = icons::tool_button(ui, Icon::Apply, false, t("editor.apply_crop"));
+        let discard = icons::tool_button(ui, Icon::Cancel, false, t("editor.cancel_crop"));
         (apply.clicked(), discard.clicked())
     });
     let (apply, discard) = apply.inner;
     let revert = ui
         .add_enabled_ui(editor.is_cropped(), |ui| {
-            state
-                .icons
-                .button(ui, Icon::Revert, false, t("editor.revert_crop"))
-                .clicked()
+            icons::tool_button(ui, Icon::Revert, false, t("editor.revert_crop")).clicked()
         })
         .inner;
     if apply {

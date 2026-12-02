@@ -8,7 +8,6 @@ pub use shell::Shell;
 
 use crate::action::{Action, Options};
 use crate::command::Keymap;
-use crate::icons::Icons;
 use crate::system::notify;
 use crate::theme;
 use crate::views::editor::EditorViewState;
@@ -41,7 +40,6 @@ struct Views {
     overlay: OverlayViewState,
     settings: Option<SettingsView>,
     toasts: Toasts,
-    icons: Icons,
 }
 
 pub struct App {
@@ -73,7 +71,6 @@ impl App {
                 overlay: OverlayViewState::new(),
                 settings: None,
                 toasts: Toasts::default(),
-                icons: Icons::default(),
             },
             settings_path: config.settings_path,
             system_theme: None,
@@ -164,12 +161,12 @@ impl App {
         Panel::top("capture")
             .frame(Frame::NONE.fill(fill))
             .show(ui, |ui| {
-                actions.extend(toolbar::show(ui, &bar, &mut self.views.icons));
+                actions.extend(toolbar::show(ui, &bar));
             });
         Panel::bottom("actions")
             .frame(Frame::NONE.fill(fill))
             .show(ui, |ui| {
-                actions.extend(main_window::buttons(ui, targets, &mut self.views.icons));
+                actions.extend(main_window::buttons(ui, targets));
             });
         CentralPanel::default()
             .frame(Frame::NONE.fill(fill))

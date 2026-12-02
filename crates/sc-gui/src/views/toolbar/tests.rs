@@ -18,11 +18,10 @@ fn harness(options: Options) -> Harness<'static, Vec<Action>> {
         mode: ModeChoice::FullScreen,
         options,
     };
-    let mut icons = Icons::default();
     Harness::new_ui_state(
         move |ui, raised: &mut Vec<Action>| {
             model.options = options;
-            raised.extend(show(ui, &model, &mut icons));
+            raised.extend(show(ui, &model));
         },
         Vec::new(),
     )

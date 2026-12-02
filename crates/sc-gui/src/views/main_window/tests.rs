@@ -3,9 +3,8 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 
 fn harness(targets: Targets) -> Harness<'static, Vec<Action>> {
-    let mut icons = Icons::default();
     Harness::new_ui_state(
-        move |ui, raised: &mut Vec<Action>| raised.extend(buttons(ui, targets, &mut icons)),
+        move |ui, raised: &mut Vec<Action>| raised.extend(buttons(ui, targets)),
         Vec::new(),
     )
 }

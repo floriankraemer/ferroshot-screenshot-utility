@@ -4,7 +4,6 @@
 
 mod canvas;
 mod crop;
-mod icons;
 mod paint;
 mod text_entry;
 mod textures;
@@ -14,7 +13,6 @@ mod viewport;
 use super::CONTENT_PADDING;
 use crate::action::Action;
 use egui::{Frame, Margin, Pos2, Rect, Ui, Vec2};
-use icons::Icons;
 use sc_app::editor::Editor;
 use sc_app::region::RegionSelector;
 use text_entry::TextEntry;
@@ -26,7 +24,6 @@ use viewport::{Projection, View};
 pub struct EditorViewState {
     view: View,
     textures: TextureCache,
-    icons: Icons,
     text: Option<TextEntry>,
     crop: Option<RegionSelector>,
     projection: Projection,
@@ -38,7 +35,6 @@ impl EditorViewState {
         Self {
             view: View::default(),
             textures: TextureCache::default(),
-            icons: Icons::load(),
             text: None,
             crop: None,
             projection: Projection {

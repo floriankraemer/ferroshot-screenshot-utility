@@ -2,7 +2,7 @@
 
 use super::{CONTENT_PADDING, editor, welcome};
 use crate::action::Action;
-use crate::icons::{Icon, Icons};
+use crate::icons::{self, Icon};
 use editor::EditorViewState;
 use egui::{Frame, Margin, Ui};
 use sc_app::editor::Editor;
@@ -29,7 +29,7 @@ pub fn central(
     }
 }
 
-pub fn buttons(ui: &mut Ui, targets: Targets, icons: &mut Icons) -> Vec<Action> {
+pub fn buttons(ui: &mut Ui, targets: Targets) -> Vec<Action> {
     let mut actions = Vec::new();
     Frame::NONE
         .inner_margin(Margin::same(CONTENT_PADDING))
@@ -37,7 +37,7 @@ pub fn buttons(ui: &mut Ui, targets: Targets, icons: &mut Icons) -> Vec<Action> 
             ui.horizontal_wrapped(|ui| {
                 let clicked = entries(targets)
                     .into_iter()
-                    .filter(|entry| button(ui, icons, entry));
+                    .filter(|entry| button(ui, entry));
                 actions.extend(clicked.map(|(_, _, _, action)| action));
             });
         });
@@ -46,8 +46,8 @@ pub fn buttons(ui: &mut Ui, targets: Targets, icons: &mut Icons) -> Vec<Action> 
 
 type Entry = (Icon, &'static str, bool, Action);
 
-fn button(ui: &mut Ui, icons: &mut Icons, (icon, key, enabled, _): &Entry) -> bool {
-    let clicked = ui.add_enabled_ui(*enabled, |ui| icons.button(ui, *icon, t(key)).clicked());
+fn button(ui: &mut Ui, (icon, key, enabled, _): &Entry) -> bool {
+    let clicked = ui.add_enabled_ui(*enabled, |ui| icons::button(ui, *icon, t(key)).clicked());
     clicked.inner
 }
 

@@ -2,7 +2,7 @@
 
 use super::CONTENT_PADDING;
 use crate::action::{Action, Options};
-use crate::icons::{Icon, Icons};
+use crate::icons::{self, Icon};
 use egui::{ComboBox, DragValue, Frame, Margin, Ui};
 use sc_app::i18n::{t, tn};
 use sc_app::mode::ModeChoice;
@@ -13,16 +13,13 @@ pub struct Model {
     pub options: Options,
 }
 
-pub fn show(ui: &mut Ui, model: &Model, icons: &mut Icons) -> Vec<Action> {
+pub fn show(ui: &mut Ui, model: &Model) -> Vec<Action> {
     let mut actions = Vec::new();
     let mut options = model.options;
     Frame::NONE
         .inner_margin(Margin::same(CONTENT_PADDING))
         .show(ui, |ui| {
-            if icons
-                .primary_button(ui, Icon::Camera, t("capture.take_new"))
-                .clicked()
-            {
+            if icons::primary_button(ui, Icon::Camera, t("capture.take_new")).clicked() {
                 actions.push(Action::TakeScreenshot);
             }
             ui.horizontal_wrapped(|ui| {
