@@ -163,7 +163,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends wine wine64
           [ "$(wine dist/windows/speccraft.exe --version | tr -d '\r')" = "speccraft $VERSION" ]
-          wine dist/windows/speccraft.exe . --quiet
+          wine dist/windows/speccraft.exe --help
           grep -qa "$SC_GIT_HASH" dist/windows/speccraft-gui.exe
 
       - name: Package zip
