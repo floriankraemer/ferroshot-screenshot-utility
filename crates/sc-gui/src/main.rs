@@ -4,6 +4,7 @@
 mod action;
 mod app;
 mod command;
+mod fonts;
 mod icons;
 mod system;
 mod theme;

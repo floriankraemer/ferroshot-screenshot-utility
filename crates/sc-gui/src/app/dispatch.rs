@@ -4,6 +4,7 @@ use super::App;
 use super::shell::Event;
 use crate::action::{Action, Options};
 use crate::command::Keymap;
+use crate::fonts;
 use crate::system::dialogs::Picked;
 use crate::system::tray::TrayEvent;
 use crate::theme;
@@ -187,10 +188,21 @@ impl App {
             self.announce(ctx, notices);
         }
         if new.language != old.language {
-            i18n::set_language(Language::from_code(&new.language).unwrap_or_default());
+            self.apply_language(ctx);
         }
         if new.theme != old.theme {
             self.apply_theme(ctx);
+        }
+    }
+
+    /// Switches the texts and, when the language needs it, the fonts that can draw them.
+    pub(super) fn apply_language(&mut self, ctx: &Context) {
+        let language = Language::from_code(&self.flow.settings().language).unwrap_or_default();
+        i18n::set_language(language);
+        let cjk = language.needs_cjk();
+        if cjk != self.cjk_font {
+            fonts::apply(ctx, cjk);
+            self.cjk_font = cjk;
         }
     }
 

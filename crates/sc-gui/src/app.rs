@@ -17,7 +17,7 @@ use crate::views::overlay::{self, OverlayViewState};
 use crate::views::settings::SettingsView;
 use crate::views::{click_catcher, toolbar};
 use eframe::egui::{CentralPanel, Color32, Context, Frame, Panel, Ui, ViewportCommand};
-use sc_app::i18n::{self, Language, t, tn};
+use sc_app::i18n::{t, tn};
 use sc_app::mode::ModeChoice;
 use sc_app::workflow::{Notice, Progress, Workflow};
 use std::path::PathBuf;
@@ -54,13 +54,12 @@ pub struct App {
     pending: Vec<Notice>,
     last_progress: Progress,
     overlay_open: bool,
+    cjk_font: bool,
 }
 
 impl App {
     pub fn new(ctx: &Context, flow: Workflow, shell: Shell, config: Config) -> Self {
-        let settings = flow.settings();
-        i18n::set_language(Language::from_code(&settings.language).unwrap_or_default());
-        let keymap = Keymap::resolve(&settings.keymap);
+        let keymap = Keymap::resolve(&flow.settings().keymap);
         let mut app = Self {
             flow,
             keymap,
@@ -77,7 +76,9 @@ impl App {
             pending: Vec::new(),
             last_progress: Progress::Idle,
             overlay_open: false,
+            cjk_font: false,
         };
+        app.apply_language(ctx);
         app.apply_theme(ctx);
         app
     }
