@@ -54,9 +54,9 @@ impl XcapScreen {
             window.width().map_err(xcap_error)?,
             window.height().map_err(xcap_error)?,
         );
-        let listed = !rect.is_empty()
-            && !window.is_minimized().map_err(xcap_error)?
-            && !window.title().map_err(xcap_error)?.is_empty();
+        let title = window.title().map_err(xcap_error)?;
+        let listed =
+            !rect.is_empty() && !window.is_minimized().map_err(xcap_error)? && !title.is_empty();
         if !listed {
             return Ok(None);
         }
@@ -65,6 +65,7 @@ impl XcapScreen {
             frame: rect,
             content: rect,
             active: window.is_focused().map_err(xcap_error)?,
+            title: Some(title),
         }))
     }
 }
@@ -133,6 +134,7 @@ impl Screen for XcapScreen {
             image,
             origin,
             monitors,
+            title: None,
         })
     }
 

@@ -16,6 +16,7 @@ use x11rb::rust_connection::RustConnection;
 
 const REFERENCE_DPI: f64 = 96.0;
 const MM_PER_INCH: f64 = 25.4;
+const MAX_TITLE_WORDS: u32 = 256;
 
 pub struct X11Screen {
     conn: RustConnection,
@@ -162,7 +163,27 @@ impl X11Screen {
             frame,
             content,
             active: active == Some(id),
+            title: self.title(id)?,
         }))
+    }
+
+    /// `_NET_WM_NAME` (UTF-8) wins over the legacy Latin-1 `WM_NAME`.
+    fn title(&self, id: Window) -> Result<Option<String>, CaptureError> {
+        let modern = self.text_property(id, self.atom("_NET_WM_NAME")?)?;
+        if modern.is_some() {
+            return Ok(modern);
+        }
+        self.text_property(id, AtomEnum::WM_NAME.into())
+    }
+
+    fn text_property(&self, id: Window, property: Atom) -> Result<Option<String>, CaptureError> {
+        let cookie = self
+            .conn
+            .get_property(false, id, property, AtomEnum::ANY, 0, MAX_TITLE_WORDS)
+            .map_err(CaptureError::backend)?;
+        let reply = cookie.reply().map_err(CaptureError::backend)?;
+        let text = String::from_utf8_lossy(&reply.value).into_owned();
+        Ok(Some(text).filter(|t| !t.is_empty()))
     }
 
     fn content_rect(&self, id: Window) -> Result<Rect, CaptureError> {
@@ -217,6 +238,7 @@ impl Screen for X11Screen {
             image: self.grab(origin)?,
             origin,
             monitors,
+            title: None,
         })
     }
 

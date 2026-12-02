@@ -1,6 +1,6 @@
 //! Serves every [`CaptureMode`] from a [`Screen`]: one desktop shot, cropped to the requested area.
 
-use super::region::{crop, target_area};
+use super::region::{crop, target_area, target_title};
 use super::screen::{Screen, WindowInfo};
 use super::{Capture, CaptureError, CaptureMode, CaptureOptions, cursor};
 
@@ -18,14 +18,10 @@ pub fn capture(
 ) -> Result<Capture, CaptureError> {
     let windows = windows_for(screen, mode)?;
     let desktop = screen.desktop()?;
-    let area = target_area(
-        mode,
-        &desktop,
-        screen.pointer(),
-        &windows,
-        opts.include_decorations,
-    )?;
+    let pointer = screen.pointer();
+    let area = target_area(mode, &desktop, pointer, &windows, opts.include_decorations)?;
     let mut shot = crop(&desktop, area)?;
+    shot.title = target_title(mode, pointer, &windows);
     if opts.include_pointer {
         screen.cursor().inspect(|c| cursor::draw(&mut shot, c));
     }
@@ -37,7 +33,7 @@ mod tests {
     use super::*;
     use crate::capture::CaptureBackend;
     use crate::capture::cursor::CursorImage;
-    use crate::capture::sys::mock::{MockBackend, MockScreen, pixel};
+    use crate::capture::sys::mock::{MOCK_WINDOW_TITLE, MockBackend, MockScreen, pixel};
     use crate::geometry::{Monitor, Point, Rect};
     use image::{Rgba, RgbaImage};
 
@@ -84,6 +80,7 @@ mod tests {
             (Ok(e), Ok(g)) => {
                 assert_eq!(g.origin, e.origin, "{mode:?}");
                 assert_eq!(g.monitors, e.monitors, "{mode:?}");
+                assert_eq!(g.title, e.title, "{mode:?}");
                 assert!(g.image == e.image, "{mode:?}");
             }
             (Err(e), Err(g)) => assert_eq!(g.to_string(), e.to_string(), "{mode:?}"),
@@ -122,6 +119,16 @@ mod tests {
             &CaptureOptions::default(),
         );
         assert!(full.is_ok());
+    }
+
+    #[test]
+    fn a_window_capture_carries_the_window_title_and_other_modes_none() {
+        let screen = MockScreen::new(mock(Point { x: 640, y: 360 }));
+        let opts = CaptureOptions::default();
+        let window = capture(&screen, &CaptureMode::ActiveWindow, &opts).unwrap();
+        assert_eq!(window.title.as_deref(), Some(MOCK_WINDOW_TITLE));
+        let full = capture(&screen, &CaptureMode::FullScreen, &opts).unwrap();
+        assert_eq!(full.title, None);
     }
 
     fn white_cursor_at(x: i32, y: i32) -> CursorImage {

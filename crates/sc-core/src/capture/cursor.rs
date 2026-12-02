@@ -56,6 +56,7 @@ mod tests {
             image: RgbaImage::from_pixel(origin.w, origin.h, Rgba([0, 0, 0, 255])),
             origin,
             monitors: Vec::new(),
+            title: None,
         }
     }
 

@@ -4,13 +4,14 @@ use super::cursor::CursorImage;
 use super::{Capture, CaptureError};
 use crate::geometry::{Monitor, Point, Rect};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WindowInfo {
     /// Outer rectangle including title bar and borders, in virtual desktop pixels.
     pub frame: Rect,
     /// Client area without decorations.
     pub content: Rect,
     pub active: bool,
+    pub title: Option<String>,
 }
 
 /// Primitive, mode-agnostic access to one desktop session. All rectangles are physical pixels.

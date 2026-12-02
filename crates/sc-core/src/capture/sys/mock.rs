@@ -6,6 +6,9 @@ use image::{Rgba, RgbaImage};
 
 const WINDOW_SIZE: (u32, u32) = (400, 300);
 
+/// Title of the one window every [`MockBackend`] shows.
+pub const MOCK_WINDOW_TITLE: &str = "Mock Window";
+
 /// Deterministic backend: every pixel of the virtual desktop has a fixed color given by [`pixel`],
 /// so a test can check that a capture of any region holds exactly the pixels at that position.
 pub struct MockBackend {
@@ -98,10 +101,15 @@ impl CaptureBackend for MockBackend {
         let image = RgbaImage::from_fn(origin.w, origin.h, |x, y| {
             pixel(origin.x + x as i32, origin.y + y as i32)
         });
+        let is_window = matches!(
+            mode,
+            CaptureMode::ActiveWindow | CaptureMode::WindowUnderCursor
+        );
         Ok(Capture {
             image,
             origin,
             monitors: self.monitors.clone(),
+            title: is_window.then(|| MOCK_WINDOW_TITLE.to_owned()),
         })
     }
 
@@ -165,6 +173,7 @@ impl Screen for MockScreen {
             frame: rect,
             content: rect,
             active: true,
+            title: Some(MOCK_WINDOW_TITLE.to_owned()),
         }])
     }
 

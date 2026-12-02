@@ -90,6 +90,7 @@ impl Screen for WaylandScreen {
             origin: monitor.rect,
             monitors: vec![monitor],
             image,
+            title: None,
         })
     }
 

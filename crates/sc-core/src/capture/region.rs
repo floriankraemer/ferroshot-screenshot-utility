@@ -33,6 +33,29 @@ pub fn frame_from_extents(content: Rect, [left, right, top, bottom]: [u32; 4]) -
     )
 }
 
+fn picked_window<'a>(
+    windows: &'a [WindowInfo],
+    mode: &CaptureMode,
+    pointer: Option<Point>,
+) -> Option<&'a WindowInfo> {
+    match mode {
+        CaptureMode::ActiveWindow => windows.iter().find(|w| w.active),
+        CaptureMode::WindowUnderCursor => {
+            pointer.and_then(|p| windows.iter().find(|w| w.frame.contains(p)))
+        }
+        _ => None,
+    }
+}
+
+/// The title of the window a window mode captures.
+pub fn target_title(
+    mode: &CaptureMode,
+    pointer: Option<Point>,
+    windows: &[WindowInfo],
+) -> Option<String> {
+    picked_window(windows, mode, pointer)?.title.clone()
+}
+
 fn window_area(
     windows: &[WindowInfo],
     mode: &CaptureMode,
@@ -40,11 +63,7 @@ fn window_area(
     decorations: bool,
     desktop: Rect,
 ) -> Result<Rect, CaptureError> {
-    let found = match mode {
-        CaptureMode::ActiveWindow => windows.iter().find(|w| w.active),
-        _ => pointer.and_then(|p| windows.iter().find(|w| w.frame.contains(p))),
-    };
-    let window = found.ok_or(CaptureError::NoWindow)?;
+    let window = picked_window(windows, mode, pointer).ok_or(CaptureError::NoWindow)?;
     let rect = if decorations {
         window.frame
     } else {
@@ -82,6 +101,7 @@ pub fn crop(desktop: &Capture, area: Rect) -> Result<Capture, CaptureError> {
         image: imageops::crop_imm(&desktop.image, x, y, clipped.w, clipped.h).to_image(),
         origin: clipped,
         monitors: desktop.monitors.clone(),
+        title: desktop.title.clone(),
     })
 }
 
@@ -104,6 +124,7 @@ mod tests {
             frame,
             content,
             active,
+            title: None,
         }
     }
 

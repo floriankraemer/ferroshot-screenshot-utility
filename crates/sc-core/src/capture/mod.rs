@@ -49,6 +49,8 @@ pub struct Capture {
     pub origin: Rect,
     /// Monitor layout at capture time.
     pub monitors: Vec<Monitor>,
+    /// Title of the captured window; `None` for every other mode and where the platform has no titles.
+    pub title: Option<String>,
 }
 
 pub trait CaptureBackend: Send + Sync {

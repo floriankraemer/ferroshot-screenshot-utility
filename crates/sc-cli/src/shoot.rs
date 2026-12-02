@@ -15,7 +15,15 @@ pub fn execute(
     wait_for_key(shot, env)?;
     wait_for_delay(shot);
     let capture = take(shot, backend)?;
-    deliver(&shot.output, shot.quality, &capture.image, clipboard, env)
+    let title = capture.title.as_deref();
+    deliver(
+        &shot.output,
+        shot.quality,
+        &capture.image,
+        title,
+        clipboard,
+        env,
+    )
 }
 
 fn wait_for_key(shot: &Shot, env: &mut Env) -> Result<(), CliError> {
