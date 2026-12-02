@@ -1,6 +1,6 @@
 //! Translated texts for notifications about outcomes and errors.
 
-use crate::hotkey::{Conflict, HotkeyError};
+use crate::hotkey::{Conflict, HotkeyError, KeymapIssue, RegisterFailure};
 use crate::i18n::tr;
 use crate::output::{Outcome, OutputError};
 use crate::session::SessionEvent;
@@ -66,6 +66,25 @@ impl Conflict {
     pub fn message(&self) -> String {
         let key = self.hotkey.to_string();
         tr("hotkey.conflict", &[("key", &key), ("other", &self.first)])
+    }
+}
+
+impl KeymapIssue {
+    pub fn message(&self) -> String {
+        match self {
+            Self::Invalid(err) => err.message(),
+            Self::Conflict(conflict) => conflict.message(),
+        }
+    }
+}
+
+impl RegisterFailure {
+    pub fn message(&self) -> String {
+        let key = self.hotkey.to_string();
+        tr(
+            "hotkey.register_failed",
+            &[("key", &key), ("reason", &self.reason)],
+        )
     }
 }
 
@@ -135,6 +154,13 @@ mod tests {
                 hotkey: "ctrl+a".parse().unwrap(),
                 first: "a".into(),
                 second: "b".into(),
+            }
+            .message(),
+            KeymapIssue::Invalid(HotkeyError::Empty).message(),
+            RegisterFailure {
+                id: "a".into(),
+                hotkey: "ctrl+a".parse().unwrap(),
+                reason: "taken".into(),
             }
             .message(),
             capture_error_message(&CaptureError::Unsupported),

@@ -34,7 +34,7 @@ pub struct Notice {
 }
 
 impl Notice {
-    fn info(text: String) -> Self {
+    pub fn info(text: String) -> Self {
         Self {
             level: Level::Info,
             text,
@@ -42,7 +42,7 @@ impl Notice {
         }
     }
 
-    fn error(text: String) -> Self {
+    pub fn error(text: String) -> Self {
         Self {
             level: Level::Error,
             text,
@@ -107,7 +107,11 @@ impl Workflow {
         self.session.settings()
     }
 
+    /// A changed default mode becomes the mode of the next capture.
     pub fn update_settings(&mut self, settings: Settings) {
+        if settings.default_mode != self.settings().default_mode {
+            self.mode = settings.default_mode;
+        }
         self.session.update_settings(settings);
     }
 
@@ -629,6 +633,23 @@ mod tests {
             forgetful.flow.settings().default_mode,
             CaptureMode::FullScreen
         );
+    }
+
+    #[test]
+    fn a_new_default_mode_in_the_settings_becomes_the_current_mode() {
+        let mut rig = rig(MockBackend::single(), |_| {});
+        let settings = Settings {
+            default_mode: CaptureMode::CurrentMonitor,
+            ..rig.flow.settings().clone()
+        };
+        rig.flow.update_settings(settings.clone());
+        assert_eq!(rig.flow.mode(), CaptureMode::CurrentMonitor);
+        rig.flow.set_mode(CaptureMode::ActiveWindow);
+        rig.flow.update_settings(Settings {
+            quality: 70,
+            ..rig.flow.settings().clone()
+        });
+        assert_eq!(rig.flow.mode(), CaptureMode::ActiveWindow);
     }
 
     fn rig_without_memory() -> Rig {
