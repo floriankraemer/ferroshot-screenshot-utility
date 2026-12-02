@@ -1,55 +1,254 @@
-use crate::action::Action;
+//! The application: owns the capture workflow and the view states and executes the actions the views raise.
+
+mod dispatch;
+mod shell;
+mod window;
+
+pub use shell::Shell;
+
+use crate::action::{Action, Options};
 use crate::command::Keymap;
-use crate::{theme, views};
-use eframe::egui::{Context, ViewportCommand};
-use sc_app::Session;
-use sc_app::i18n::{self, Language, t, tr};
-use sc_core::capture::{CaptureMode, default_backend};
-use sc_core::settings::Settings;
+use crate::icons::Icons;
+use crate::system::notify;
+use crate::theme;
+use crate::views::editor::EditorViewState;
+use crate::views::main_window::{self, Targets};
+use crate::views::notifications::Toasts;
+use crate::views::overlay::{self, OverlayViewState};
+use crate::views::settings::SettingsView;
+use crate::views::{click_catcher, toolbar};
+use eframe::egui::{CentralPanel, Color32, Context, Frame, Panel, Ui, ViewportCommand};
+use sc_app::i18n::{self, Language, t, tn};
+use sc_app::mode::ModeChoice;
+use sc_app::workflow::{Notice, Progress, Workflow};
+use std::path::PathBuf;
+use std::time::Duration;
+use window::Window;
+
+/// How often a capture in progress is looked at while the window is hidden.
+const PENDING_TICK: Duration = Duration::from_millis(50);
+/// A countdown at least this long is announced, because the hidden window shows nothing.
+const ANNOUNCE_COUNTDOWN_MS: u64 = 2000;
+
+pub struct Config {
+    /// Where the settings are stored; `None` keeps them in memory.
+    pub settings_path: Option<PathBuf>,
+    pub start_hidden: bool,
+}
+
+struct Views {
+    editor: EditorViewState,
+    overlay: OverlayViewState,
+    settings: Option<SettingsView>,
+    toasts: Toasts,
+    icons: Icons,
+}
 
 pub struct App {
-    session: Session,
+    flow: Workflow,
     keymap: Keymap,
-    status: String,
+    shell: Shell,
+    window: Window,
+    views: Views,
+    settings_path: Option<PathBuf>,
+    system_theme: Option<eframe::egui::Theme>,
+    /// Notices raised where no context was at hand; announced on the next pass.
+    pending: Vec<Notice>,
+    last_progress: Progress,
 }
 
 impl App {
-    pub fn new(cc: &eframe::CreationContext<'_>, settings: Settings) -> Self {
+    pub fn new(ctx: &Context, flow: Workflow, shell: Shell, config: Config) -> Self {
+        let settings = flow.settings();
         i18n::set_language(Language::from_code(&settings.language).unwrap_or_default());
-        theme::apply(&cc.egui_ctx, &theme::find(&settings.theme));
-        Self {
-            keymap: Keymap::resolve(&settings.keymap),
-            session: Session::new(default_backend(), settings),
-            status: String::new(),
-        }
-    }
-
-    fn execute(&mut self, ctx: &Context, action: Action) {
-        match action {
-            Action::Capture(mode) => self.capture(&mode),
-            Action::Quit => ctx.send_viewport_cmd(ViewportCommand::Close),
-            other => log::debug!("{other:?} has no handler yet"),
-        }
-    }
-
-    fn capture(&mut self, mode: &CaptureMode) {
-        self.status = match self.session.take(mode) {
-            Ok(capture) => {
-                let (w, h) = (capture.origin.w.to_string(), capture.origin.h.to_string());
-                tr("notice.captured", &[("w", &w), ("h", &h)])
-            }
-            Err(err) => tr("notice.capture_failed", &[("reason", &err.to_string())]),
+        let keymap = Keymap::resolve(&settings.keymap);
+        let mut app = Self {
+            flow,
+            keymap,
+            shell,
+            window: Window::new(!config.start_hidden),
+            views: Views {
+                editor: EditorViewState::new(),
+                overlay: OverlayViewState::new(),
+                settings: None,
+                toasts: Toasts::default(),
+                icons: Icons::default(),
+            },
+            settings_path: config.settings_path,
+            system_theme: None,
+            pending: Vec::new(),
+            last_progress: Progress::Idle,
         };
+        app.apply_theme(ctx);
+        app
+    }
+
+    /// Queues notices from startup, such as hotkeys the system refused.
+    pub fn announce_later(&mut self, notices: Vec<Notice>) {
+        self.pending.extend(notices);
+    }
+
+    /// Shows the notices as toasts while the window is on screen, else as system notifications.
+    fn announce(&mut self, ctx: &Context, notices: Vec<Notice>) {
+        let now = ctx.input(|input| input.time);
+        for notice in notices {
+            if self.window.is_visible() {
+                self.views.toasts.push(notice, now);
+            } else {
+                notify::send(&notice);
+            }
+        }
+    }
+
+    fn follow_system_theme(&mut self, ctx: &Context) {
+        let follows = self.flow.settings().theme == theme::SYSTEM;
+        if follows && ctx.system_theme() != self.system_theme {
+            self.apply_theme(ctx);
+        }
+    }
+
+    fn announce_countdown(&mut self) {
+        let progress = self.flow.progress();
+        let was_counting = matches!(self.last_progress, Progress::CountingDown { .. });
+        self.last_progress = progress;
+        let Progress::CountingDown { remaining_ms } = progress else {
+            return;
+        };
+        if was_counting || remaining_ms < ANNOUNCE_COUNTDOWN_MS {
+            return;
+        }
+        let secs = remaining_ms.div_ceil(1000);
+        notify::send(&Notice::info(tn("state.counting_down", secs, &[])));
+    }
+
+    fn handle_close_request(&mut self, ctx: &Context) {
+        let requested = ctx.input(|input| input.viewport().close_requested());
+        if !requested || self.window.is_quitting() || !self.shell.has_tray() {
+            return;
+        }
+        ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+        self.window.hide();
+    }
+
+    /// With the window hidden and no tray to bring it back, nothing is left to wait for.
+    fn quit_when_nothing_remains(&mut self, ctx: &Context) {
+        let idle = self.flow.progress() == Progress::Idle;
+        if idle && !self.window.wants_to_be_shown() && !self.shell.has_tray() {
+            self.window.quit(ctx);
+        }
+    }
+
+    fn draw_main(&mut self, ui: &mut Ui) -> Vec<Action> {
+        let settings = self.flow.settings();
+        let bar = toolbar::Model {
+            mode: ModeChoice::of(&self.flow.mode()),
+            options: Options::of(settings),
+        };
+        let targets = Targets {
+            capture: self.flow.editor().is_some(),
+            saved_file: self.flow.saved_path().is_some(),
+        };
+        let fill = ui.visuals().panel_fill;
+        let mut actions = Vec::new();
+        Panel::top("capture")
+            .frame(Frame::NONE.fill(fill))
+            .show(ui, |ui| {
+                actions.extend(toolbar::show(ui, &bar, &mut self.views.icons));
+            });
+        Panel::bottom("actions")
+            .frame(Frame::NONE.fill(fill))
+            .show(ui, |ui| {
+                actions.extend(main_window::buttons(ui, targets, &mut self.views.icons));
+            });
+        CentralPanel::default()
+            .frame(Frame::NONE.fill(fill))
+            .show(ui, |ui| {
+                let editor = self.flow.editor_mut();
+                actions.extend(main_window::central(ui, editor, &mut self.views.editor));
+            });
+        actions
+    }
+
+    fn draw_children(&mut self, ctx: &Context) -> Vec<Action> {
+        let mut actions = Vec::new();
+        match self.flow.progress() {
+            Progress::Selecting => {
+                if let Some((selector, desktop)) = self.flow.selection() {
+                    actions.extend(overlay::show(
+                        ctx,
+                        selector,
+                        desktop,
+                        &mut self.views.overlay,
+                    ));
+                }
+            }
+            Progress::WaitingForClick => actions.extend(click_catcher::show(ctx)),
+            Progress::Idle => {
+                if let Some(settings) = &mut self.views.settings {
+                    actions.extend(settings.show(ctx));
+                }
+            }
+            _ => {}
+        }
+        actions
+    }
+
+    fn draw_toasts(&mut self, ctx: &Context) {
+        let Some(folder) = self.views.toasts.show(ctx) else {
+            return;
+        };
+        let notice = self.flow.open_dir(&folder);
+        self.announce(ctx, notice.into_iter().collect());
     }
 }
 
 impl eframe::App for App {
-    fn ui(&mut self, ui: &mut eframe::egui::Ui, _frame: &mut eframe::Frame) {
+    fn logic(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+        self.follow_system_theme(ctx);
+        for event in self.shell.poll() {
+            self.on_shell_event(ctx, event);
+        }
+        let mut notices = std::mem::take(&mut self.pending);
+        notices.extend(self.flow.tick());
+        self.announce(ctx, notices);
+        self.announce_countdown();
+        if self.flow.take_editor_opened() {
+            self.window.show();
+        }
+        if self.flow.take_quit() {
+            self.window.quit(ctx);
+        }
+        self.handle_close_request(ctx);
+        let progress = self.flow.progress();
+        self.window.sync(ctx, progress);
+        self.quit_when_nothing_remains(ctx);
+        self.keep_running(ctx, progress);
+    }
+
+    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
-        let pressed = self.keymap.pressed(&ctx).map(|command| command.action());
-        let clicked = views::welcome::show(ui, &self.status);
-        if let Some(action) = pressed.or(clicked) {
+        let mut actions = self.draw_main(ui);
+        actions.extend(self.draw_children(&ctx));
+        actions.extend(self.keymap.pressed(&ctx).map(|command| command.action()));
+        self.draw_toasts(&ctx);
+        for action in actions {
             self.execute(&ctx, action);
+        }
+    }
+
+    fn clear_color(&self, _visuals: &eframe::egui::Visuals) -> [f32; 4] {
+        Color32::TRANSPARENT.to_normalized_gamma_f32()
+    }
+}
+
+impl App {
+    fn keep_running(&self, ctx: &Context, progress: Progress) {
+        if progress == Progress::Idle {
+            return;
+        }
+        ctx.request_repaint_after(PENDING_TICK);
+        if window::needs_paint_while_hidden(progress) {
+            ctx.send_viewport_cmd(ViewportCommand::RequestPaintWhileHidden);
         }
     }
 }
@@ -57,3 +256,6 @@ impl eframe::App for App {
 pub fn window_title() -> &'static str {
     t("app.name")
 }
+
+#[cfg(test)]
+mod tests;
