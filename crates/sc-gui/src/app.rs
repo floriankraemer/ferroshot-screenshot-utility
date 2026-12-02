@@ -55,6 +55,7 @@ pub struct App {
     /// Notices raised where no context was at hand; announced on the next pass.
     pending: Vec<Notice>,
     last_progress: Progress,
+    overlay_open: bool,
 }
 
 impl App {
@@ -78,6 +79,7 @@ impl App {
             system_theme: None,
             pending: Vec::new(),
             last_progress: Progress::Idle,
+            overlay_open: false,
         };
         app.apply_theme(ctx);
         app
@@ -119,6 +121,15 @@ impl App {
         }
         let secs = remaining_ms.div_ceil(1000);
         notify::send(&Notice::info(tn("state.counting_down", secs, &[])));
+    }
+
+    /// Each selection gets a fresh overlay state, and the snapshot textures are freed when it ends.
+    fn restart_overlay_on_change(&mut self) {
+        let selecting = self.flow.progress() == Progress::Selecting;
+        if selecting != self.overlay_open {
+            self.views.overlay = OverlayViewState::new();
+            self.overlay_open = selecting;
+        }
     }
 
     fn handle_close_request(&mut self, ctx: &Context) {
@@ -212,6 +223,7 @@ impl eframe::App for App {
         notices.extend(self.flow.tick());
         self.announce(ctx, notices);
         self.announce_countdown();
+        self.restart_overlay_on_change();
         if self.flow.take_editor_opened() {
             self.views.editor = EditorViewState::new();
             self.window.show();

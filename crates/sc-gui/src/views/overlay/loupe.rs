@@ -164,6 +164,7 @@ mod tests {
             image,
             origin: PixelRect::new(-100, 50, 10, 10),
             monitors: Vec::new(),
+            title: None,
         };
         assert_eq!(
             pixel_at(&capture, Point { x: -98, y: 53 }),

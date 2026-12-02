@@ -9,28 +9,28 @@ mod paint;
 use super::CONTENT_PADDING;
 use super::selection::handle_cursor;
 use crate::action::Action;
+use crate::views::tiles::{self, Tile};
 use egui::{
-    Align2, Area, Color32, ColorImage, Context, CursorIcon, Frame, Id, Margin, Order, Rect, Sense,
-    TextureHandle, TextureOptions, Ui, ViewportBuilder, ViewportCommand, ViewportId, pos2, vec2,
+    Align2, Area, Context, CursorIcon, Frame, Id, Margin, Order, Rect, Sense, TextureOptions, Ui,
+    ViewportBuilder, ViewportCommand, ViewportId, vec2,
 };
 use input::{Outcome, Snapshot};
 use sc_app::i18n::t;
 use sc_app::region::RegionSelector;
 use sc_core::capture::Capture;
 use sc_core::geometry::{Monitor, Point, Rect as PixelRect};
-use std::collections::HashMap;
-use std::collections::HashSet;
-use std::collections::hash_map::Entry;
+use std::collections::{HashMap, HashSet};
 
-struct MonitorTexture {
-    handle: TextureHandle,
-    area: PixelRect,
-}
+/// Where the pixels of a capture live and which part of the desktop they cover.
+type CaptureIdentity = (usize, PixelRect);
 
-/// Textures of the desktop snapshot per monitor. Create a new one for every capture.
+/// What the overlay keeps between frames: the textures of the desktop snapshot per monitor, which
+/// windows were focused and the density egui reported for each. It belongs to one capture; it
+/// starts over when it is shown a different one.
 #[derive(Default)]
 pub struct OverlayViewState {
-    textures: HashMap<u32, MonitorTexture>,
+    capture: Option<CaptureIdentity>,
+    textures: HashMap<u32, Vec<Tile>>,
     focused: HashSet<u32>,
     #[cfg(test)]
     bounds: HashMap<u32, Rect>,
@@ -41,16 +41,22 @@ impl OverlayViewState {
         Self::default()
     }
 
-    fn texture(
-        &mut self,
-        ctx: &Context,
-        monitor: &Monitor,
-        desktop: &Capture,
-    ) -> Option<&MonitorTexture> {
-        if let Entry::Vacant(slot) = self.textures.entry(monitor.id) {
-            slot.insert(upload(ctx, monitor, desktop)?);
+    /// Forgets everything of the capture shown before. The app also starts a new state whenever
+    /// the selection starts or ends, which covers a new capture that reuses the old pixel buffer.
+    fn follow(&mut self, desktop: &Capture) {
+        let identity = (desktop.image.as_raw().as_ptr() as usize, desktop.origin);
+        if self.capture != Some(identity) {
+            *self = Self {
+                capture: Some(identity),
+                ..Self::default()
+            };
         }
-        self.textures.get(&monitor.id)
+    }
+
+    fn tiles(&mut self, ctx: &Context, monitor: &Monitor, desktop: &Capture) -> &[Tile] {
+        self.textures
+            .entry(monitor.id)
+            .or_insert_with(|| upload(ctx, monitor, desktop))
     }
 
     /// Focus is requested once per window; asking again would steal it back from the user.
@@ -59,15 +65,19 @@ impl OverlayViewState {
     }
 }
 
-fn upload(ctx: &Context, monitor: &Monitor, desktop: &Capture) -> Option<MonitorTexture> {
-    let area = monitor.rect.intersect(&desktop.origin)?;
-    let (x, y) = (area.x - desktop.origin.x, area.y - desktop.origin.y);
-    let part =
-        image::imageops::crop_imm(&desktop.image, x as u32, y as u32, area.w, area.h).to_image();
-    let size = [area.w as usize, area.h as usize];
-    let image = ColorImage::from_rgba_unmultiplied(size, part.as_raw());
-    let handle = ctx.load_texture("region-overlay", image, TextureOptions::NEAREST);
-    Some(MonitorTexture { handle, area })
+/// The part of the snapshot on `monitor`, tiled to fit the GPU; tile areas are in image pixels.
+fn upload(ctx: &Context, monitor: &Monitor, desktop: &Capture) -> Vec<Tile> {
+    let Some(area) = monitor.rect.intersect(&desktop.origin) else {
+        return Vec::new();
+    };
+    let region = PixelRect::new(
+        area.x - desktop.origin.x,
+        area.y - desktop.origin.y,
+        area.w,
+        area.h,
+    );
+    let name = "region-overlay";
+    tiles::upload(ctx, name, &desktop.image, &region, TextureOptions::NEAREST)
 }
 
 /// Shows the overlay windows for this frame and returns what the user decided.
@@ -78,6 +88,7 @@ pub fn show(
     state: &mut OverlayViewState,
 ) -> Vec<Action> {
     let mut actions = Vec::new();
+    state.follow(desktop);
     for monitor in geometry::monitors_of(desktop) {
         let id = ViewportId::from_hash_of(("region-overlay", monitor.id));
         let raised = ctx.show_viewport_immediate(id, builder(&monitor), |ui, _class| {
@@ -146,14 +157,17 @@ fn paint_snapshot(
     bounds: Rect,
 ) {
     let ppp = ui.ctx().pixels_per_point();
-    let Some(texture) = state.texture(ui.ctx(), monitor, desktop) else {
-        return;
-    };
-    let area =
-        geometry::rect_to_window(&monitor.rect, &texture.area, ppp).translate(bounds.min.to_vec2());
-    let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
-    ui.painter()
-        .image(texture.handle.id(), area, uv, Color32::WHITE);
+    for tile in state.tiles(ui.ctx(), monitor, desktop) {
+        let on_desktop = PixelRect::new(
+            tile.area.x + desktop.origin.x,
+            tile.area.y + desktop.origin.y,
+            tile.area.w,
+            tile.area.h,
+        );
+        let area = geometry::rect_to_window(&monitor.rect, &on_desktop, ppp)
+            .translate(bounds.min.to_vec2());
+        tile.paint(ui.painter(), area);
+    }
 }
 
 fn paint_selection(ui: &Ui, monitor: &Monitor, selector: &RegionSelector, bounds: Rect, ppp: f32) {

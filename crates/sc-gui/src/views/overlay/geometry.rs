@@ -132,6 +132,7 @@ mod tests {
             image: RgbaImage::new(40, 30),
             origin: PixelRect::new(-40, -30, 40, 30),
             monitors: Vec::new(),
+            title: None,
         };
         let monitors = monitors_of(&capture);
         assert_eq!(monitors.len(), 1);

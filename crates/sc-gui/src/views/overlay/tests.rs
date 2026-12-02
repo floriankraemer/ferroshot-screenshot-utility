@@ -27,6 +27,7 @@ fn harness(rect: PixelRect, scale: f32, last: Option<PixelRect>) -> Harness<'sta
         image: RgbaImage::from_pixel(rect.w, rect.h, Rgba([10, 120, 200, 255])),
         origin: rect,
         monitors: vec![monitor(rect, scale)],
+        title: None,
     };
     let fixture = Fixture {
         selector: RegionSelector::new(rect).with_last(last),
@@ -139,6 +140,67 @@ fn without_a_remembered_region_there_is_no_offer() {
     let harness = harness(PixelRect::new(0, 0, 600, 400), 1.0, None);
     assert!(harness.query_by_label(t("region.use_last")).is_none());
     assert!(harness.query_by_label(t("region.hint")).is_some());
+}
+
+fn desktop_of(rect: PixelRect, shade: u8) -> Capture {
+    Capture {
+        image: RgbaImage::from_pixel(rect.w, rect.h, Rgba([shade, 0, 0, 255])),
+        origin: rect,
+        monitors: vec![monitor(rect, 1.0)],
+        title: None,
+    }
+}
+
+fn texture_ids(
+    state: &mut OverlayViewState,
+    ctx: &Context,
+    desktop: &Capture,
+) -> Vec<egui::TextureId> {
+    let monitor = desktop.monitors[0].clone();
+    state
+        .tiles(ctx, &monitor, desktop)
+        .iter()
+        .map(Tile::texture_id)
+        .collect()
+}
+
+#[test]
+fn a_new_capture_gets_its_own_textures_and_its_own_focus() {
+    let ctx = Context::default();
+    let rect = PixelRect::new(0, 0, 40, 30);
+    let (first, second) = (desktop_of(rect, 10), desktop_of(rect, 200));
+    let mut state = OverlayViewState::new();
+    state.follow(&first);
+    let before = texture_ids(&mut state, &ctx, &first);
+    assert!(state.first_frame(&first.monitors[0]));
+    assert!(!state.first_frame(&first.monitors[0]));
+    state.follow(&first);
+    assert_eq!(texture_ids(&mut state, &ctx, &first), before);
+    state.follow(&second);
+    assert_ne!(texture_ids(&mut state, &ctx, &second), before);
+    assert!(state.first_frame(&second.monitors[0]));
+}
+
+fn run_pass(ctx: &Context, raw: egui::RawInput) {
+    ctx.run_ui(raw, |_| {}).textures_delta.clear();
+}
+
+#[test]
+fn a_snapshot_wider_than_the_texture_limit_is_uploaded_in_tiles() {
+    let ctx = Context::default();
+    let raw = egui::RawInput {
+        max_texture_side: Some(1024),
+        ..Default::default()
+    };
+    run_pass(&ctx, raw);
+    let desktop = desktop_of(PixelRect::new(-120, 0, 2500, 40), 50);
+    let mut state = OverlayViewState::new();
+    state.follow(&desktop);
+    let monitor = desktop.monitors[0].clone();
+    let tiles = state.tiles(&ctx, &monitor, &desktop);
+    let widths: Vec<u32> = tiles.iter().map(|t| t.area.w).collect();
+    assert_eq!(widths, vec![1024, 1024, 452]);
+    run_pass(&ctx, egui::RawInput::default());
 }
 
 #[test]
