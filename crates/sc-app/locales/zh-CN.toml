@@ -95,12 +95,18 @@ text_prompt = "输入文字"
 apply_crop = "应用裁剪"
 cancel_crop = "放弃裁剪区域"
 revert_crop = "恢复未裁剪的图像"
+zoom_fit = "适应窗口"
+zoom_actual = "实际大小（100%）"
+zoom_in = "放大"
+zoom_out = "缩小"
+zoom_percent = "{n}%"
 
 [region]
 hint = "拖动以选择区域。按 Enter 确认，按 Esc 取消。"
 size = "{w}×{h}"
 accept_on_click = "松开鼠标按键时确认选区"
 use_last = "使用上次的区域"
+position = "{x}，{y}"
 
 [settings]
 title = "设置"

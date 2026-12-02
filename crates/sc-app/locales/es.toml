@@ -98,12 +98,18 @@ text_prompt = "Escribe el texto"
 apply_crop = "Aplicar recorte"
 cancel_crop = "Descartar el área de recorte"
 revert_crop = "Restaurar la imagen sin recortar"
+zoom_fit = "Ajustar a la ventana"
+zoom_actual = "Tamaño real (100 %)"
+zoom_in = "Acercar"
+zoom_out = "Alejar"
+zoom_percent = "{n}%"
 
 [region]
 hint = "Arrastra para seleccionar un área. Intro confirma, Esc cancela."
 size = "{w}×{h}"
 accept_on_click = "Aceptar la selección al soltar el botón del ratón"
 use_last = "Usar la última región"
+position = "{x}, {y}"
 
 [settings]
 title = "Ajustes"

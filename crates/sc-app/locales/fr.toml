@@ -98,12 +98,18 @@ text_prompt = "Saisissez le texte"
 apply_crop = "Appliquer le rognage"
 cancel_crop = "Abandonner la zone de rognage"
 revert_crop = "Rétablir l’image non rognée"
+zoom_fit = "Ajuster à la fenêtre"
+zoom_actual = "Taille réelle (100 %)"
+zoom_in = "Zoom avant"
+zoom_out = "Zoom arrière"
+zoom_percent = "{n}%"
 
 [region]
 hint = "Faites glisser pour choisir une zone. Entrée valide, Échap annule."
 size = "{w}×{h}"
 accept_on_click = "Valider la sélection au relâchement du bouton de la souris"
 use_last = "Utiliser la dernière région"
+position = "{x}, {y}"
 
 [settings]
 title = "Paramètres"

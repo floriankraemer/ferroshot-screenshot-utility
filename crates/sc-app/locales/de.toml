@@ -98,12 +98,18 @@ text_prompt = "Text eingeben"
 apply_crop = "Zuschnitt anwenden"
 cancel_crop = "Zuschnittbereich verwerfen"
 revert_crop = "Ungeschnittenes Bild wiederherstellen"
+zoom_fit = "Einpassen"
+zoom_actual = "Originalgröße (100 %)"
+zoom_in = "Vergrößern"
+zoom_out = "Verkleinern"
+zoom_percent = "{n}%"
 
 [region]
 hint = "Ziehen, um einen Bereich zu wählen. Eingabe bestätigt, Esc bricht ab."
 size = "{w}×{h}"
 accept_on_click = "Auswahl beim Loslassen der Maustaste übernehmen"
 use_last = "Letzten Bereich verwenden"
+position = "{x}, {y}"
 
 [settings]
 title = "Einstellungen"

@@ -101,12 +101,18 @@ text_prompt = "Type the text"
 apply_crop = "Apply crop"
 cancel_crop = "Discard crop area"
 revert_crop = "Restore uncropped image"
+zoom_fit = "Fit to window"
+zoom_actual = "Actual size (100%)"
+zoom_in = "Zoom in"
+zoom_out = "Zoom out"
+zoom_percent = "{n}%"
 
 [region]
 hint = "Drag to select an area. Enter confirms, Esc cancels."
 size = "{w}×{h}"
 accept_on_click = "Accept the selection when the mouse button is released"
 use_last = "Use the last region"
+position = "{x}, {y}"
 
 [settings]
 title = "Settings"
