@@ -28,8 +28,8 @@ permissions:
 env:
   VERSION: ${{ inputs.version }}
   PREFIX: ${{ inputs.asset_prefix }}
-  SC_GIT_HASH: ${{ inputs.git_hash }}
-  SC_BUILD_DATE: ${{ inputs.build_date }}
+  FERROSHOT_GIT_HASH: ${{ inputs.git_hash }}
+  FERROSHOT_BUILD_DATE: ${{ inputs.build_date }}
 
 jobs:
   linux:
@@ -57,7 +57,7 @@ jobs:
         run: |
           docker buildx build \
             --target linux-artifact \
-            --build-arg SC_GIT_HASH --build-arg SC_BUILD_DATE \
+            --build-arg FERROSHOT_GIT_HASH --build-arg FERROSHOT_BUILD_DATE \
             -f docker/Dockerfile \
             --output type=local,dest=dist/ \
             --cache-from type=gha,scope=linux-${{ matrix.arch }} \
@@ -67,8 +67,8 @@ jobs:
       - name: Smoke test
         run: |
           set -eu
-          test -n "$SC_GIT_HASH" && [ "$SC_GIT_HASH" != unknown ]
-          grep -qa "$SC_GIT_HASH" dist/linux/ferroshot-gui
+          test -n "$FERROSHOT_GIT_HASH" && [ "$FERROSHOT_GIT_HASH" != unknown ]
+          grep -qa "$FERROSHOT_GIT_HASH" dist/linux/ferroshot-gui
           [ "$(dist/linux/ferroshot --version)" = "ferroshot $VERSION" ]
           dist/linux/ferroshot --help
 
@@ -156,7 +156,7 @@ jobs:
         run: |
           docker buildx build \
             --target windows-artifact \
-            --build-arg SC_GIT_HASH --build-arg SC_BUILD_DATE \
+            --build-arg FERROSHOT_GIT_HASH --build-arg FERROSHOT_BUILD_DATE \
             -f docker/Dockerfile \
             --output type=local,dest=dist/ \
             --cache-from type=gha,scope=windows \
@@ -172,7 +172,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends wine wine64
           [ "$(wine dist/windows/ferroshot.exe --version | tr -d '\r')" = "ferroshot $VERSION" ]
           wine dist/windows/ferroshot.exe --help
-          grep -qa "$SC_GIT_HASH" dist/windows/ferroshot-gui.exe
+          grep -qa "$FERROSHOT_GIT_HASH" dist/windows/ferroshot-gui.exe
 
       - name: Package zip
         run: |
@@ -212,7 +212,7 @@ jobs:
           set -eu
           [ "$(target/release/ferroshot --version)" = "ferroshot $VERSION" ]
           target/release/ferroshot --help
-          grep -qa "$SC_GIT_HASH" target/release/ferroshot-gui
+          grep -qa "$FERROSHOT_GIT_HASH" target/release/ferroshot-gui
 
       - name: Assemble app bundle and dmg
         run: |

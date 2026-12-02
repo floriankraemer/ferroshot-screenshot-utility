@@ -14,7 +14,7 @@ The Mermaid diagrams render on GitHub; the mdBook site shows them as code.
 - Rust edition 2024, MSRV 1.100, GPL-3.0-only.
 - GUI with egui and eframe.
 - CI fails on complexity (clippy), on module cycles and weak coupling grades (cargo-coupling) and on known vulnerable dependencies (cargo-audit).
-- No user-facing string literal in `sc-gui`; every text comes from a catalog.
+- No user-facing string literal in `ferroshot-gui`; every text comes from a catalog.
 
 ## 3. Context
 
@@ -49,10 +49,10 @@ Both capture the screen through the operating system, write image files and talk
 
 ```mermaid
 flowchart TD
-    gui[sc-gui<br/>egui views, commands, themes]
-    cli[sc-cli<br/>flags, delivery, exit codes]
-    app[sc-app<br/>Session, Editor, region, output, i18n, hotkeys, instance guard]
-    core[sc-core<br/>geometry, capture backends, annotate, encode, naming, settings]
+    gui[ferroshot-gui<br/>egui views, commands, themes]
+    cli[ferroshot-cli<br/>flags, delivery, exit codes]
+    app[ferroshot-app<br/>Session, Editor, region, output, i18n, hotkeys, instance guard]
+    core[ferroshot-core<br/>geometry, capture backends, annotate, encode, naming, settings]
     gui --> app
     cli --> app
     app --> core
@@ -60,10 +60,10 @@ flowchart TD
 
 | Crate | Binary | Role |
 | --- | --- | --- |
-| `sc-core` | | Domain without UI: `Rect`, `Monitor`, `CaptureBackend` and the per-OS backends, `Document` with shapes, undo and rendering, encoders, file name templates, `Settings` |
-| `sc-app` | | UI-agnostic application layer: `Session` capture state machine, `Editor`, region selection, `Output` (save, copy, open), i18n catalogs, hotkey specs, single-instance guard |
-| `sc-gui` | `ferroshot-gui` | egui presentation. Views raise `Action`s, `App` runs them against the `Session` |
-| `sc-cli` | `ferroshot` | Console front end with Spectacle compatible flags, see [Command line](cli.md) |
+| `ferroshot-core` | | Domain without UI: `Rect`, `Monitor`, `CaptureBackend` and the per-OS backends, `Document` with shapes, undo and rendering, encoders, file name templates, `Settings` |
+| `ferroshot-app` | | UI-agnostic application layer: `Session` capture state machine, `Editor`, region selection, `Output` (save, copy, open), i18n catalogs, hotkey specs, single-instance guard |
+| `ferroshot-gui` | `ferroshot-gui` | egui presentation. Views raise `Action`s, `App` runs them against the `Session` |
+| `ferroshot-cli` | `ferroshot` | Console front end with Spectacle compatible flags, see [Command line](cli.md) |
 | `icon-theme` | | Embedded Material icon theme, packed from `third_party/`; used by the GUI |
 
 The diagram shows the layering; each crate's `Cargo.toml` lists its exact dependencies.
@@ -74,7 +74,7 @@ Dependencies point downward only.
 ```mermaid
 sequenceDiagram
     participant U as User
-    participant G as sc-gui App
+    participant G as ferroshot-gui App
     participant S as Session
     participant B as CaptureBackend
     U->>G: Ctrl+1
@@ -97,7 +97,7 @@ See [Development](development.md#releases).
 
 ## 8. Cross-cutting concepts
 
-- **i18n**: TOML catalogs in `crates/sc-app/locales/`, English is the fallback, a test checks every catalog against English.
+- **i18n**: TOML catalogs in `crates/ferroshot-app/locales/`, English is the fallback, a test checks every catalog against English.
 - **Errors**: backend errors map to a small set (unsupported, permission denied, no window, invalid region) that the CLI turns into exit codes and the GUI into translated notices.
 - **Settings**: one `settings.toml`, shared by GUI and CLI.
 

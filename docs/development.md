@@ -22,8 +22,8 @@ Run `make` for the list.
 | `make coupling` | Coupling gate, needs `cargo install --locked cargo-coupling` |
 | `make audit` | RustSec advisories for `Cargo.lock`, needs `cargo install --locked cargo-audit` |
 | `make check` | fmt check, lint, test, coupling and audit |
-| `make coverage` | Line coverage with cargo-llvm-cov, fails under 85 percent; `sc-gui` is excluded |
-| `make mutants ARGS="-p sc-core"` | Mutation tests with cargo-mutants, slow and manual |
+| `make coverage` | Line coverage with cargo-llvm-cov, fails under 85 percent; `ferroshot-gui` is excluded |
+| `make mutants ARGS="-p ferroshot-core"` | Mutation tests with cargo-mutants, slow and manual |
 | `make test-container` | fmt, clippy and tests in the Linux Docker image under Xvfb |
 | `make build-linux`, `make build-windows` | Release binaries from Docker into `dist/linux/` and `dist/windows/` |
 | `make build-osx` | Release binaries on a Mac into `dist/macos/` |
@@ -49,16 +49,16 @@ Five crates with downward dependencies; see [Architecture](architecture.md).
 
 | Crate | Role |
 | --- | --- |
-| `sc-core` | Domain without UI: geometry, capture backends, annotation engine, encoders, naming, settings |
-| `sc-app` | Session state machine, editor model, output, i18n, hotkey specs |
-| `sc-gui` | egui presentation, binary `ferroshot-gui` |
-| `sc-cli` | Console front end, binary `ferroshot` |
+| `ferroshot-core` | Domain without UI: geometry, capture backends, annotation engine, encoders, naming, settings |
+| `ferroshot-app` | Session state machine, editor model, output, i18n, hotkey specs |
+| `ferroshot-gui` | egui presentation, binary `ferroshot-gui` |
+| `ferroshot-cli` | Console front end, binary `ferroshot` |
 | `icon-theme` | Embedded Material icon theme |
 
 Rules that matter when you add code:
 
-- No user-facing string literal in `sc-gui`.
-  Use `t`, `tr` or `tn` from `sc_app::i18n` and add the key to all six catalogs.
+- No user-facing string literal in `ferroshot-gui`.
+  Use `t`, `tr` or `tn` from `ferroshot_app::i18n` and add the key to all six catalogs.
 - Views raise `Action`s and hold no logic; `App` executes them.
 - The content of every window and dialog is padded with `views::CONTENT_PADDING`.
 - Icons come from the Material icon theme first, then from Lucide in `third_party/lucide/`.

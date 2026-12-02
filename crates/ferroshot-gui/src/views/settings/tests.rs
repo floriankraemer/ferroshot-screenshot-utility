@@ -1,0 +1,180 @@
+use super::*;
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
+use ferroshot_app::i18n::tr;
+
+type State = (SettingsView, Vec<Action>);
+
+fn harness() -> Harness<'static, State> {
+    let view = SettingsView::new(Settings::default(), true);
+    Harness::new_ui_state(
+        |ui, (view, raised): &mut State| raised.extend(view.content(ui)),
+        (view, Vec::new()),
+    )
+}
+
+fn open(harness: &mut Harness<'static, State>, tab: Tab) {
+    harness.get_by_label(tab.label()).click();
+    harness.run();
+}
+
+#[test]
+fn a_checkbox_changes_the_draft_and_applies_once() {
+    let mut harness = harness();
+    harness.get_by_label(t("general.remember_mode")).click();
+    harness.run();
+    let (view, raised) = harness.state();
+    assert!(!view.settings().remember_mode);
+    assert_eq!(raised, &vec![Action::ApplySettings]);
+}
+
+#[test]
+fn nothing_is_applied_without_a_change() {
+    let mut harness = harness();
+    harness.run();
+    assert!(harness.state().1.is_empty());
+}
+
+#[test]
+fn the_save_tab_asks_for_a_folder_and_previews_the_file_name() {
+    let mut harness = harness();
+    open(&mut harness, Tab::Save);
+    assert!(harness.query_by_label_contains("Screenshot_").is_some());
+    harness.get_by_label(t("save.choose_folder")).click();
+    harness.run();
+    assert_eq!(harness.state().1, vec![Action::PickSaveFolder]);
+}
+
+fn disabled(harness: &Harness<'static, State>, label: &str) -> bool {
+    harness
+        .get_all_by_label(label)
+        .all(|node| node.accesskit_node().is_disabled())
+}
+
+#[test]
+fn the_quality_slider_is_only_for_lossy_formats() {
+    let mut harness = harness();
+    open(&mut harness, Tab::Save);
+    assert!(disabled(&harness, t("settings.quality")));
+    harness.state_mut().0.draft.format = ferroshot_core::encode::ImageFormat::Jpeg;
+    harness.run();
+    assert!(!disabled(&harness, t("settings.quality")));
+}
+
+#[test]
+fn a_picked_folder_becomes_the_save_folder() {
+    let mut harness = harness();
+    harness.state_mut().0.set_save_dir("/pictures".into());
+    harness.run();
+    assert_eq!(
+        harness.state().0.settings().save_dir,
+        PathBuf::from("/pictures")
+    );
+    assert_eq!(harness.state().1, vec![Action::ApplySettings]);
+}
+
+#[test]
+fn a_waiting_click_disables_the_delay() {
+    let mut harness = harness();
+    open(&mut harness, Tab::Capture);
+    assert!(
+        !harness
+            .get_by_label(t("settings.delay"))
+            .accesskit_node()
+            .is_disabled()
+    );
+    harness.get_by_label(t("capture.on_click")).click();
+    harness.run();
+    assert!(
+        harness
+            .get_by_label(t("settings.delay"))
+            .accesskit_node()
+            .is_disabled()
+    );
+}
+
+fn shortcut_field<'a>(
+    harness: &'a Harness<'static, State>,
+    title: &'a str,
+) -> egui_kittest::Node<'a> {
+    let fields = harness.get_all_by_label(title);
+    let mut fields =
+        fields.filter(|node| node.accesskit_node().role() == egui::accesskit::Role::TextInput);
+    fields.next().expect("the shortcut has a text field")
+}
+
+fn type_shortcut(
+    harness: &mut Harness<'static, State>,
+    id: &'static str,
+    title: &str,
+    typed: &str,
+) {
+    let (start, last) = typed.split_at(typed.len() - 1);
+    harness.state_mut().0.typed.insert(id, start.to_owned());
+    harness.run();
+    shortcut_field(harness, title).focus();
+    harness.run();
+    shortcut_field(harness, title).type_text(last);
+    harness.run();
+}
+
+#[test]
+fn a_conflicting_shortcut_is_reported_and_not_stored() {
+    let mut harness = harness();
+    open(&mut harness, Tab::Shortcuts);
+    type_shortcut(&mut harness, "save", t("cmd.save"), "ctrl+z");
+    assert!(harness.state().0.settings().keymap.is_empty());
+    let message = tr(
+        "hotkey.conflict",
+        &[("key", "ctrl+z"), ("other", t("cmd.undo"))],
+    );
+    assert!(harness.query_by_label(&message).is_some());
+}
+
+#[test]
+fn a_free_shortcut_is_stored_as_an_override() {
+    let mut harness = harness();
+    open(&mut harness, Tab::Shortcuts);
+    type_shortcut(&mut harness, "save", t("cmd.save"), "ctrl+alt+s");
+    let keymap = &harness.state().0.settings().keymap;
+    assert_eq!(keymap.get("save").map(String::as_str), Some("ctrl+alt+s"));
+    assert_eq!(harness.state().1, vec![Action::ApplySettings]);
+}
+
+#[test]
+fn the_shortcut_hint_for_wayland_shows_only_when_hotkeys_are_unavailable() {
+    let mut view = SettingsView::new(Settings::default(), false);
+    view.tab = Tab::Shortcuts;
+    let harness = Harness::new_ui_state(
+        |ui, view: &mut SettingsView| {
+            view.content(ui);
+        },
+        view,
+    );
+    assert!(harness.query_by_label(t("shortcut.wayland")).is_some());
+    let mut supported = harness_with_tab(Tab::Shortcuts);
+    supported.run();
+    assert!(supported.query_by_label(t("shortcut.wayland")).is_none());
+}
+
+fn harness_with_tab(tab: Tab) -> Harness<'static, State> {
+    let mut harness = harness();
+    harness.state_mut().0.tab = tab;
+    harness
+}
+
+#[test]
+fn language_and_theme_are_stored_as_ids() {
+    let mut view = SettingsView::new(Settings::default(), true);
+    view.draft.theme = "light".into();
+    view.draft.language = "de".into();
+    view.tab = Tab::Appearance;
+    let harness = Harness::new_ui_state(
+        |ui, view: &mut SettingsView| {
+            view.content(ui);
+        },
+        view,
+    );
+    assert_eq!(harness.state().settings().theme, "light");
+    assert_eq!(harness.state().settings().language, "de");
+}

@@ -33,7 +33,7 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
-      - run: cargo run --release -p sc-cli -- --version
+      - run: cargo run --release -p ferroshot-cli -- --version
 
   coupling:
     name: coupling

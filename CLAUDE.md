@@ -10,14 +10,14 @@ CI (`.github/workflows/test.yml`, also called by the release workflows) runs on 
 make check                    # cargo fmt --check + clippy -D warnings + tests + coupling + audit (host)
 make coupling                 # cargo-coupling gate per crate (cargo install --locked cargo-coupling)
 make audit                    # RustSec advisories for Cargo.lock (cargo install --locked cargo-audit)
-make mutants ARGS="-p sc-core"   # mutation tests, manual, not in CI (cargo install --locked cargo-mutants)
+make mutants ARGS="-p ferroshot-core"   # mutation tests, manual, not in CI (cargo install --locked cargo-mutants)
 cargo test --workspace
-cargo test -p sc-app every_catalog_matches   # one test by name filter
+cargo test -p ferroshot-app every_catalog_matches   # one test by name filter
 cargo clippy --workspace --all-targets -- -D warnings
 make gui                      # release build + run egui app (binary `ferroshot-gui`)
 make cli ARGS="--version"     # console binary `ferroshot`
 make test-container           # fmt/clippy/tests in Linux Docker image under Xvfb
-make coverage                 # cargo-llvm-cov, fails under 85% lines (sc-gui excluded)
+make coverage                 # cargo-llvm-cov, fails under 85% lines (ferroshot-gui excluded)
 ```
 
 Rust edition 2024, MSRV 1.100. Release profile is fat LTO, 1 codegen unit, `panic = "abort"`.
@@ -27,18 +27,18 @@ Linux and Windows release artifacts are built in Docker (`make build-linux`, `ma
 
 Five-crate workspace with strict layering; dependencies point downward only. Ferroshot is a function-wise clone of KDE Spectacle.
 
-- `sc-core`: domain, no UI.
+- `ferroshot-core`: domain, no UI.
   - `geometry.rs`: `Point`, `Size`, `Rect` (pixel rectangle, build from drag corners with `Rect::from_corners`), `Monitor`.
   - `capture/`: `CaptureBackend` trait, `CaptureMode`, `CaptureOptions`, `Capture`, `default_backend()`. `sys/{linux,windows,macos}.rs` are the per-OS backends; `sys/mock.rs` is the deterministic `MockBackend` for tests.
   - `annotate/`: `Shape`, `Stroke`, `Document` (shapes, undo/redo, render, crop) in image pixel coordinates.
   - `naming.rs` (file name templates), `encode.rs` (PNG, JPEG, WebP, BMP), `settings.rs` (`Settings`, serde, every field defaulted).
-- `sc-app`: UI-agnostic application layer. `Session` is the capture state machine (`State`), `ClipboardSink` is the port the GUI implements, `i18n` holds the catalogs. No egui dependency.
-- `sc-gui`: egui/eframe presentation only; "renders state and forwards input; holds no logic". Binary `ferroshot-gui`.
+- `ferroshot-app`: UI-agnostic application layer. `Session` is the capture state machine (`State`), `ClipboardSink` is the port the GUI implements, `i18n` holds the catalogs. No egui dependency.
+- `ferroshot-gui`: egui/eframe presentation only; "renders state and forwards input; holds no logic". Binary `ferroshot-gui`.
   - The content of every window and dialog is padded with `views::CONTENT_PADDING`; never use another value.
   - Views (`views/*`) raise `Action`s (`action.rs`); `App` (`app.rs`) executes them against `Session`.
   - `command.rs` maps named `Command`s to default shortcuts plus the user `[keymap]` from `settings.toml`; the resolved `Keymap` is rebuilt on settings change, not per frame.
-  - Themes are TOML files in `crates/sc-gui/themes/`. `build.rs` embeds git hash (`SC_GIT_HASH`) and build date (`SC_BUILD_DATE`/`SOURCE_DATE_EPOCH`) and the Windows exe icon.
-- `sc-cli`: console app, binary `ferroshot`.
+  - Themes are TOML files in `crates/ferroshot-gui/themes/`. `build.rs` embeds git hash (`FERROSHOT_GIT_HASH`) and build date (`FERROSHOT_BUILD_DATE`/`SOURCE_DATE_EPOCH`) and the Windows exe icon.
+- `ferroshot-cli`: console app, binary `ferroshot`.
 - `icon-theme`: embedded Material icon theme packed from `third_party/material-icon-theme`.
 
 ## Code quality
@@ -49,8 +49,8 @@ Five-crate workspace with strict layering; dependencies point downward only. Fer
 
 ## i18n rules
 
-- Never put a user-facing string literal in `sc-gui`. Use `t("key")`, `tr("key", &[("name", v)])` or `tn("key", count, &[])` from `sc_app::i18n`.
-- Catalogs are `crates/sc-app/locales/{en,de,es,fr,uk,zh-CN}.toml`, embedded at compile time. English is the source and fallback.
+- Never put a user-facing string literal in `ferroshot-gui`. Use `t("key")`, `tr("key", &[("name", v)])` or `tn("key", count, &[])` from `ferroshot_app::i18n`.
+- Catalogs are `crates/ferroshot-app/locales/{en,de,es,fr,uk,zh-CN}.toml`, embedded at compile time. English is the source and fallback.
 - Add every new key to all six catalogs; test `every_catalog_matches_english` fails on missing/unknown keys, placeholder mismatch or missing plural forms (CLDR suffixes `.one/.few/.many/.other`, count passed as `{n}`).
 - New language steps are in `docs/translating.md`.
 

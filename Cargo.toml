@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/sc-core", "crates/sc-app", "crates/sc-gui", "crates/sc-cli", "crates/icon-theme"]
+members = ["crates/ferroshot-core", "crates/ferroshot-app", "crates/ferroshot-gui", "crates/ferroshot-cli", "crates/icon-theme"]
 resolver = "3"
 
 [workspace.package]

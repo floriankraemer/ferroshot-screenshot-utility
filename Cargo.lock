@@ -1461,6 +1461,79 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroshot-app"
+version = "0.1.0"
+dependencies = [
+ "ferroshot-core",
+ "image",
+ "jiff",
+ "log",
+ "open",
+ "serde",
+ "sys-locale",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
+name = "ferroshot-cli"
+version = "0.1.0"
+dependencies = [
+ "arboard",
+ "clap",
+ "ferroshot-core",
+ "image",
+ "jiff",
+ "serde_json",
+ "tempfile",
+ "winresource",
+]
+
+[[package]]
+name = "ferroshot-core"
+version = "0.1.0"
+dependencies = [
+ "ab_glyph",
+ "ashpd",
+ "dirs",
+ "image",
+ "objc2-core-graphics",
+ "pollster",
+ "serde",
+ "tempfile",
+ "tiny-skia 0.12.0",
+ "toml",
+ "windows-sys 0.101.0",
+ "x11rb 0.14.0",
+ "xcap",
+]
+
+[[package]]
+name = "ferroshot-gui"
+version = "0.1.0"
+dependencies = [
+ "arboard",
+ "eframe",
+ "egui",
+ "egui_kittest",
+ "ferroshot-app",
+ "ferroshot-core",
+ "fontdb",
+ "global-hotkey",
+ "icon-theme",
+ "image",
+ "ksni",
+ "log",
+ "notify-rust",
+ "rfd",
+ "serde",
+ "tempfile",
+ "toml",
+ "tray-icon",
+ "winresource",
+]
+
+[[package]]
 name = "field-offset"
 version = "0.3.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4062,79 +4135,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502"
 dependencies = [
  "winapi-util",
-]
-
-[[package]]
-name = "sc-app"
-version = "0.1.0"
-dependencies = [
- "image",
- "jiff",
- "log",
- "open",
- "sc-core",
- "serde",
- "sys-locale",
- "tempfile",
- "toml",
-]
-
-[[package]]
-name = "sc-cli"
-version = "0.1.0"
-dependencies = [
- "arboard",
- "clap",
- "image",
- "jiff",
- "sc-core",
- "serde_json",
- "tempfile",
- "winresource",
-]
-
-[[package]]
-name = "sc-core"
-version = "0.1.0"
-dependencies = [
- "ab_glyph",
- "ashpd",
- "dirs",
- "image",
- "objc2-core-graphics",
- "pollster",
- "serde",
- "tempfile",
- "tiny-skia 0.12.0",
- "toml",
- "windows-sys 0.101.0",
- "x11rb 0.14.0",
- "xcap",
-]
-
-[[package]]
-name = "sc-gui"
-version = "0.1.0"
-dependencies = [
- "arboard",
- "eframe",
- "egui",
- "egui_kittest",
- "fontdb",
- "global-hotkey",
- "icon-theme",
- "image",
- "ksni",
- "log",
- "notify-rust",
- "rfd",
- "sc-app",
- "sc-core",
- "serde",
- "tempfile",
- "toml",
- "tray-icon",
- "winresource",
 ]
 
 [[package]]

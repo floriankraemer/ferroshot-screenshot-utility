@@ -15,7 +15,7 @@ DOCKER_MOUNTS = -v "$(CURDIR)":/workspace -w /workspace \
 # mount, and a root container would leave `target/` owned by root on the host.
 # HOME is redirected because the image's /root is not writable by this uid.
 DOCKER_USER = --user $(shell id -u):$(shell id -g) -e HOME=/tmp
-COUPLING_CRATES := sc-core sc-app sc-gui sc-cli icon-theme
+COUPLING_CRATES := ferroshot-core ferroshot-app ferroshot-gui ferroshot-cli icon-theme
 
 RUN_LINUX = $(DOCKER) run --rm --init $(DOCKER_USER) $(DOCKER_MOUNTS) $(LINUX_IMAGE)
 
@@ -49,11 +49,11 @@ release:
 
 ## Build and run the GUI (ferroshot-gui), e.g. make gui ARGS=--help
 gui:
-	$(CARGO) run --release -p sc-gui -- $(ARGS)
+	$(CARGO) run --release -p ferroshot-gui -- $(ARGS)
 
 ## Build and run the console capture tool (ferroshot), e.g. make cli ARGS="-f -o /tmp/s.png"
 cli:
-	$(CARGO) run --release -p sc-cli -- $(ARGS)
+	$(CARGO) run --release -p ferroshot-cli -- $(ARGS)
 
 ##@ Quality
 
@@ -61,12 +61,12 @@ cli:
 test:
 	$(CARGO) test --workspace
 
-## Line coverage (needs cargo-llvm-cov); egui rendering in sc-gui is excluded, target 85%
+## Line coverage (needs cargo-llvm-cov); egui rendering in ferroshot-gui is excluded, target 85%
 coverage:
 	$(CARGO) llvm-cov --workspace --summary-only --fail-under-lines 85 \
-		--ignore-filename-regex 'sc-gui/|icon-theme/src/lib.rs'
+		--ignore-filename-regex 'ferroshot-gui/|icon-theme/src/lib.rs'
 
-## Mutation tests (needs cargo-mutants), slow: make mutants ARGS="-p sc-core"
+## Mutation tests (needs cargo-mutants), slow: make mutants ARGS="-p ferroshot-core"
 mutants:
 	$(CARGO) mutants $(MUTANTS_EXCLUDE) $(ARGS)
 

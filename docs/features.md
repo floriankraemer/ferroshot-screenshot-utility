@@ -19,7 +19,7 @@ Every mode is served from one shot of the whole desktop that is then cropped.
 The Wayland portal gives no window list, so the window modes fail there; see [Platforms](platforms.md).
 
 The region selection model supports dragging a new rectangle, moving and resizing it by its handles, accepting on mouse release, and reusing the last region.
-It lives in `sc-app/src/region.rs`; the overlay window in `sc-gui/src/views/overlay` uses it.
+It lives in `ferroshot-app/src/region.rs`; the overlay window in `ferroshot-gui/src/views/overlay` uses it.
 
 ## Delay and options
 
@@ -32,11 +32,11 @@ It lives in `sc-app/src/region.rs`; the overlay window in `sc-gui/src/views/over
 | Include the window shadow | off | Stored, but no backend draws a shadow yet |
 
 The capture session counts the delay down on a clock, can cancel it, runs the capture on a worker thread, drops the result of a superseded request, and keeps a history of captures.
-This is in `sc-app/src/session.rs`.
+This is in `ferroshot-app/src/session.rs`.
 
 ## Annotation tools
 
-The editor model in `sc-app/src/editor` and the drawing engine in `sc-core/src/annotate` provide:
+The editor model in `ferroshot-app/src/editor` and the drawing engine in `ferroshot-core/src/annotate` provide:
 
 | Tool | Notes |
 | --- | --- |
@@ -115,7 +115,7 @@ Today only the capture and quit commands have a handler in the window.
 
 ### Global shortcuts
 
-`sc-app/src/hotkey.rs` parses shortcut specs such as `ctrl+shift+PrintScreen` and detects conflicts between them.
+`ferroshot-app/src/hotkey.rs` parses shortcut specs such as `ctrl+shift+PrintScreen` and detects conflicts between them.
 They are registered with the operating system through `global-hotkey`, except on Wayland.
 Wayland has no portable way to do it; see [Platforms](platforms.md).
 
@@ -124,10 +124,10 @@ Wayland has no portable way to do it; see [Platforms](platforms.md).
 - A tray icon offers the capture modes, opening the window and quit.
   There is no tray code yet.
 - Notifications are texts, not yet OS toasts.
-  `sc-app/src/notice.rs` translates every outcome and error (saved, copied, folder opened, permission denied and so on) into the user's language.
+  `ferroshot-app/src/notice.rs` translates every outcome and error (saved, copied, folder opened, permission denied and so on) into the user's language.
   The window shows the latest one in its status line.
 - A second start of `ferroshot-gui` asks the running instance to come to the front instead of opening another window.
-  The guard is in `sc-app/src/instance.rs`; the window does not react to the request yet.
+  The guard is in `ferroshot-app/src/instance.rs`; the window does not react to the request yet.
 
 ## Languages
 

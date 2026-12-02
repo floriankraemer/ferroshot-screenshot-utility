@@ -93,13 +93,13 @@ ENV CARGO_TARGET_DIR=/workspace/target
 FROM linux-builder AS linux-build
 
 COPY . .
-ARG SC_GIT_HASH
-ARG SC_BUILD_DATE
-ENV SC_GIT_HASH=$SC_GIT_HASH SC_BUILD_DATE=$SC_BUILD_DATE
+ARG FERROSHOT_GIT_HASH
+ARG FERROSHOT_BUILD_DATE
+ENV FERROSHOT_GIT_HASH=$FERROSHOT_GIT_HASH FERROSHOT_BUILD_DATE=$FERROSHOT_BUILD_DATE
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/sccache \
     --mount=type=cache,id=ferroshot-target-linux,target=/workspace/target \
-    cargo build --release -p sc-gui -p sc-cli \
+    cargo build --release -p ferroshot-gui -p ferroshot-cli \
     && mkdir -p /out && cp target/release/ferroshot-gui target/release/ferroshot /out/
 
 FROM scratch AS linux-artifact
@@ -118,13 +118,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ENV CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
 
 COPY . .
-ARG SC_GIT_HASH
-ARG SC_BUILD_DATE
-ENV SC_GIT_HASH=$SC_GIT_HASH SC_BUILD_DATE=$SC_BUILD_DATE
+ARG FERROSHOT_GIT_HASH
+ARG FERROSHOT_BUILD_DATE
+ENV FERROSHOT_GIT_HASH=$FERROSHOT_GIT_HASH FERROSHOT_BUILD_DATE=$FERROSHOT_BUILD_DATE
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/sccache \
     --mount=type=cache,id=ferroshot-target-windows,target=/workspace/target \
-    cargo build --release --target x86_64-pc-windows-gnu -p sc-gui -p sc-cli \
+    cargo build --release --target x86_64-pc-windows-gnu -p ferroshot-gui -p ferroshot-cli \
     && mkdir -p /out && cp target/x86_64-pc-windows-gnu/release/ferroshot-gui.exe target/x86_64-pc-windows-gnu/release/ferroshot.exe /out/
 
 FROM scratch AS windows-artifact

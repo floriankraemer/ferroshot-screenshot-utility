@@ -1,0 +1,227 @@
+use super::*;
+use crate::action::Action;
+use ferroshot_app::clock::{FixedWallClock, SystemClock};
+use ferroshot_app::output::{Launcher, Output, OutputError};
+use ferroshot_app::session::Session;
+use ferroshot_app::{ClipboardError, ClipboardSink};
+use ferroshot_core::capture::sys::mock::MockBackend;
+use ferroshot_core::naming::DateTimeParts;
+use ferroshot_core::settings::{AfterCapture, Settings};
+use std::path::Path;
+use std::sync::Arc;
+use std::time::Instant;
+
+struct Nothing;
+
+impl ClipboardSink for Nothing {
+    fn set_image(&self, _: &image::RgbaImage) -> Result<(), ClipboardError> {
+        Ok(())
+    }
+
+    fn set_text(&self, _: &str) -> Result<(), ClipboardError> {
+        Ok(())
+    }
+}
+
+impl Launcher for Nothing {
+    fn open_folder(&self, _: &Path) -> Result<(), OutputError> {
+        Ok(())
+    }
+
+    fn open_with(&self, _: &Path, _: &str) -> Result<(), OutputError> {
+        Ok(())
+    }
+}
+
+struct Rig {
+    ctx: Context,
+    app: App,
+    frame: eframe::Frame,
+    dir: tempfile::TempDir,
+}
+
+fn rig(after: AfterCapture, start_hidden: bool) -> Rig {
+    let dir = tempfile::tempdir().unwrap();
+    let settings = Settings {
+        save_dir: dir.path().join("shots"),
+        after_capture: after,
+        ..Settings::default()
+    };
+    let output = Output::new(
+        Box::new(Nothing),
+        Box::new(Nothing),
+        Box::new(FixedWallClock(DateTimeParts {
+            year: 2026,
+            month: 1,
+            day: 2,
+            hour: 3,
+            minute: 4,
+            second: 5,
+        })),
+    );
+    let session = Session::new(Box::new(MockBackend::single()), settings);
+    let flow = Workflow::new(session, output, Arc::new(SystemClock::default()));
+    let ctx = Context::default();
+    let config = Config {
+        settings_path: Some(dir.path().join("settings.toml")),
+        start_hidden,
+    };
+    let app = App::new(&ctx, flow, Shell::detached(&ctx), config);
+    Rig {
+        ctx,
+        app,
+        frame: eframe::Frame::_new_kittest(),
+        dir,
+    }
+}
+
+impl Rig {
+    fn logic(&mut self) {
+        eframe::App::logic(&mut self.app, &self.ctx, &mut self.frame);
+    }
+
+    fn run_until_idle(&mut self) {
+        let deadline = Instant::now() + std::time::Duration::from_secs(5);
+        while Instant::now() < deadline {
+            self.logic();
+            if self.app.flow.progress() == Progress::Idle {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        panic!("the capture did not finish");
+    }
+
+    fn act(&mut self, action: Action) {
+        self.app.execute(&self.ctx, action);
+    }
+}
+
+#[test]
+fn a_screenshot_hides_the_window_then_opens_the_editor_in_it() {
+    let mut rig = rig(AfterCapture::OpenEditor, false);
+    rig.act(Action::TakeScreenshot);
+    rig.logic();
+    assert!(!rig.app.window.is_visible());
+    rig.run_until_idle();
+    assert!(rig.app.window.is_visible());
+    assert!(rig.app.flow.editor().is_some());
+}
+
+#[test]
+fn a_capture_started_while_hidden_shows_the_window_only_for_the_editor() {
+    let mut rig = rig(AfterCapture::OpenEditor, true);
+    rig.act(Action::Capture(
+        ferroshot_core::capture::CaptureMode::FullScreen,
+    ));
+    rig.run_until_idle();
+    assert!(rig.app.window.is_visible());
+}
+
+#[test]
+fn a_hidden_capture_that_only_saves_leaves_nothing_to_show_and_quits() {
+    let mut rig = rig(AfterCapture::Save, true);
+    rig.act(Action::TakeScreenshot);
+    rig.run_until_idle();
+    assert!(!rig.app.window.is_visible());
+    assert!(rig.app.window.is_quitting());
+    assert_eq!(
+        std::fs::read_dir(rig.dir.path().join("shots"))
+            .unwrap()
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn save_writes_the_file_and_unlocks_the_file_actions() {
+    let mut rig = rig(AfterCapture::OpenEditor, false);
+    rig.act(Action::TakeScreenshot);
+    rig.run_until_idle();
+    assert!(rig.app.flow.saved_path().is_none());
+    rig.act(Action::Save);
+    let saved = rig.app.flow.saved_path().unwrap().to_path_buf();
+    assert!(saved.exists());
+    rig.act(Action::CopyPath);
+    rig.act(Action::OpenFolder);
+}
+
+#[test]
+fn escape_cancels_a_pending_capture_and_then_discards_the_capture() {
+    let mut rig = rig(AfterCapture::OpenEditor, false);
+    rig.act(Action::TakeScreenshot);
+    rig.act(Action::Cancel);
+    assert_eq!(rig.app.flow.progress(), Progress::Idle);
+    assert!(rig.app.flow.editor().is_none());
+    rig.act(Action::TakeScreenshot);
+    rig.run_until_idle();
+    rig.act(Action::Cancel);
+    assert!(rig.app.flow.editor().is_none());
+}
+
+#[test]
+fn applied_settings_reach_the_workflow_and_the_file() {
+    let mut rig = rig(AfterCapture::OpenEditor, false);
+    rig.act(Action::OpenSettings);
+    let mut changed = rig.app.flow.settings().clone();
+    changed.quality = 42;
+    changed.keymap.insert("save".into(), "ctrl+alt+s".into());
+    rig.app.views.settings = Some(SettingsView::new(changed, false));
+    rig.act(Action::ApplySettings);
+    assert_eq!(rig.app.flow.settings().quality, 42);
+    let stored = Settings::load_from(&rig.dir.path().join("settings.toml"));
+    assert_eq!(stored.quality, 42);
+    rig.act(Action::CloseSettings);
+    assert!(rig.app.views.settings.is_none());
+}
+
+#[test]
+fn the_mode_and_options_picked_in_the_window_are_remembered() {
+    let mut rig = rig(AfterCapture::OpenEditor, false);
+    rig.act(Action::SetMode(ModeChoice::ActiveWindow));
+    let options = Options {
+        pointer: true,
+        ..Options::of(rig.app.flow.settings())
+    };
+    rig.act(Action::SetOptions(options));
+    let stored = Settings::load_from(&rig.dir.path().join("settings.toml"));
+    assert_eq!(
+        stored.default_mode,
+        ferroshot_core::capture::CaptureMode::ActiveWindow
+    );
+    assert!(stored.include_pointer);
+}
+
+#[test]
+fn a_second_launch_with_a_capture_flag_starts_that_capture() {
+    let mut rig = rig(AfterCapture::OpenEditor, false);
+    let args = |list: &[&str]| list.iter().map(|a| (*a).to_owned()).collect();
+    rig.app
+        .on_shell_event(&rig.ctx, shell::Event::Activate(args(&["--fullscreen"])));
+    assert_ne!(rig.app.flow.progress(), Progress::Idle);
+    rig.run_until_idle();
+    assert!(rig.app.flow.editor().is_some());
+}
+
+#[test]
+fn a_second_launch_without_flags_only_shows_the_window() {
+    let mut rig = rig(AfterCapture::OpenEditor, true);
+    rig.app
+        .on_shell_event(&rig.ctx, shell::Event::Activate(Vec::new()));
+    assert_eq!(rig.app.flow.progress(), Progress::Idle);
+    assert!(rig.app.window.wants_to_be_shown());
+}
+
+#[test]
+fn undo_and_tool_actions_reach_the_editor() {
+    let mut rig = rig(AfterCapture::OpenEditor, false);
+    rig.act(Action::TakeScreenshot);
+    rig.run_until_idle();
+    rig.act(Action::SelectTool(ferroshot_app::editor::Tool::Pen));
+    assert_eq!(
+        rig.app.flow.editor().unwrap().tool(),
+        ferroshot_app::editor::Tool::Pen
+    );
+    rig.act(Action::Undo);
+    rig.act(Action::Redo);
+}
