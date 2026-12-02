@@ -32,6 +32,7 @@ pub struct Editor {
     selection: Option<usize>,
     pending_crop: Option<Rect>,
     original: Option<Retained>,
+    revision: u64,
 }
 
 impl Editor {
@@ -45,7 +46,17 @@ impl Editor {
             selection: None,
             pending_crop: None,
             original: None,
+            revision: 0,
         }
+    }
+
+    /// Changes whenever the rendered image (base or annotations) changes, so a view can cache it.
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    fn touch(&mut self) {
+        self.revision += 1;
     }
 
     pub fn base(&self) -> &RgbaImage {
@@ -88,18 +99,28 @@ impl Editor {
         let Some(index) = self.selection.take() else {
             return false;
         };
-        self.document.remove(index).is_some()
+        let removed = self.document.remove(index).is_some();
+        if removed {
+            self.touch();
+        }
+        removed
     }
 
     pub fn undo(&mut self) -> bool {
         let changed = self.document.undo();
-        self.keep_selection_valid();
-        changed
+        self.changed_if(changed)
     }
 
     pub fn redo(&mut self) -> bool {
         let changed = self.document.redo();
+        self.changed_if(changed)
+    }
+
+    fn changed_if(&mut self, changed: bool) -> bool {
         self.keep_selection_valid();
+        if changed {
+            self.touch();
+        }
         changed
     }
 
@@ -135,6 +156,7 @@ impl Editor {
             color: self.style.color,
         });
         self.selection = None;
+        self.touch();
     }
 
     pub fn update_drag(&mut self, pos: Point2) {
@@ -156,9 +178,9 @@ impl Editor {
     }
 
     fn commit_move(&mut self, index: usize, (dx, dy): (f32, f32)) -> Option<Commit> {
-        self.document
-            .move_shape(index, dx, dy)
-            .then_some(Commit::Moved)
+        let moved = self.document.move_shape(index, dx, dy);
+        self.touch();
+        moved.then_some(Commit::Moved)
     }
 
     fn commit_draw(&mut self, draw: &Drag) -> Option<Commit> {
@@ -168,6 +190,7 @@ impl Editor {
         }
         let shape = draw.shape(self.tool, &self.style)?;
         self.document.add(shape);
+        self.touch();
         self.selection = Some(self.document.shapes.len() - 1);
         Some(Commit::Added)
     }
@@ -198,12 +221,18 @@ impl Editor {
             size: self.style.text_size,
             color: self.style.color,
         });
+        self.touch();
         self.selection = Some(self.document.shapes.len() - 1);
         true
     }
 
     pub fn pending_crop(&self) -> Option<Rect> {
         self.pending_crop
+    }
+
+    /// Replaces the waiting crop rectangle, e.g. after its handles were dragged. Limited to the image.
+    pub fn set_pending_crop(&mut self, rect: Rect) {
+        self.pending_crop = self.clamp_to_image(rect);
     }
 
     pub fn cancel_crop(&mut self) {
@@ -228,6 +257,7 @@ impl Editor {
             imageops::crop_imm(&self.base, rect.x as u32, rect.y as u32, rect.w, rect.h).to_image();
         self.document.crop(rect);
         self.selection = None;
+        self.touch();
         true
     }
 
@@ -257,6 +287,7 @@ impl Editor {
         self.document.shapes = shapes;
         self.base = retained.image;
         self.selection = None;
+        self.touch();
         true
     }
 }
@@ -444,5 +475,38 @@ mod tests {
         editor.cancel_crop();
         assert_eq!(editor.crop_preview(), None);
         assert!(!editor.apply_crop());
+    }
+
+    #[test]
+    fn the_revision_changes_with_every_edit_of_the_image() {
+        let mut editor = editor();
+        let start = editor.revision();
+        drag_with(&mut editor, Tool::Rect, at(10.0, 10.0), at(30.0, 30.0));
+        let drawn = editor.revision();
+        assert_ne!(drawn, start);
+        assert!(editor.undo());
+        assert_ne!(editor.revision(), drawn);
+        let undone = editor.revision();
+        assert!(!editor.undo());
+        assert_eq!(editor.revision(), undone);
+    }
+
+    #[test]
+    fn the_revision_ignores_style_tool_and_selection_changes() {
+        let mut editor = editor();
+        let start = editor.revision();
+        editor.style_mut().width = 9.0;
+        editor.set_tool(Tool::Pen);
+        editor.select(None);
+        assert_eq!(editor.revision(), start);
+    }
+
+    #[test]
+    fn a_pending_crop_can_be_replaced_and_is_limited_to_the_image() {
+        let mut editor = editor();
+        editor.set_pending_crop(Rect::new(-10, -10, 60, 500));
+        assert_eq!(editor.pending_crop(), Some(Rect::new(0, 0, 50, 80)));
+        editor.set_pending_crop(Rect::new(500, 500, 10, 10));
+        assert_eq!(editor.pending_crop(), None);
     }
 }
