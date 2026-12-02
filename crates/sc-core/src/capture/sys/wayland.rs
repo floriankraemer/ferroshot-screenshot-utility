@@ -7,9 +7,21 @@ use crate::capture::{Capture, CaptureError};
 use crate::geometry::{Monitor, Point, Rect};
 use ashpd::desktop::ResponseError;
 use ashpd::desktop::screenshot::Screenshot;
-use image::RgbaImage;
+use image::{ImageReader, Limits, RgbaImage};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+const MAX_DIMENSION: u32 = 32_768;
+const MAX_DECODE_BYTES: u64 = 1 << 30;
+
+/// A screenshot file the portal created for this request; removed again when dropped, whatever happens next.
+struct PortalFile(PathBuf);
+
+impl Drop for PortalFile {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+    }
+}
 
 pub struct WaylandScreen;
 
@@ -52,15 +64,62 @@ fn request_screenshot() -> Result<Screenshot, CaptureError> {
     pollster::block_on(async { request.send().await?.response() }).map_err(portal_error)
 }
 
+/// Where a portal may put a screenshot: its document store, or the user's pictures folder.
+fn allowed_roots() -> Vec<PathBuf> {
+    let documents = std::env::var_os("XDG_RUNTIME_DIR").map(|dir| Path::new(&dir).join("doc"));
+    let home_pictures = dirs::home_dir().map(|home| home.join("Pictures"));
+    [documents, dirs::picture_dir(), home_pictures]
+        .into_iter()
+        .flatten()
+        .collect()
+}
+
+/// The portal hands back a URI, which is only a claim: take the file only when it is a regular file, not a
+/// symbolic link, and really lies inside one of `roots`. Only then is it ours to read and delete.
+fn claim(path: &Path, roots: &[PathBuf]) -> Result<PortalFile, CaptureError> {
+    let kind = fs::symlink_metadata(path)
+        .map_err(CaptureError::backend)?
+        .file_type();
+    if !kind.is_file() {
+        return Err(CaptureError::backend(
+            "the portal screenshot is not a regular file",
+        ));
+    }
+    let real = fs::canonicalize(path).map_err(CaptureError::backend)?;
+    let inside = roots
+        .iter()
+        .filter_map(|root| fs::canonicalize(root).ok())
+        .any(|root| real.starts_with(root));
+    if !inside {
+        return Err(CaptureError::backend(
+            "the portal screenshot is outside the allowed folders",
+        ));
+    }
+    Ok(PortalFile(real))
+}
+
+fn decode_limits() -> Limits {
+    let mut limits = Limits::default();
+    limits.max_image_width = Some(MAX_DIMENSION);
+    limits.max_image_height = Some(MAX_DIMENSION);
+    limits.max_alloc = Some(MAX_DECODE_BYTES);
+    limits
+}
+
+fn decode(path: &Path, limits: Limits) -> Result<RgbaImage, CaptureError> {
+    let mut reader = ImageReader::open(path)
+        .and_then(ImageReader::with_guessed_format)
+        .map_err(CaptureError::backend)?;
+    reader.limits(limits);
+    Ok(reader.decode().map_err(CaptureError::backend)?.to_rgba8())
+}
+
 fn grab() -> Result<RgbaImage, CaptureError> {
     let shot = request_screenshot()?;
     let path = file_path_from_uri(shot.uri().as_str())
         .ok_or_else(|| CaptureError::backend("the portal returned a non-file screenshot URI"))?;
-    let image = image::open(&path)
-        .map_err(CaptureError::backend)?
-        .to_rgba8();
-    fs::remove_file(&path).ok();
-    Ok(image)
+    let file = claim(&path, &allowed_roots())?;
+    decode(&file.0, decode_limits())
 }
 
 fn single_monitor(image: &RgbaImage) -> Monitor {
@@ -114,6 +173,60 @@ mod tests {
             path,
             Some(PathBuf::from("/home/me/Pictures/Screenshot from 2026.png"))
         );
+    }
+
+    fn png_in(dir: &Path, name: &str) -> PathBuf {
+        let path = dir.join(name);
+        RgbaImage::from_pixel(8, 8, image::Rgba([1, 2, 3, 255]))
+            .save(&path)
+            .unwrap();
+        path
+    }
+
+    #[test]
+    fn a_regular_file_inside_a_root_is_claimed_and_deleted_on_drop() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = png_in(dir.path(), "a.png");
+        let file = claim(&path, &[dir.path().to_path_buf()]).unwrap();
+        assert!(path.exists());
+        drop(file);
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn files_outside_the_roots_are_refused_and_left_alone() {
+        let roots = tempfile::tempdir().unwrap();
+        let elsewhere = tempfile::tempdir().unwrap();
+        let path = png_in(elsewhere.path(), "a.png");
+        assert!(claim(&path, &[roots.path().to_path_buf()]).is_err());
+        let traversal = roots
+            .path()
+            .join("../")
+            .join(elsewhere.path().file_name().unwrap());
+        assert!(claim(&traversal.join("a.png"), &[roots.path().to_path_buf()]).is_err());
+        assert!(path.exists());
+    }
+
+    #[test]
+    fn symlinks_and_directories_are_refused_even_inside_a_root() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = png_in(dir.path(), "real.png");
+        let link = dir.path().join("link.png");
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        let roots = [dir.path().to_path_buf()];
+        assert!(claim(&link, &roots).is_err());
+        assert!(claim(dir.path(), &roots).is_err());
+        assert!(target.exists());
+    }
+
+    #[test]
+    fn decoding_honours_the_limits() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = png_in(dir.path(), "a.png");
+        assert_eq!(decode(&path, decode_limits()).unwrap().dimensions(), (8, 8));
+        let mut tiny = Limits::default();
+        tiny.max_image_width = Some(4);
+        assert!(decode(&path, tiny).is_err());
     }
 
     #[test]
