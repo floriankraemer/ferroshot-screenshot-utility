@@ -123,15 +123,27 @@ impl Language {
 
 /// Maps an OS locale tag such as `de-DE`, `uk_UA.UTF-8` or `zh-Hans-CN` to a language.
 fn from_tag(tag: &str) -> Language {
-    let lang = tag.split(['-', '_', '.', '@']).next().unwrap_or("");
-    match lang.to_ascii_lowercase().as_str() {
+    let mut parts = tag.split(['-', '_', '.', '@']).map(str::to_ascii_lowercase);
+    let lang = parts.next().unwrap_or_default();
+    match lang.as_str() {
         "de" => Language::De,
         "uk" => Language::Uk,
         "es" => Language::Es,
         "fr" => Language::Fr,
+        "zh" if wants_traditional_chinese(parts) => Language::En,
         "zh" => Language::Zh,
         _ => Language::En,
     }
+}
+
+/// There is no Traditional Chinese catalog, so those locales fall back to English instead of Simplified.
+fn wants_traditional_chinese(subtags: impl Iterator<Item = String>) -> bool {
+    let (mut simplified, mut traditional) = (false, false);
+    for tag in subtags {
+        simplified |= tag == "hans";
+        traditional |= matches!(tag.as_str(), "hant" | "tw" | "hk" | "mo");
+    }
+    traditional && !simplified
 }
 
 type Catalog = HashMap<&'static str, &'static str>;
@@ -405,6 +417,13 @@ mod tests {
             ("de-DE", Language::De),
             ("uk_UA.UTF-8", Language::Uk),
             ("zh-Hans-CN", Language::Zh),
+            ("zh_CN.UTF-8", Language::Zh),
+            ("zh", Language::Zh),
+            ("zh-TW", Language::En),
+            ("zh-Hant", Language::En),
+            ("zh_HK.UTF-8", Language::En),
+            ("zh-Hant-TW", Language::En),
+            ("zh-Hans-TW", Language::Zh),
             ("fr", Language::Fr),
             ("es_MX", Language::Es),
             ("C", Language::En),
