@@ -5,5 +5,5 @@ GenericName=Screenshot Tool
 Comment=Capture and annotate screenshots
 Exec=speccraft-gui
 Icon=speccraft
-Categories=Utility;Graphics;
+Categories=Graphics;Utility;
 Terminal=false
