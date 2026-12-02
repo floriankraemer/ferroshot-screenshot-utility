@@ -3,7 +3,11 @@ use crate::capture::{
     Capture, CaptureBackend, CaptureError, CaptureMode, CaptureOptions, compose, screen::Screen,
 };
 use crate::geometry::{Monitor, Point};
-use objc2_core_graphics::{CGEvent, CGPreflightScreenCaptureAccess};
+use objc2_core_graphics::{CGEvent, CGPreflightScreenCaptureAccess, CGRequestScreenCaptureAccess};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// macOS shows its consent prompt only on the first request, so asking again would just be noise.
+static ACCESS_REQUESTED: AtomicBool = AtomicBool::new(false);
 
 /// xcap reports logical points; [`XcapScreen`] converts them to one physical pixel grid.
 pub struct MacBackend;
@@ -26,6 +30,9 @@ fn screen() -> XcapScreen {
 
 fn require_screen_recording() -> Result<(), CaptureError> {
     if CGPreflightScreenCaptureAccess() {
+        return Ok(());
+    }
+    if !ACCESS_REQUESTED.swap(true, Ordering::Relaxed) && CGRequestScreenCaptureAccess() {
         return Ok(());
     }
     Err(CaptureError::PermissionDenied(
