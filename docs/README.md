@@ -7,4 +7,4 @@ Ferroshot is under construction.
 The capture backends, the annotation engine, the settings, the command line and the application layer exist and are tested.
 [Features](features.md) lists the state of every function.
 
-Source code, releases and issues are on [GitHub](https://github.com/floriankraemer/ferroshot).
+Source code, releases and issues are on [GitHub](https://github.com/floriankraemer/ferroshot-screenshot-utility).

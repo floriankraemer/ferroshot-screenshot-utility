@@ -4,7 +4,7 @@ Section: graphics
 Priority: optional
 Architecture: @ARCH@
 Maintainer: Florian Kraemer
-Homepage: https://github.com/floriankraemer/ferroshot
+Homepage: https://github.com/floriankraemer/ferroshot-screenshot-utility
 Description: ferroshot screenshot and annotation tool
  A screenshot tool with annotations, modelled on KDE Spectacle, with an egui GUI
  (ferroshot-gui) and a console front end (ferroshot).

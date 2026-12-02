@@ -12,5 +12,5 @@ create-missing = false
 default-theme = "light"
 preferred-dark-theme = "light"
 additional-css = ["docs/assets/ferroshot.css"]
-git-repository-url = "https://github.com/floriankraemer/ferroshot"
-edit-url-template = "https://github.com/floriankraemer/ferroshot/edit/master/{path}"
+git-repository-url = "https://github.com/floriankraemer/ferroshot-screenshot-utility"
+edit-url-template = "https://github.com/floriankraemer/ferroshot-screenshot-utility/edit/master/{path}"

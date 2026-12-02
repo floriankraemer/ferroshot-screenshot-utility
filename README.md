@@ -20,7 +20,7 @@ It runs on Linux (X11 and Wayland), Windows and macOS.
 
 ## Install
 
-Download a package from the [latest stable release](https://github.com/floriankraemer/ferroshot/releases) or the rolling [latest build](https://github.com/floriankraemer/ferroshot/releases/tag/latest).
+Download a package from the [latest stable release](https://github.com/floriankraemer/ferroshot-screenshot-utility/releases) or the rolling [latest build](https://github.com/floriankraemer/ferroshot-screenshot-utility/releases/tag/latest).
 
 | System | Package | Notes |
 | --- | --- | --- |
