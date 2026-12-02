@@ -14,23 +14,50 @@ use x11rb::protocol::xproto::{
 };
 use x11rb::rust_connection::RustConnection;
 
-const REFERENCE_DPI: f64 = 96.0;
-const MM_PER_INCH: f64 = 25.4;
+const REFERENCE_DPI: f32 = 96.0;
+const MAX_RESOURCE_WORDS: u32 = 100_000;
+const NO_DESKTOP: u32 = u32::MAX;
 const MAX_TITLE_WORDS: u32 = 256;
 
 pub struct X11Screen {
     conn: RustConnection,
     root: Window,
+    scale: f32,
 }
 
-/// Logical scale from the physical pixel density, in quarter steps and never below 1.
-fn scale_from_density(pixels: u32, millimeters: u32) -> f32 {
-    if millimeters == 0 {
-        return 1.0;
+/// The scale winit uses for the same session: `Xft.dpi` from the X resources over 96, else 1.
+fn scale_from_resources(resources: &str) -> f32 {
+    resources
+        .lines()
+        .find_map(|line| line.strip_prefix("Xft.dpi:"))
+        .and_then(|value| value.trim().parse::<f32>().ok())
+        .filter(|dpi| dpi.is_finite() && *dpi > 0.0)
+        .map_or(1.0, |dpi| dpi / REFERENCE_DPI)
+}
+
+/// A window belongs on the current desktop when it sits there or on all of them (`0xFFFFFFFF`).
+/// A window manager without virtual desktops reports neither value, so nothing is filtered.
+fn on_desktop(current: Option<u32>, window: Option<u32>) -> bool {
+    match (current, window) {
+        (Some(current), Some(window)) => window == current || window == NO_DESKTOP,
+        _ => true,
     }
-    let dpi = f64::from(pixels) / f64::from(millimeters) * MM_PER_INCH;
-    let quarters = (dpi / REFERENCE_DPI * 4.0).round() / 4.0;
-    quarters.max(1.0) as f32
+}
+
+fn resource_manager(conn: &RustConnection, root: Window) -> String {
+    let property = AtomEnum::RESOURCE_MANAGER;
+    let request = conn.get_property(
+        false,
+        root,
+        property,
+        AtomEnum::STRING,
+        0,
+        MAX_RESOURCE_WORDS,
+    );
+    let reply = request.ok().and_then(|cookie| cookie.reply().ok());
+    reply.map_or_else(String::new, |r| {
+        String::from_utf8_lossy(&r.value).into_owned()
+    })
 }
 
 /// Converts a 32 bit little-endian ZPixmap (B, G, R, unused) into opaque RGBA.
@@ -56,7 +83,8 @@ impl X11Screen {
     pub fn connect() -> Result<Self, CaptureError> {
         let (conn, screen) = RustConnection::connect(None).map_err(CaptureError::backend)?;
         let root = conn.setup().roots[screen].root;
-        Ok(Self { conn, root })
+        let scale = scale_from_resources(&resource_manager(&conn, root));
+        Ok(Self { conn, root, scale })
     }
 
     fn atom(&self, name: &str) -> Result<Atom, CaptureError> {
@@ -94,7 +122,7 @@ impl X11Screen {
                 u32::from(info.width),
                 u32::from(info.height),
             ),
-            scale: scale_from_density(u32::from(info.width), info.width_in_millimeters),
+            scale: self.scale,
             primary: info.primary,
         })
     }
@@ -109,7 +137,7 @@ impl X11Screen {
             id: 0,
             name: "screen".into(),
             rect: Rect::new(0, 0, u32::from(geometry.width), u32::from(geometry.height)),
-            scale: 1.0,
+            scale: self.scale,
             primary: true,
         })
     }
@@ -152,9 +180,14 @@ impl X11Screen {
         &self,
         id: Window,
         active: Option<u32>,
+        desktop: Option<u32>,
     ) -> Result<Option<WindowInfo>, CaptureError> {
         let hidden = self.atom("_NET_WM_STATE_HIDDEN")?;
         if self.cardinals(id, "_NET_WM_STATE")?.contains(&hidden) {
+            return Ok(None);
+        }
+        let home = self.cardinals(id, "_NET_WM_DESKTOP")?.first().copied();
+        if !on_desktop(desktop, home) {
             return Ok(None);
         }
         let content = self.content_rect(id)?;
@@ -253,7 +286,13 @@ impl Screen for X11Screen {
             .cardinals(self.root, "_NET_ACTIVE_WINDOW")?
             .first()
             .copied();
-        let infos = stacking.into_iter().map(|id| self.window_info(id, active));
+        let desktop = self
+            .cardinals(self.root, "_NET_CURRENT_DESKTOP")?
+            .first()
+            .copied();
+        let infos = stacking
+            .into_iter()
+            .map(|id| self.window_info(id, active, desktop));
         Ok(infos.filter_map(|info| info.ok().flatten()).collect())
     }
 
@@ -275,11 +314,22 @@ mod tests {
     use image::Rgba;
 
     #[test]
-    fn density_maps_to_quarter_scales() {
-        assert_eq!(scale_from_density(1920, 509), 1.0);
-        assert_eq!(scale_from_density(3840, 597), 1.75);
-        assert_eq!(scale_from_density(2560, 0), 1.0);
-        assert_eq!(scale_from_density(800, 100), 2.0);
+    fn the_scale_follows_xft_dpi_like_winit_and_is_one_without_it() {
+        assert_eq!(scale_from_resources("Xft.dpi:\t144\nXft.hinting: 1"), 1.5);
+        assert_eq!(scale_from_resources("*.background: red\nXft.dpi: 96"), 1.0);
+        assert_eq!(scale_from_resources("Xft.antialias: 1"), 1.0);
+        assert_eq!(scale_from_resources(""), 1.0);
+        assert_eq!(scale_from_resources("Xft.dpi: abc"), 1.0);
+        assert_eq!(scale_from_resources("Xft.dpi: 0"), 1.0);
+    }
+
+    #[test]
+    fn windows_on_other_desktops_are_not_listed_but_sticky_ones_are() {
+        assert!(on_desktop(Some(1), Some(1)));
+        assert!(!on_desktop(Some(1), Some(0)));
+        assert!(on_desktop(Some(1), Some(NO_DESKTOP)));
+        assert!(on_desktop(None, Some(3)));
+        assert!(on_desktop(Some(1), None));
     }
 
     #[test]
