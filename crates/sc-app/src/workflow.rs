@@ -177,7 +177,7 @@ impl Workflow {
 
     /// Begins a capture. The window must be hidden while the progress is not `Idle`.
     pub fn start(&mut self, request: CaptureRequest) {
-        self.session.cancel();
+        self.abandon_selection();
         self.phase = if self.settings().capture_on_click {
             Phase::WaitingForClick(request)
         } else {
@@ -213,14 +213,18 @@ impl Workflow {
         }
     }
 
-    /// Stops what is pending. Returns a notice when there was something to stop.
-    pub fn cancel(&mut self) -> Option<Notice> {
-        let selecting = matches!(self.phase, Phase::Selecting(_));
-        let pending = !matches!(self.phase, Phase::Idle);
-        if selecting {
+    /// Stops pending work. A desktop snapshot that was only taken to select from must not stay in the history.
+    fn abandon_selection(&mut self) {
+        if matches!(self.phase, Phase::Selecting(_)) {
             self.session.drop_current();
         }
         self.session.cancel();
+    }
+
+    /// Stops what is pending. Returns a notice when there was something to stop.
+    pub fn cancel(&mut self) -> Option<Notice> {
+        let pending = !matches!(self.phase, Phase::Idle);
+        self.abandon_selection();
         self.phase = Phase::Idle;
         pending.then(|| Notice::info(tr("notice.cancelled", &[])))
     }
@@ -312,7 +316,7 @@ impl Workflow {
         let source = Source {
             base: &image,
             document: &document,
-            title: None,
+            title: capture.title.as_deref(),
         };
         let settings = self.session.settings();
         let results = self.output.apply(settings.after_capture, settings, &source);
@@ -361,10 +365,11 @@ impl Workflow {
         outcome: impl FnOnce(T) -> Outcome,
     ) -> Option<Notice> {
         let editor = self.editor.as_ref()?;
+        let title = self.session.capture().and_then(|c| c.title.as_deref());
         let source = Source {
             base: editor.base(),
             document: editor.document(),
-            title: None,
+            title,
         };
         let result = run(&self.output, self.session.settings(), &source).map(outcome);
         self.report(result)
@@ -598,6 +603,42 @@ mod tests {
         assert_eq!(rig.flow.progress(), Progress::Idle);
         assert!(rig.flow.editor().is_none());
         assert!(rig.flow.cancel().is_none());
+    }
+
+    #[test]
+    fn starting_again_during_the_selection_drops_the_snapshot_from_the_history() {
+        let mut rig = rig(MockBackend::single(), |_| {});
+        let region = CaptureRequest::new(crate::mode::ModeChoice::Region.mode());
+        rig.flow.start(region);
+        run_until_idle(&mut rig);
+        assert_eq!(rig.flow.session.history().len(), 1);
+        rig.flow.start(region);
+        assert_eq!(rig.flow.session.history().len(), 0);
+        rig.flow.cancel();
+        assert_eq!(rig.flow.session.history().len(), 0);
+    }
+
+    #[test]
+    fn a_window_capture_names_the_file_after_the_window_title() {
+        let mut rig = rig(MockBackend::single(), |s| {
+            s.after_capture = AfterCapture::Save;
+            s.filename_template = "%T".into();
+        });
+        rig.flow.set_mode(CaptureMode::ActiveWindow);
+        rig.flow.start_mode();
+        run_until_idle(&mut rig);
+        let saved = rig.flow.saved_path().unwrap();
+        assert_eq!(saved, rig.dir.path().join("Mock Window.png"));
+    }
+
+    #[test]
+    fn the_editor_save_uses_the_window_title_too() {
+        let mut rig = rig(MockBackend::single(), |s| s.filename_template = "%T".into());
+        rig.flow.set_mode(CaptureMode::ActiveWindow);
+        rig.flow.start_mode();
+        run_until_idle(&mut rig);
+        rig.flow.save().unwrap();
+        assert!(rig.dir.path().join("Mock Window.png").exists());
     }
 
     #[test]
