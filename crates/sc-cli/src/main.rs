@@ -1,27 +1,32 @@
-//! `speccraft`: console front end of the screenshot tool.
-
 use clap::Parser;
+use sc_cli::args::Args;
+use sc_cli::clipboard::SystemClipboard;
+use sc_cli::{Env, clock, run};
+use sc_core::capture::default_backend;
+use sc_core::settings::Settings;
+use std::io;
+use std::process::ExitCode;
 
-#[derive(Parser)]
-#[command(
-    name = "speccraft",
-    version,
-    about = "Screenshot and annotation tool",
-    arg_required_else_help = true
-)]
-struct Cli {}
-
-fn main() {
-    Cli::parse();
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use clap::CommandFactory;
-
-    #[test]
-    fn the_command_definition_is_consistent() {
-        Cli::command().debug_assert();
+fn main() -> ExitCode {
+    let args = Args::parse();
+    let mut env = Env {
+        now: clock::now(),
+        stdin: &mut io::stdin().lock(),
+        stdout: &mut io::stdout().lock(),
+        stderr: &mut io::stderr().lock(),
+    };
+    let result = run(
+        &args,
+        &Settings::load(),
+        default_backend().as_ref(),
+        &SystemClipboard,
+        &mut env,
+    );
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("speccraft: {err}");
+            ExitCode::from(err.exit_code())
+        }
     }
 }
