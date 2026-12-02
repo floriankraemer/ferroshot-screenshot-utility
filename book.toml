@@ -11,5 +11,6 @@ create-missing = false
 [output.html]
 default-theme = "light"
 preferred-dark-theme = "light"
+additional-css = ["docs/assets/speccraft.css"]
 git-repository-url = "https://github.com/floriankraemer/speccraft"
 edit-url-template = "https://github.com/floriankraemer/speccraft/edit/master/{path}"
