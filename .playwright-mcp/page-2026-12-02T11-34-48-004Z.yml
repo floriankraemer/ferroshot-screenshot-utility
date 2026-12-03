@@ -1,0 +1,320 @@
+- generic [ref=e2]:
+  - navigation "Table of contents" [ref=e3]:
+    - list [ref=e5]:
+      - listitem [ref=e6]:
+        - link "Introduction" [ref=e8] [cursor=pointer]:
+          - /url: index.html
+      - listitem
+      - listitem [ref=e9]: User guide
+      - listitem [ref=e10]:
+        - link "Features" [ref=e12] [cursor=pointer]:
+          - /url: features.html
+          - strong [aria-hidden] [ref=e13]: "1."
+          - text: Features
+      - listitem [ref=e14]:
+        - link "Settings" [ref=e16] [cursor=pointer]:
+          - /url: settings.html
+          - strong [aria-hidden] [ref=e17]: "2."
+          - text: Settings
+      - listitem [ref=e18]:
+        - link "Themes" [ref=e20] [cursor=pointer]:
+          - /url: themes.html
+          - strong [aria-hidden] [ref=e21]: "3."
+          - text: Themes
+      - listitem [ref=e22]:
+        - link "Platforms" [ref=e24] [cursor=pointer]:
+          - /url: platforms.html
+          - strong [aria-hidden] [ref=e25]: "4."
+          - text: Platforms
+      - listitem [ref=e26]:
+        - link "Command line" [ref=e28] [cursor=pointer]:
+          - /url: cli.html
+          - strong [aria-hidden] [ref=e29]: "5."
+          - text: Command line
+      - listitem
+      - listitem [ref=e30]: Internals
+      - listitem [ref=e31]:
+        - link "Architecture" [ref=e33] [cursor=pointer]:
+          - /url: architecture.html
+          - strong [aria-hidden] [ref=e34]: "6."
+          - text: Architecture
+        - list [ref=e36]:
+          - listitem [ref=e37]:
+            - link "1. Goals" [ref=e39] [cursor=pointer]:
+              - /url: "#1-goals"
+          - listitem [ref=e40]:
+            - link "2. Constraints" [ref=e42] [cursor=pointer]:
+              - /url: "#2-constraints"
+          - listitem [ref=e43]:
+            - link "3. Context" [ref=e45] [cursor=pointer]:
+              - /url: "#3-context"
+          - listitem [ref=e46]:
+            - link "4. Solution strategy" [ref=e48] [cursor=pointer]:
+              - /url: "#4-solution-strategy"
+          - listitem [ref=e49]:
+            - link "5. Building blocks" [ref=e51] [cursor=pointer]:
+              - /url: "#5-building-blocks"
+          - listitem [ref=e52]:
+            - 'link "6. Runtime: one capture" [ref=e54] [cursor=pointer]':
+              - /url: "#6-runtime-one-capture"
+          - listitem [ref=e55]:
+            - link "7. Deployment" [ref=e57] [cursor=pointer]:
+              - /url: "#7-deployment"
+          - listitem [ref=e58]:
+            - link "8. Cross-cutting concepts" [ref=e60] [cursor=pointer]:
+              - /url: "#8-cross-cutting-concepts"
+          - listitem [ref=e61]:
+            - link "9. Decisions" [ref=e63] [cursor=pointer]:
+              - /url: "#9-decisions"
+          - listitem [ref=e64]:
+            - link "10. Quality" [ref=e66] [cursor=pointer]:
+              - /url: "#10-quality"
+          - listitem [ref=e67]:
+            - link "11. Risks and debt" [ref=e69] [cursor=pointer]:
+              - /url: "#11-risks-and-debt"
+      - listitem
+      - listitem [ref=e70]: Contributing
+      - listitem [ref=e71]:
+        - link "Development, builds and releases" [ref=e73] [cursor=pointer]:
+          - /url: development.html
+          - strong [aria-hidden] [ref=e74]: "7."
+          - text: Development, builds and releases
+      - listitem [ref=e75]:
+        - link "Translating" [ref=e77] [cursor=pointer]:
+          - /url: translating.html
+          - strong [aria-hidden] [ref=e78]: "8."
+          - text: Translating
+  - generic [ref=e82]:
+    - generic [ref=e84]:
+      - generic [ref=e85]:
+        - generic "Toggle Table of Contents" [ref=e86] [cursor=pointer]
+        - button "Change theme" [ref=e90] [cursor=pointer]
+        - text: ✓
+        - button "Toggle Searchbar" [ref=e94] [cursor=pointer]
+      - heading "Ferroshot" [level=1] [ref=e98] [cursor=pointer]
+      - generic [ref=e99]:
+        - link "Print this book" [ref=e100] [cursor=pointer]:
+          - /url: print.html
+        - link "Git repository" [ref=e104] [cursor=pointer]:
+          - /url: https://github.com/floriankraemer/ferroshot-screenshot-utility
+        - link "Suggest an edit" [ref=e108] [cursor=pointer]:
+          - /url: https://github.com/floriankraemer/ferroshot-screenshot-utility/edit/master/docs/architecture.md
+    - generic [ref=e112]:
+      - main [ref=e113]:
+        - heading [level=1] [ref=e114]:
+          - text: ferroshot
+          - link "Architecture" [ref=e115] [cursor=pointer]:
+            - /url: "#architecture"
+        - paragraph [ref=e116]: A short arc42-style overview. The Mermaid diagrams render on GitHub; the mdBook site shows them as code.
+        - heading [level=2] [ref=e117]:
+          - link "1. Goals" [ref=e118] [cursor=pointer]:
+            - /url: "#1-goals"
+        - list [ref=e119]:
+          - listitem [ref=e120]: A function-wise clone of KDE Spectacle on Linux, Windows and macOS.
+          - listitem [ref=e121]: All logic is testable without a window, a screen or an operating system service.
+          - listitem [ref=e122]: One GUI and one console front end share the same core.
+        - heading [level=2] [ref=e123]:
+          - link "2. Constraints" [ref=e124] [cursor=pointer]:
+            - /url: "#2-constraints"
+        - list [ref=e125]:
+          - listitem [ref=e126]: Rust edition 2024, MSRV 1.100, GPL-3.0-only.
+          - listitem [ref=e127]: GUI with egui and eframe.
+          - listitem [ref=e128]: CI fails on complexity (clippy), on module cycles and weak coupling grades (cargo-coupling) and on known vulnerable dependencies (cargo-audit).
+          - listitem [ref=e129]:
+            - text: No user-facing string literal in
+            - code [ref=e130]: ferroshot-gui
+            - text: ; every text comes from a catalog.
+        - heading [level=2] [ref=e131]:
+          - link "3. Context" [ref=e132] [cursor=pointer]:
+            - /url: "#3-context"
+        - document [ref=e134]:
+          - generic [ref=e146]:
+            - paragraph [ref=e155]: User
+            - paragraph [ref=e162]: ferroshot-gui
+            - paragraph [ref=e169]: ferroshot
+            - paragraph [ref=e176]: Screen, clipboard, files
+            - paragraph [ref=e183]: X11 server
+            - paragraph [ref=e190]: xdg-desktop-portal
+            - paragraph [ref=e197]: Windows desktop
+            - paragraph [ref=e204]: macOS CoreGraphics
+        - paragraph [ref=e205]: The user starts either binary. Both capture the screen through the operating system, write image files and talk to the clipboard.
+        - heading [level=2] [ref=e206]:
+          - link "4. Solution strategy" [ref=e207] [cursor=pointer]:
+            - /url: "#4-solution-strategy"
+        - list [ref=e208]:
+          - listitem [ref=e209]: Layers with dependencies pointing down only; the coupling gate keeps them honest.
+          - listitem [ref=e210]:
+            - text: "Ports for everything the OS provides:"
+            - code [ref=e211]: CaptureBackend
+            - text: ","
+            - code [ref=e212]: ClipboardSink
+            - text: ","
+            - code [ref=e213]: Launcher
+            - text: ", clocks. Tests inject mocks, so the"
+            - code [ref=e214]: Session
+            - text: state machine and the editor run without a display.
+          - listitem [ref=e215]: "One capture path: every mode takes one shot of the desktop and crops it. A platform backend only delivers the desktop, the monitor layout, the window list and the pointer."
+          - listitem [ref=e216]: Settings are read leniently, so a hand-edited file never blocks startup.
+        - heading [level=2] [ref=e217]:
+          - link "5. Building blocks" [ref=e218] [cursor=pointer]:
+            - /url: "#5-building-blocks"
+        - document [ref=e220]:
+          - generic [ref=e226]:
+            - paragraph [ref=e233]: ferroshot-guiegui views, commands, themes
+            - paragraph [ref=e240]: ferroshot-cliflags, delivery, exit codes
+            - paragraph [ref=e247]: ferroshot-appSession, Editor, region, output, i18n, hotkeys, instance guard
+            - paragraph [ref=e254]: ferroshot-coregeometry, capture backends, annotate, encode, naming, settings
+        - table [ref=e256]:
+          - rowgroup [ref=e257]:
+            - row [ref=e258]:
+              - columnheader "Crate" [ref=e259]
+              - columnheader "Binary" [ref=e260]
+              - columnheader "Role" [ref=e261]
+          - rowgroup [ref=e262]:
+            - row [ref=e263]:
+              - cell [ref=e264]:
+                - code [ref=e265]: ferroshot-core
+              - cell [ref=e266]
+              - cell [ref=e267]:
+                - text: "Domain without UI:"
+                - code [ref=e268]: Rect
+                - text: ","
+                - code [ref=e269]: Monitor
+                - text: ","
+                - code [ref=e270]: CaptureBackend
+                - text: and the per-OS backends,
+                - code [ref=e271]: Document
+                - text: with shapes, undo and rendering, encoders, file name templates,
+                - code [ref=e272]: Settings
+            - row [ref=e273]:
+              - cell [ref=e274]:
+                - code [ref=e275]: ferroshot-app
+              - cell [ref=e276]
+              - cell [ref=e277]:
+                - text: "UI-agnostic application layer:"
+                - code [ref=e278]: Session
+                - text: capture state machine,
+                - code [ref=e279]: Editor
+                - text: ", region selection,"
+                - code [ref=e280]: Output
+                - text: (save, copy, open), i18n catalogs, hotkey specs, single-instance guard
+            - row [ref=e281]:
+              - cell [ref=e282]:
+                - code [ref=e283]: ferroshot-gui
+              - cell [ref=e284]:
+                - code [ref=e285]: ferroshot-gui
+              - cell [ref=e286]:
+                - text: egui presentation. Views raise
+                - code [ref=e287]: Action
+                - text: s,
+                - code [ref=e288]: App
+                - text: runs them against the
+                - code [ref=e289]: Session
+            - row [ref=e290]:
+              - cell [ref=e291]:
+                - code [ref=e292]: ferroshot-cli
+              - cell [ref=e293]:
+                - code [ref=e294]: ferroshot
+              - cell [ref=e295]:
+                - text: Console front end with Spectacle compatible flags, see
+                - link "Command line" [ref=e296] [cursor=pointer]:
+                  - /url: cli.html
+            - row [ref=e297]:
+              - cell [ref=e298]:
+                - code [ref=e299]: icon-theme
+              - cell [ref=e300]
+              - cell [ref=e301]:
+                - text: Embedded Material icon theme, packed from
+                - code [ref=e302]: third_party/
+                - text: ; used by the GUI
+        - paragraph [ref=e303]:
+          - text: The diagram shows the layering; each crate’s
+          - code [ref=e304]: Cargo.toml
+          - text: lists its exact dependencies. Dependencies point downward only.
+        - heading [level=2] [ref=e305]:
+          - 'link "6. Runtime: one capture" [ref=e306] [cursor=pointer]':
+            - /url: "#6-runtime-one-capture"
+        - document [ref=e308]:
+          - generic [ref=e309]: CaptureBackend
+          - generic [ref=e312]: Session
+          - generic [ref=e315]: ferroshot-gui App
+          - generic [ref=e318]: User
+          - generic [ref=e321]: CaptureBackend
+          - generic [ref=e325]: Session
+          - generic [ref=e329]: ferroshot-gui App
+          - generic [ref=e333]: User
+          - generic [ref=e337]: Ctrl+1
+          - generic [ref=e338]: request_capture(mode)
+          - generic [ref=e339]: CountingDown until the delay is over
+          - generic [ref=e341]: capture(mode, options) on a worker
+          - generic [ref=e342]: Capture
+          - generic [ref=e343]: SessionEvent::Captured
+          - generic [ref=e344]: status text
+        - paragraph [ref=e345]:
+          - code [ref=e346]: Session
+          - text: moves through
+          - code [ref=e347]: Idle
+          - text: ","
+          - code [ref=e348]: CountingDown
+          - text: ","
+          - code [ref=e349]: Capturing
+          - text: and
+          - code [ref=e350]: Captured
+          - text: . A newer request replaces an older one, and the old result is dropped.
+        - heading [level=2] [ref=e351]:
+          - link "7. Deployment" [ref=e352] [cursor=pointer]:
+            - /url: "#7-deployment"
+        - paragraph [ref=e353]:
+          - text: One workspace builds two binaries. Linux and Windows artifacts come from Docker builds, macOS from a native runner. See
+          - link "Development" [ref=e354] [cursor=pointer]:
+            - /url: development.html#releases
+          - text: .
+        - heading [level=2] [ref=e355]:
+          - link "8. Cross-cutting concepts" [ref=e356] [cursor=pointer]:
+            - /url: "#8-cross-cutting-concepts"
+        - list [ref=e357]:
+          - listitem [ref=e358]:
+            - strong [ref=e359]: i18n
+            - text: ": TOML catalogs in"
+            - code [ref=e360]: crates/ferroshot-app/locales/
+            - text: ", English is the fallback, a test checks every catalog against English."
+          - listitem [ref=e361]:
+            - strong [ref=e362]: Errors
+            - text: ": backend errors map to a small set (unsupported, permission denied, no window, invalid region) that the CLI turns into exit codes and the GUI into translated notices."
+          - listitem [ref=e363]:
+            - strong [ref=e364]: Settings
+            - text: ": one"
+            - code [ref=e365]: settings.toml
+            - text: ", shared by GUI and CLI."
+        - heading [level=2] [ref=e366]:
+          - link "9. Decisions" [ref=e367] [cursor=pointer]:
+            - /url: "#9-decisions"
+        - list [ref=e368]:
+          - listitem [ref=e369]: "Portal instead of compositor protocols on Wayland: one code path for every desktop, at the price of no window or monitor information."
+          - listitem [ref=e370]: "Crop from a full shot instead of per-mode grabs: one tested compositing path for all platforms."
+          - listitem [ref=e371]: Unsigned macOS and Windows builds until a signing account exists.
+        - heading [level=2] [ref=e372]:
+          - link "10. Quality" [ref=e373] [cursor=pointer]:
+            - /url: "#10-quality"
+        - paragraph [ref=e374]:
+          - text: The gates are listed in
+          - link "Development" [ref=e375] [cursor=pointer]:
+            - /url: development.html#quality-gates
+          - text: .
+        - heading [level=2] [ref=e376]:
+          - link "11. Risks and debt" [ref=e377] [cursor=pointer]:
+            - /url: "#11-risks-and-debt"
+        - list [ref=e378]:
+          - listitem [ref=e379]:
+            - text: The GUI covers a fraction of the library; see
+            - link "Features" [ref=e380] [cursor=pointer]:
+              - /url: features.html
+            - text: .
+          - listitem [ref=e381]: No window or monitor capture on Wayland.
+          - listitem [ref=e382]: The window shadow option has no effect.
+          - listitem [ref=e383]: No tray icon and no global shortcut registration.
+      - navigation "Page navigation" [ref=e384]:
+        - link "Previous chapter" [ref=e385] [cursor=pointer]:
+          - /url: cli.html
+        - link "Next chapter" [ref=e389] [cursor=pointer]:
+          - /url: development.html
