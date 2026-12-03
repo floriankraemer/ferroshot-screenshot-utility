@@ -1,0 +1,206 @@
+# Japanese catalog. English (en.toml) is the source of truth.
+
+[language]
+system = "システムの既定"
+
+[app]
+name = "Ferroshot"
+
+[menu]
+file = "ファイル"
+edit = "編集"
+view = "表示"
+help = "ヘルプ"
+about = "Ferroshot について"
+
+[cmd]
+capture_full_screen = "全画面"
+capture_current_monitor = "現在のモニター"
+capture_active_window = "アクティブなウィンドウ"
+capture_window_under_cursor = "カーソル下のウィンドウ"
+capture_region = "矩形領域"
+save = "保存"
+copy = "クリップボードにコピー"
+undo = "元に戻す"
+redo = "やり直す"
+settings = "設定"
+quit = "終了"
+save_as = "名前を付けて保存…"
+copy_path = "ファイルパスをコピー"
+open_folder = "保存先フォルダーを開く"
+open_with = "プログラムから開く…"
+new_capture = "新規キャプチャ"
+cancel = "キャンセル"
+confirm = "確定"
+delete = "削除"
+repeat_last_region = "前回の領域を繰り返す"
+
+[welcome]
+hint = "キャプチャモードを選んでスクリーンショットを撮影します。"
+
+[notice]
+captured = "{w}×{h} ピクセルをキャプチャしました"
+capture_failed = "キャプチャに失敗しました: {reason}"
+saved = "{path} に保存しました"
+annotations.other = "注釈 {n} 件"
+copied_image = "画像をクリップボードにコピーしました"
+copied_path = "パスをコピーしました: {path}"
+folder_opened = "フォルダー {path} を開きました"
+opened_with = "{file} を {app} で開きました"
+editor_opened = "キャプチャをエディターで開きました"
+cancelled = "キャプチャをキャンセルしました"
+save_failed = "保存できませんでした: {reason}"
+settings_saved = "設定を保存しました"
+history.other = "履歴にキャプチャ {n} 件"
+
+[mode]
+title = "キャプチャモード"
+full_screen = "全画面"
+current_monitor = "現在のモニター"
+active_window = "アクティブなウィンドウ"
+window_under_cursor = "カーソル下のウィンドウ"
+region = "矩形領域"
+
+[state]
+idle = "準備完了"
+capturing = "キャプチャ中…"
+captured = "キャプチャ完了"
+counting_down.other = "{n} 秒後にキャプチャします"
+
+[after]
+title = "キャプチャ後"
+open_editor = "エディターで開く"
+save = "保存"
+copy_to_clipboard = "クリップボードにコピー"
+save_and_copy = "保存してコピー"
+
+[tool]
+select = "選択"
+pen = "ペン"
+highlighter = "蛍光ペン"
+line = "直線"
+arrow = "矢印"
+rect = "四角形"
+ellipse = "楕円"
+text = "テキスト"
+marker = "手順マーカー"
+blur = "ぼかし"
+pixelate = "モザイク"
+crop = "トリミング"
+
+[editor]
+color = "色"
+width = "線の太さ"
+fill = "塗りつぶし"
+text_size = "文字サイズ"
+text_prompt = "テキストを入力"
+apply_crop = "トリミングを適用"
+cancel_crop = "トリミング範囲を破棄"
+revert_crop = "トリミング前の画像に戻す"
+zoom_fit = "ウィンドウに合わせる"
+zoom_actual = "実際のサイズ (100%)"
+zoom_in = "拡大"
+zoom_out = "縮小"
+zoom_percent = "{n}%"
+
+[region]
+hint = "ドラッグして領域を選択します。Enter で確定、Esc でキャンセル。"
+size = "{w}×{h}"
+accept_on_click = "マウスボタンを離したときに選択を確定する"
+use_last = "前回の領域を使う"
+position = "{x}, {y}"
+
+[settings]
+search = "設定を検索"
+none = "一致する設定がありません"
+search_group = "{category} › {group}"
+group.trigger = "トリガー"
+group.content = "キャプチャ内容"
+group.interface = "インターフェース"
+title = "設定"
+general = "一般"
+capture = "キャプチャ"
+output = "出力"
+shortcuts = "ショートカット"
+save_dir = "保存先フォルダー"
+filename_template = "ファイル名テンプレート"
+filename_help = "%Y 年、%M 月、%D 日、%H 時、%m 分、%S 秒、%T ウィンドウタイトル、%d 連番"
+format = "画像形式"
+quality = "品質"
+default_mode = "既定のキャプチャモード"
+delay = "遅延"
+include_pointer = "マウスポインターを含める"
+include_decorations = "ウィンドウの枠を含める"
+include_shadow = "ウィンドウの影を含める"
+theme = "テーマ"
+language = "言語"
+delay_value.other = "{n} 秒"
+
+[error]
+unsupported = "このシステムでは画面キャプチャはサポートされていません"
+no_monitor = "モニター {id} は存在しません"
+no_window = "キャプチャするウィンドウがありません"
+invalid_region = "選択した領域はどの画面の外にあります"
+permission_denied = "アクセスが拒否されました: {reason}"
+backend = "{reason}"
+encode_io = "画像を書き込めません: {reason}"
+encode_image = "画像をエンコードできません: {reason}"
+encode_unsupported = "{format} 形式は利用できません"
+clipboard = "クリップボードを利用できません: {reason}"
+io = "ファイルシステムエラー: {reason}"
+launch = "開けません: {reason}"
+
+[hotkey]
+empty = "ショートカットが空です"
+no_key = "ショートカットには修飾キー以外のキーが必要です"
+multiple_keys = "ショートカットに使えるキーは 1 つだけです"
+duplicate_modifier = "修飾キー {name} が 2 回使われています"
+unknown_key = "不明なキー: {key}"
+conflict = "{key} は {other} で既に使われています"
+register_failed = "{key} を登録できませんでした: {reason}"
+
+[instance]
+already_running = "Ferroshot は既に実行中です"
+
+[capture]
+on_click = "クリック時"
+quit_after = "保存またはコピーの後に終了する"
+take_new = "新しいスクリーンショットを撮る"
+
+[command]
+discard = "破棄"
+global_capture = "現在のモードでキャプチャ (グローバル)"
+global_full_screen = "全画面をキャプチャ (グローバル)"
+global_active_window = "アクティブなウィンドウをキャプチャ (グローバル)"
+global_region = "矩形領域をキャプチャ (グローバル)"
+
+[shortcut]
+global = "グローバルショートカット (ウィンドウが非表示でも動作)"
+window = "ウィンドウのショートカット"
+invalid = "無効なショートカットです。例: ctrl+shift+s"
+reset = "リセット"
+wayland = "Wayland ではグローバルショートカットを利用できません。デスクトップのキーボード設定で割り当て、ferroshot-gui をキャプチャ用フラグ (例: --region) 付きで起動してください。"
+
+[appearance]
+title = "外観"
+theme_system = "システム"
+theme_dark = "ダーク"
+theme_light = "ライト"
+
+[general]
+remember_mode = "前回のキャプチャモードを記憶する"
+
+[launch]
+title = "起動時"
+show = "ウィンドウを表示する"
+take = "スクリーンショットを撮る"
+
+[save]
+choose_folder = "フォルダーを選択…"
+preview = "プレビュー"
+
+[tray]
+open = "Ferroshot を開く"
+
+[button]
+close = "閉じる"

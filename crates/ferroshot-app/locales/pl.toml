@@ -1,0 +1,218 @@
+# Polish catalog. English (en.toml) is the source of truth.
+
+[language]
+system = "Domyślny systemowy"
+
+[app]
+name = "Ferroshot"
+
+[menu]
+file = "Plik"
+edit = "Edycja"
+view = "Widok"
+help = "Pomoc"
+about = "O programie Ferroshot"
+
+[cmd]
+capture_full_screen = "Pełny ekran"
+capture_current_monitor = "Bieżący monitor"
+capture_active_window = "Aktywne okno"
+capture_window_under_cursor = "Okno pod kursorem"
+capture_region = "Prostokątny obszar"
+save = "Zapisz"
+copy = "Kopiuj do schowka"
+undo = "Cofnij"
+redo = "Ponów"
+settings = "Ustawienia"
+quit = "Zakończ"
+save_as = "Zapisz jako…"
+copy_path = "Kopiuj ścieżkę pliku"
+open_folder = "Otwórz folder z plikiem"
+open_with = "Otwórz za pomocą…"
+new_capture = "Nowy zrzut"
+cancel = "Anuluj"
+confirm = "Potwierdź"
+delete = "Usuń"
+repeat_last_region = "Powtórz ostatni obszar"
+
+[welcome]
+hint = "Wybierz tryb przechwytywania, aby wykonać zrzut ekranu."
+
+[notice]
+captured = "Przechwycono {w}×{h} pikseli"
+capture_failed = "Przechwytywanie nie powiodło się: {reason}"
+saved = "Zapisano w {path}"
+annotations.one = "{n} adnotacja"
+annotations.few = "{n} adnotacje"
+annotations.many = "{n} adnotacji"
+annotations.other = "{n} adnotacji"
+copied_image = "Skopiowano obraz do schowka"
+copied_path = "Skopiowano ścieżkę {path}"
+folder_opened = "Otwarto folder {path}"
+opened_with = "Otwarto {file} w {app}"
+editor_opened = "Zrzut otwarty w edytorze"
+cancelled = "Anulowano przechwytywanie"
+save_failed = "Nie można zapisać: {reason}"
+settings_saved = "Zapisano ustawienia"
+history.one = "{n} zrzut w historii"
+history.few = "{n} zrzuty w historii"
+history.many = "{n} zrzutów w historii"
+history.other = "{n} zrzutu w historii"
+
+[mode]
+title = "Tryb przechwytywania"
+full_screen = "Pełny ekran"
+current_monitor = "Bieżący monitor"
+active_window = "Aktywne okno"
+window_under_cursor = "Okno pod kursorem"
+region = "Prostokątny obszar"
+
+[state]
+idle = "Gotowe"
+capturing = "Przechwytywanie…"
+captured = "Zrzut gotowy"
+counting_down.one = "Przechwytywanie za {n} sekundę"
+counting_down.few = "Przechwytywanie za {n} sekundy"
+counting_down.many = "Przechwytywanie za {n} sekund"
+counting_down.other = "Przechwytywanie za {n} sekundy"
+
+[after]
+title = "Po przechwyceniu"
+open_editor = "Otwórz w edytorze"
+save = "Zapisz"
+copy_to_clipboard = "Kopiuj do schowka"
+save_and_copy = "Zapisz i kopiuj"
+
+[tool]
+select = "Zaznacz"
+pen = "Pióro"
+highlighter = "Zakreślacz"
+line = "Linia"
+arrow = "Strzałka"
+rect = "Prostokąt"
+ellipse = "Elipsa"
+text = "Tekst"
+marker = "Znacznik kroku"
+blur = "Rozmycie"
+pixelate = "Pikselizacja"
+crop = "Przytnij"
+
+[editor]
+color = "Kolor"
+width = "Grubość linii"
+fill = "Wypełnienie"
+text_size = "Rozmiar tekstu"
+text_prompt = "Wpisz tekst"
+apply_crop = "Zastosuj przycięcie"
+cancel_crop = "Odrzuć obszar przycięcia"
+revert_crop = "Przywróć nieprzycięty obraz"
+zoom_fit = "Dopasuj do okna"
+zoom_actual = "Rzeczywisty rozmiar (100%)"
+zoom_in = "Powiększ"
+zoom_out = "Pomniejsz"
+zoom_percent = "{n}%"
+
+[region]
+hint = "Przeciągnij, aby zaznaczyć obszar. Enter zatwierdza, Esc anuluje."
+size = "{w}×{h}"
+accept_on_click = "Zatwierdź zaznaczenie po zwolnieniu przycisku myszy"
+use_last = "Użyj ostatniego obszaru"
+position = "{x}, {y}"
+
+[settings]
+search = "Szukaj w ustawieniach"
+none = "Brak pasujących ustawień"
+search_group = "{category} › {group}"
+group.trigger = "Wyzwalanie"
+group.content = "Zawartość zrzutu"
+group.interface = "Interfejs"
+title = "Ustawienia"
+general = "Ogólne"
+capture = "Przechwytywanie"
+output = "Wynik"
+shortcuts = "Skróty"
+save_dir = "Folder zapisu"
+filename_template = "Szablon nazwy pliku"
+filename_help = "%Y rok, %M miesiąc, %D dzień, %H godzina, %m minuta, %S sekunda, %T tytuł okna, %d licznik"
+format = "Format obrazu"
+quality = "Jakość"
+default_mode = "Domyślny tryb przechwytywania"
+delay = "Opóźnienie"
+include_pointer = "Uwzględnij wskaźnik myszy"
+include_decorations = "Uwzględnij obramowanie okna"
+include_shadow = "Uwzględnij cień okna"
+theme = "Motyw"
+language = "Język"
+delay_value.one = "{n} sekunda"
+delay_value.few = "{n} sekundy"
+delay_value.many = "{n} sekund"
+delay_value.other = "{n} sekundy"
+
+[error]
+unsupported = "Przechwytywanie ekranu nie jest obsługiwane w tym systemie"
+no_monitor = "Monitor {id} nie istnieje"
+no_window = "Brak okna do przechwycenia"
+invalid_region = "Wybrany obszar leży poza wszystkimi ekranami"
+permission_denied = "Odmowa dostępu: {reason}"
+backend = "{reason}"
+encode_io = "Nie można zapisać obrazu: {reason}"
+encode_image = "Nie można zakodować obrazu: {reason}"
+encode_unsupported = "Format {format} jest niedostępny"
+clipboard = "Schowek jest niedostępny: {reason}"
+io = "Błąd systemu plików: {reason}"
+launch = "Nie można otworzyć: {reason}"
+
+[hotkey]
+empty = "Skrót jest pusty"
+no_key = "Skrót wymaga klawisza poza modyfikatorami"
+multiple_keys = "Skrót może mieć tylko jeden klawisz"
+duplicate_modifier = "Modyfikator {name} użyto dwa razy"
+unknown_key = "Nieznany klawisz: {key}"
+conflict = "{key} jest już używany przez: {other}"
+register_failed = "Nie udało się zarejestrować {key}: {reason}"
+
+[instance]
+already_running = "Ferroshot jest już uruchomiony"
+
+[capture]
+on_click = "Po kliknięciu"
+quit_after = "Zamknij po zapisaniu lub skopiowaniu"
+take_new = "Wykonaj nowy zrzut ekranu"
+
+[command]
+discard = "Odrzuć"
+global_capture = "Przechwyć w bieżącym trybie (globalnie)"
+global_full_screen = "Przechwyć pełny ekran (globalnie)"
+global_active_window = "Przechwyć aktywne okno (globalnie)"
+global_region = "Przechwyć prostokątny obszar (globalnie)"
+
+[shortcut]
+global = "Skróty globalne (działają, gdy okno jest ukryte)"
+window = "Skróty okna"
+invalid = "Nieprawidłowy skrót. Przykład: ctrl+shift+s"
+reset = "Resetuj"
+wayland = "Skróty globalne nie są dostępne w Waylandzie. Ustaw je w ustawieniach klawiatury swojego pulpitu i uruchom ferroshot-gui z flagą przechwytywania, na przykład --region."
+
+[appearance]
+title = "Wygląd"
+theme_system = "Systemowy"
+theme_dark = "Ciemny"
+theme_light = "Jasny"
+
+[general]
+remember_mode = "Zapamiętaj ostatni tryb przechwytywania"
+
+[launch]
+title = "Przy uruchomieniu"
+show = "Pokaż okno"
+take = "Wykonaj zrzut ekranu"
+
+[save]
+choose_folder = "Wybierz folder…"
+preview = "Podgląd"
+
+[tray]
+open = "Otwórz Ferroshot"
+
+[button]
+close = "Zamknij"

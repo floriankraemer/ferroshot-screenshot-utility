@@ -50,7 +50,7 @@ Five-crate workspace with strict layering; dependencies point downward only. Fer
 ## i18n rules
 
 - Never put a user-facing string literal in `ferroshot-gui`. Use `t("key")`, `tr("key", &[("name", v)])` or `tn("key", count, &[])` from `ferroshot_app::i18n`.
-- Catalogs are `crates/ferroshot-app/locales/{en,de,es,fr,uk,zh-CN}.toml`, embedded at compile time. English is the source and fallback.
+- Catalogs are `crates/ferroshot-app/locales/{en,de,es,fr,uk,pl,zh-CN,ja}.toml`, embedded at compile time. English is the source and fallback.
 - Add every new key to all six catalogs; test `every_catalog_matches_english` fails on missing/unknown keys, placeholder mismatch or missing plural forms (CLDR suffixes `.one/.few/.many/.other`, count passed as `{n}`).
 - New language steps are in `docs/translating.md`.
 

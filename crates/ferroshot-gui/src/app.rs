@@ -17,7 +17,7 @@ use crate::views::overlay::{self, OverlayViewState};
 use crate::views::settings::SettingsView;
 use crate::views::{click_catcher, toolbar};
 use eframe::egui::{CentralPanel, Color32, Context, Frame, Panel, Ui, ViewportCommand};
-use ferroshot_app::i18n::{t, tn};
+use ferroshot_app::i18n::{Language, t, tn};
 use ferroshot_app::mode::ModeChoice;
 use ferroshot_app::workflow::{Notice, Progress, Workflow};
 use std::path::PathBuf;
@@ -54,7 +54,7 @@ pub struct App {
     pending: Vec<Notice>,
     last_progress: Progress,
     overlay_open: bool,
-    cjk_font: bool,
+    cjk_font: Option<Language>,
 }
 
 impl App {
@@ -76,7 +76,7 @@ impl App {
             pending: Vec::new(),
             last_progress: Progress::Idle,
             overlay_open: false,
-            cjk_font: false,
+            cjk_font: None,
         };
         app.apply_language(ctx);
         app.apply_theme(ctx);

@@ -199,7 +199,7 @@ impl App {
     pub(super) fn apply_language(&mut self, ctx: &Context) {
         let language = Language::from_code(&self.flow.settings().language).unwrap_or_default();
         i18n::set_language(language);
-        let cjk = language.needs_cjk();
+        let cjk = language.cjk();
         if cjk != self.cjk_font {
             fonts::apply(ctx, cjk);
             self.cjk_font = cjk;

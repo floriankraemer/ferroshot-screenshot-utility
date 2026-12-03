@@ -2,7 +2,7 @@
 
 Catalogs are TOML files in `crates/ferroshot-app/locales/`, embedded at build time.
 English is the source and the fallback.
-Available: `en`, `de`, `es`, `fr`, `uk`, `zh-CN`.
+Available: `en`, `de`, `es`, `fr`, `uk`, `pl`, `zh-CN`, `ja`.
 
 To fix a text, edit the value in the catalog of that language.
 To add a language:
@@ -15,4 +15,4 @@ To add a language:
    It reports missing keys, unknown keys, changed placeholders and missing plural forms.
 
 Plural texts use the CLDR suffixes `.one`, `.few`, `.many` and `.other`, and receive the count as `{n}`.
-A language with CJK text also needs a font that has the glyphs; see `needs_cjk`.
+A language with CJK text also needs a font that has the glyphs; see `Language::cjk` and `fonts.rs`.

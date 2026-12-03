@@ -31,7 +31,7 @@ The command line reads the same file.
 | `include_decorations` | `true` | Keep window title bars and borders in window captures |
 | `include_shadow` | `false` | Reserved, has no effect yet |
 | `theme` | `"dark"` | `"system"` or a theme id such as `"dark"`, `"light"` or `"nord-dark"`; see [Themes](themes.md) |
-| `language` | `"system"` | `"system"`, `"en"`, `"de"`, `"es"`, `"fr"`, `"uk"` or `"zh-CN"` |
+| `language` | `"system"` | `"system"`, `"en"`, `"de"`, `"es"`, `"fr"`, `"uk"`, `"pl"`, `"zh-CN"` or `"ja"` |
 
 `system` follows the operating system locale and uses English when that language has no catalog.
 

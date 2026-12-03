@@ -139,5 +139,5 @@ Wayland has no portable way to do it; see [Platforms](platforms.md).
 
 ## Languages
 
-English, German, Spanish, French, Ukrainian and Simplified Chinese.
+English, German, Spanish, French, Ukrainian, Polish, Simplified Chinese and Japanese.
 Add another one with [Translating](translating.md).

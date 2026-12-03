@@ -26,22 +26,36 @@ pub enum Language {
     Fr,
     #[serde(rename = "zh-CN")]
     Zh,
+    #[serde(rename = "pl")]
+    Pl,
+    #[serde(rename = "ja")]
+    Ja,
 }
 
 impl Language {
-    pub const ALL: [Language; 7] = [
+    pub const ALL: [Language; 9] = [
         Self::System,
         Self::En,
         Self::De,
         Self::Uk,
         Self::Es,
         Self::Fr,
+        Self::Pl,
         Self::Zh,
+        Self::Ja,
     ];
 
     /// The languages that have a catalog.
-    pub const CATALOGS: [Language; 6] =
-        [Self::En, Self::De, Self::Uk, Self::Es, Self::Fr, Self::Zh];
+    pub const CATALOGS: [Language; 8] = [
+        Self::En,
+        Self::De,
+        Self::Uk,
+        Self::Es,
+        Self::Fr,
+        Self::Pl,
+        Self::Zh,
+        Self::Ja,
+    ];
 
     /// Code stored in `Settings::language`; the same text serde uses.
     pub fn code(self) -> &'static str {
@@ -53,6 +67,8 @@ impl Language {
             Self::Es => "es",
             Self::Fr => "fr",
             Self::Zh => "zh-CN",
+            Self::Pl => "pl",
+            Self::Ja => "ja",
         }
     }
 
@@ -70,6 +86,8 @@ impl Language {
             Self::Es => "Español",
             Self::Fr => "Français",
             Self::Zh => "简体中文",
+            Self::Pl => "Polski",
+            Self::Ja => "日本語",
         }
     }
 
@@ -81,9 +99,9 @@ impl Language {
         }
     }
 
-    /// Whether the language needs a font with CJK glyphs.
-    pub fn needs_cjk(self) -> bool {
-        self.resolved() == Self::Zh
+    /// The resolved language when it needs a font with CJK glyphs. Han glyphs differ per language, so the font does too.
+    pub fn cjk(self) -> Option<Self> {
+        Some(self.resolved()).filter(|l| matches!(l, Self::Zh | Self::Ja))
     }
 
     fn source(self) -> &'static str {
@@ -94,6 +112,8 @@ impl Language {
             Self::Es => include_str!("../locales/es.toml"),
             Self::Fr => include_str!("../locales/fr.toml"),
             Self::Zh => include_str!("../locales/zh-CN.toml"),
+            Self::Pl => include_str!("../locales/pl.toml"),
+            Self::Ja => include_str!("../locales/ja.toml"),
         }
     }
 
@@ -102,6 +122,11 @@ impl Language {
         match self {
             Self::Uk => match (n % 10, n % 100) {
                 (1, r) if r != 11 => "one",
+                (2..=4, r) if !(12..=14).contains(&r) => "few",
+                _ => "many",
+            },
+            Self::Pl if n == 1 => "one",
+            Self::Pl => match (n % 10, n % 100) {
                 (2..=4, r) if !(12..=14).contains(&r) => "few",
                 _ => "many",
             },
@@ -114,8 +139,8 @@ impl Language {
     /// Plural forms a catalog must provide.
     pub fn plural_forms(self) -> &'static [&'static str] {
         match self {
-            Self::Uk => &["one", "few", "many", "other"],
-            Self::Zh => &["other"],
+            Self::Uk | Self::Pl => &["one", "few", "many", "other"],
+            Self::Zh | Self::Ja => &["other"],
             _ => &["one", "other"],
         }
     }
@@ -132,6 +157,8 @@ fn from_tag(tag: &str) -> Language {
         "fr" => Language::Fr,
         "zh" if wants_traditional_chinese(parts) => Language::En,
         "zh" => Language::Zh,
+        "pl" => Language::Pl,
+        "ja" => Language::Ja,
         _ => Language::En,
     }
 }
@@ -168,7 +195,8 @@ fn flatten(prefix: &str, table: &toml::Table, out: &mut Catalog) {
 
 /// All texts of `lang`, parsed once. Catalogs are embedded, so a parse failure is a build bug.
 pub fn catalog(lang: Language) -> &'static HashMap<&'static str, &'static str> {
-    static CELLS: [OnceLock<Catalog>; 7] = [const { OnceLock::new() }; 7];
+    static CELLS: [OnceLock<Catalog>; Language::ALL.len()] =
+        [const { OnceLock::new() }; Language::ALL.len()];
     let lang = if lang == Language::System {
         Language::En
     } else {
@@ -263,11 +291,11 @@ pub(crate) fn render_plural(
 }
 
 /// Decimal separator and digit group separator of `lang`.
-// ponytail: table for the six supported languages; swap for ICU4X if many more are added.
+// ponytail: table for the supported languages; swap for ICU4X if many more are added.
 pub(crate) fn separators(lang: Language) -> (char, char) {
     match lang {
         Language::De | Language::Es => (',', '.'),
-        Language::Fr | Language::Uk => (',', '\u{a0}'),
+        Language::Fr | Language::Uk | Language::Pl => (',', '\u{a0}'),
         _ => ('.', ','),
     }
 }
@@ -374,6 +402,18 @@ mod tests {
     }
 
     #[test]
+    fn polish_plurals() {
+        let forms = |ns: &[u64]| {
+            ns.iter()
+                .map(|&n| Language::Pl.plural(n))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(forms(&[1]), ["one"]);
+        assert_eq!(forms(&[2, 3, 4, 22, 34, 102]), ["few"; 6]);
+        assert_eq!(forms(&[0, 5, 11, 12, 14, 21, 25, 111]), ["many"; 8]);
+    }
+
+    #[test]
     fn plural_text_is_chosen_and_filled() {
         let uk = |n| render_plural(Language::Uk, "notice.annotations", n, &[]);
         assert_eq!(uk(1), "1 анотація");
@@ -427,7 +467,9 @@ mod tests {
             ("fr", Language::Fr),
             ("es_MX", Language::Es),
             ("C", Language::En),
-            ("ja-JP", Language::En),
+            ("ja-JP", Language::Ja),
+            ("pl_PL.UTF-8", Language::Pl),
+            ("ko-KR", Language::En),
         ] {
             assert_eq!(from_tag(tag), want, "{tag}");
         }

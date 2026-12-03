@@ -2,13 +2,14 @@
 //! the glyphs come from the fonts the system has, and are missing glyphs are shown as boxes when it has none.
 
 use egui::{Context, FontData, FontDefinitions};
+use ferroshot_app::i18n::Language;
 use fontdb::{Database, Family, Query};
 use std::sync::{Arc, OnceLock};
 
 const FALLBACK: &str = "cjk";
 
 /// System fonts with Simplified Chinese glyphs on Linux, Windows and macOS, best first.
-const CJK_FAMILIES: &[&str] = &[
+const SIMPLIFIED_CHINESE: &[&str] = &[
     "Noto Sans CJK SC",
     "Noto Sans SC",
     "Source Han Sans SC",
@@ -22,12 +23,37 @@ const CJK_FAMILIES: &[&str] = &[
     "Heiti SC",
 ];
 
-/// Replaces the fonts of `ctx` with the defaults, plus a system CJK font as last resort when `cjk` is set.
+/// System fonts with Japanese glyphs on Linux, Windows and macOS, best first.
+const JAPANESE: &[&str] = &[
+    "Noto Sans CJK JP",
+    "Noto Sans JP",
+    "Source Han Sans JP",
+    "IPAexGothic",
+    "IPAGothic",
+    "TakaoPGothic",
+    "VL Gothic",
+    "Yu Gothic UI",
+    "Yu Gothic",
+    "Meiryo",
+    "MS Gothic",
+    "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN",
+    "Droid Sans Fallback",
+];
+
+fn families(language: Language) -> &'static [&'static str] {
+    match language {
+        Language::Ja => JAPANESE,
+        _ => SIMPLIFIED_CHINESE,
+    }
+}
+
+/// Replaces the fonts of `ctx` with the defaults, plus a system font for the CJK `language` as last resort.
 /// Does nothing visible when the system has no such font.
-pub fn apply(ctx: &Context, cjk: bool) {
+pub fn apply(ctx: &Context, cjk: Option<Language>) {
     let mut fonts = FontDefinitions::default();
-    if cjk {
-        add_fallback(&mut fonts, cjk_font());
+    if let Some(language) = cjk {
+        add_fallback(&mut fonts, cjk_font(language).as_ref());
     }
     ctx.set_fonts(fonts);
 }
@@ -43,18 +69,18 @@ fn add_fallback(fonts: &mut FontDefinitions, font: Option<&Arc<FontData>>) {
     }
 }
 
-/// Scanning the installed fonts is slow, so the first installed family of the list is looked up once.
-fn cjk_font() -> Option<&'static Arc<FontData>> {
-    static FONT: OnceLock<Option<Arc<FontData>>> = OnceLock::new();
-    FONT.get_or_init(|| {
+/// Scanning the installed fonts is slow, so it happens once; the first installed family of the list wins.
+fn cjk_font(language: Language) -> Option<Arc<FontData>> {
+    static DATABASE: OnceLock<Database> = OnceLock::new();
+    let database = DATABASE.get_or_init(|| {
         let mut database = Database::new();
         database.load_system_fonts();
-        CJK_FAMILIES
-            .iter()
-            .find_map(|family| load(&database, family))
-            .map(Arc::new)
-    })
-    .as_ref()
+        database
+    });
+    families(language)
+        .iter()
+        .find_map(|family| load(database, family))
+        .map(Arc::new)
 }
 
 fn load(database: &Database, family: &str) -> Option<FontData> {
