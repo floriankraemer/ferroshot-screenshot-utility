@@ -118,6 +118,12 @@ use_last = "Використати останню область"
 position = "{x}, {y}"
 
 [settings]
+search = "Пошук налаштувань"
+none = "Немає відповідних налаштувань"
+search_group = "{category} › {group}"
+group.trigger = "Запуск"
+group.content = "Вміст знімка"
+group.interface = "Інтерфейс"
 title = "Налаштування"
 general = "Загальні"
 capture = "Знімок"
@@ -205,3 +211,6 @@ preview = "Попередній перегляд"
 
 [tray]
 open = "Відкрити Ferroshot"
+
+[button]
+close = "Закрити"

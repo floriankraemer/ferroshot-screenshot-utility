@@ -1,11 +1,13 @@
+use super::form::label;
+use super::group::{Form, Group, Typed};
+use super::tab::Tab;
+use super::{COLUMN_GAP, CONTROL_HEIGHT, ROW_GAP};
 use crate::command::{BindingError, COMMANDS, Def, check};
-use egui::{TextEdit, Ui};
+use egui::{Align2, TextEdit, Ui, vec2};
 use ferroshot_app::i18n::{t, tr};
 use ferroshot_core::settings::Settings;
-use std::collections::BTreeMap;
 
-/// What the user typed for each command, valid or not.
-pub type Typed = BTreeMap<&'static str, String>;
+const SHORTCUT_WIDTH: f32 = 200.0;
 
 pub fn typed_from(settings: &Settings) -> Typed {
     COMMANDS
@@ -19,15 +21,34 @@ fn current(def: &Def, settings: &Settings) -> String {
     bound.map_or(def.default, String::as_str).to_owned()
 }
 
-pub fn show(ui: &mut Ui, settings: &mut Settings, typed: &mut Typed, global_supported: bool) {
-    ui.strong(t("shortcut.global"));
-    if !global_supported {
+pub const GLOBAL: Group = Group {
+    tab: Tab::Shortcuts,
+    title: "shortcut.global",
+    terms: || titles(true),
+    show: global,
+};
+
+pub const WINDOW: Group = Group {
+    tab: Tab::Shortcuts,
+    title: "shortcut.window",
+    terms: || titles(false),
+    show: window,
+};
+
+fn titles(global: bool) -> Vec<&'static str> {
+    let defs = COMMANDS.iter().filter(|def| def.global == global);
+    defs.map(|def| def.title).collect()
+}
+
+fn global(ui: &mut Ui, f: &mut Form) {
+    if !f.global_hotkeys {
         ui.colored_label(ui.visuals().warn_fg_color, t("shortcut.wayland"));
     }
-    rows(ui, settings, typed, true);
-    ui.add_space(8.0);
-    ui.strong(t("shortcut.window"));
-    rows(ui, settings, typed, false);
+    rows(ui, f.settings, f.typed, true);
+}
+
+fn window(ui: &mut Ui, f: &mut Form) {
+    rows(ui, f.settings, f.typed, false);
 }
 
 fn rows(ui: &mut Ui, settings: &mut Settings, typed: &mut Typed, global: bool) {
@@ -38,7 +59,7 @@ fn rows(ui: &mut Ui, settings: &mut Settings, typed: &mut Typed, global: bool) {
     };
     egui::Grid::new(id)
         .num_columns(3)
-        .spacing([16.0, 8.0])
+        .spacing([COLUMN_GAP, ROW_GAP])
         .show(ui, |ui| {
             for def in COMMANDS.iter().filter(|def| def.global == global) {
                 row(ui, def, settings, typed);
@@ -47,11 +68,13 @@ fn rows(ui: &mut Ui, settings: &mut Settings, typed: &mut Typed, global: bool) {
 }
 
 fn row(ui: &mut Ui, def: &Def, settings: &mut Settings, typed: &mut Typed) {
-    let label = ui.label(t(def.title));
+    let label = label(ui, t(def.title));
     let text = typed.entry(def.id).or_default();
-    let edit = ui
-        .add(TextEdit::singleline(text).desired_width(200.0))
-        .labelled_by(label.id);
+    let field = TextEdit::singleline(text)
+        .desired_width(SHORTCUT_WIDTH)
+        .min_size(vec2(0.0, CONTROL_HEIGHT))
+        .align(Align2::LEFT_CENTER);
+    let edit = ui.add(field).labelled_by(label.id);
     if edit.changed() {
         apply(def, text, settings);
     }

@@ -112,6 +112,12 @@ use_last = "Letzten Bereich verwenden"
 position = "{x}, {y}"
 
 [settings]
+search = "Einstellungen durchsuchen"
+none = "Keine passenden Einstellungen"
+search_group = "{category} › {group}"
+group.trigger = "Auslöser"
+group.content = "Aufnahmeinhalt"
+group.interface = "Oberfläche"
 title = "Einstellungen"
 general = "Allgemein"
 capture = "Aufnahme"
@@ -197,3 +203,6 @@ preview = "Vorschau"
 
 [tray]
 open = "Ferroshot öffnen"
+
+[button]
+close = "Schließen"

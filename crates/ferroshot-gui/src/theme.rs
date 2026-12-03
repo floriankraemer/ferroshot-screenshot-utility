@@ -1,17 +1,54 @@
-//! Themes are TOML files in `themes/`; the built-ins are embedded. A theme is a base (dark or light) plus a palette.
+//! Themes are TOML files in `themes/`, embedded at build time. A theme is a base (dark or light) plus a palette.
 
-use eframe::egui::{Color32, Context, Theme as SystemTheme, Visuals};
+use eframe::egui::{
+    self, Color32, Context, CornerRadius, FontId, Stroke, TextStyle, Theme as SystemTheme, Visuals,
+};
+use ferroshot_app::i18n::t;
 use serde::{Deserialize, Deserializer, de};
+use std::sync::OnceLock;
 
 pub const DEFAULT_THEME: &str = "dark";
 /// Settings id that follows the operating system's light or dark mode.
 pub const SYSTEM: &str = "system";
-/// Every id the settings offer.
-pub const CHOICES: [&str; 3] = [SYSTEM, "dark", "light"];
+const SYSTEM_LIGHT: &str = "light";
 
-const BUILTIN: [(&str, &str); 2] = [
-    ("dark", include_str!("../themes/dark.toml")),
-    ("light", include_str!("../themes/light.toml")),
+/// Pairs each id with its embedded `themes/<id>.toml`.
+macro_rules! builtin_themes {
+    ($($id:literal),* $(,)?) => {
+        &[$(($id, include_str!(concat!("../themes/", $id, ".toml")))),*]
+    };
+}
+
+const BUILTIN: &[(&str, &str)] = builtin_themes![
+    "dark",
+    "light",
+    "nord-dark",
+    "nord-light",
+    "solarized-dark",
+    "solarized-light",
+    "dracula",
+    "gruvbox-dark",
+    "gruvbox-light",
+    "high-contrast",
+    "vscode-dark",
+    "vscode-light",
+    "one-dark",
+    "one-light",
+    "github-dark",
+    "github-light",
+    "monokai",
+    "tokyo-night",
+    "catppuccin-mocha",
+    "catppuccin-latte",
+    "night-owl",
+    "cobalt2",
+    "synthwave-84",
+    "palenight",
+    "ayu-mirage",
+    "rose-pine",
+    "rose-pine-dawn",
+    "everforest-dark",
+    "kanagawa",
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -28,6 +65,8 @@ pub struct Palette {
     #[serde(deserialize_with = "hex")]
     pub panel: Color32,
     #[serde(deserialize_with = "hex")]
+    pub panel_hi: Color32,
+    #[serde(deserialize_with = "hex")]
     pub border: Color32,
     #[serde(deserialize_with = "hex")]
     pub text: Color32,
@@ -37,10 +76,19 @@ pub struct Palette {
     pub accent: Color32,
     #[serde(deserialize_with = "hex")]
     pub error: Color32,
+    #[serde(deserialize_with = "hex")]
+    pub faint: Color32,
+    #[serde(deserialize_with = "hex")]
+    pub separator: Color32,
+    #[serde(deserialize_with = "hex")]
+    pub selection_bg: Color32,
+    #[serde(deserialize_with = "hex")]
+    pub selection_text: Color32,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 struct ThemeFile {
+    name: String,
     base: Base,
     #[serde(flatten)]
     palette: Palette,
@@ -49,6 +97,7 @@ struct ThemeFile {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Theme {
     pub id: String,
+    pub name: String,
     pub base: Base,
     pub palette: Palette,
 }
@@ -75,21 +124,32 @@ pub fn parse(id: &str, text: &str) -> Result<Theme, toml::de::Error> {
     let file: ThemeFile = toml::from_str(text)?;
     Ok(Theme {
         id: id.to_owned(),
+        name: file.name,
         base: file.base,
         palette: file.palette,
     })
 }
 
-fn builtin(id: &str) -> Option<(&'static str, &'static str)> {
-    BUILTIN.iter().find(|(name, _)| *name == id).copied()
+/// Every built-in theme, parsed once.
+fn all() -> &'static [Theme] {
+    static THEMES: OnceLock<Vec<Theme>> = OnceLock::new();
+    THEMES.get_or_init(|| {
+        BUILTIN
+            .iter()
+            .map(|(id, text)| parse(id, text).expect("built-in theme is valid"))
+            .collect()
+    })
 }
 
 /// The built-in theme with `id`, or the default theme when there is none.
 pub fn find(id: &str) -> Theme {
-    let (id, text) = builtin(id)
-        .or_else(|| builtin(DEFAULT_THEME))
-        .expect("the default theme is built in");
-    parse(id, text).expect("built-in theme is valid")
+    let themes = all();
+    themes
+        .iter()
+        .find(|theme| theme.id == id)
+        .or_else(|| themes.iter().find(|theme| theme.id == DEFAULT_THEME))
+        .expect("the default theme is built in")
+        .clone()
 }
 
 /// The theme for a settings id. `system` is dark when the system does not say.
@@ -98,36 +158,123 @@ pub fn resolve(id: &str, system: Option<SystemTheme>) -> Theme {
         return find(id);
     }
     find(match system {
-        Some(SystemTheme::Light) => "light",
+        Some(SystemTheme::Light) => SYSTEM_LIGHT,
         _ => DEFAULT_THEME,
     })
 }
 
-/// Catalog key of the name of a theme id.
-pub fn label_key(id: &str) -> &'static str {
+/// Every id the settings offer with its display name: `system` first, then the built-in themes.
+pub fn choices() -> Vec<(&'static str, String)> {
+    let system = (SYSTEM, t("appearance.theme_system").to_owned());
+    let themes = BUILTIN.iter().map(|(id, _)| (*id, display_name(id)));
+    std::iter::once(system).chain(themes).collect()
+}
+
+/// Display name of a built-in theme id: translated for dark and light, the file's `name` otherwise.
+fn display_name(id: &str) -> String {
     match id {
-        "dark" => "appearance.theme_dark",
-        "light" => "appearance.theme_light",
-        _ => "appearance.theme_system",
+        "dark" => t("appearance.theme_dark").to_owned(),
+        "light" => t("appearance.theme_light").to_owned(),
+        _ => find(id).name,
     }
 }
 
-pub fn apply(ctx: &Context, theme: &Theme) {
-    let p = &theme.palette;
-    let mut visuals = match theme.base {
-        Base::Dark => Visuals::dark(),
-        Base::Light => Visuals::light(),
+/// Text color for a fill painted in the accent color (primary buttons).
+pub fn on_accent(visuals: &Visuals) -> Color32 {
+    let accent = visuals.selection.stroke.color;
+    let text = visuals.text_color();
+    ink_on(accent, visuals.extreme_bg_color, text)
+}
+
+/// Whichever of the theme's text, its background, black and white contrasts most with `fill`.
+fn ink_on(fill: Color32, bg: Color32, text: Color32) -> Color32 {
+    [bg, text, Color32::BLACK, Color32::WHITE]
+        .into_iter()
+        .max_by(|a, b| contrast(fill, *a).total_cmp(&contrast(fill, *b)))
+        .unwrap_or(text)
+}
+
+fn luminance(c: Color32) -> f64 {
+    let lin = |v: u8| {
+        let v = f64::from(v) / 255.0;
+        if v <= 0.03928 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
     };
+    0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
+}
+
+/// WCAG contrast ratio of two colors.
+fn contrast(a: Color32, b: Color32) -> f64 {
+    let (x, y) = (luminance(a), luminance(b));
+    (x.max(y) + 0.05) / (x.min(y) + 0.05)
+}
+
+fn set_text_styles(style: &mut egui::Style) {
+    let sizes = [
+        (TextStyle::Small, 11.0),
+        (TextStyle::Body, 13.5),
+        (TextStyle::Button, 13.5),
+        (TextStyle::Heading, 16.0),
+    ];
+    for (text_style, size) in sizes {
+        style
+            .text_styles
+            .insert(text_style, FontId::proportional(size));
+    }
+}
+
+fn set_visuals(visuals: &mut Visuals, p: &Palette) {
     visuals.panel_fill = p.panel;
     visuals.window_fill = p.panel;
     visuals.extreme_bg_color = p.bg;
-    visuals.window_stroke.color = p.border;
+    visuals.faint_bg_color = p.faint;
     visuals.override_text_color = Some(p.text);
     visuals.weak_text_color = Some(p.dim);
     visuals.hyperlink_color = p.accent;
-    visuals.selection.bg_fill = p.accent;
     visuals.error_fg_color = p.error;
-    ctx.set_visuals(visuals);
+    visuals.selection.bg_fill = p.selection_bg;
+    visuals.selection.stroke = Stroke::new(1.0, p.accent);
+    visuals.window_stroke = Stroke::new(1.0, p.border);
+    visuals.window_corner_radius = CornerRadius::same(8);
+    visuals.menu_corner_radius = CornerRadius::same(6);
+    set_widgets(&mut visuals.widgets, p);
+}
+
+fn set_widgets(widgets: &mut egui::style::Widgets, p: &Palette) {
+    let radius = CornerRadius::same(6);
+    for w in [
+        &mut widgets.noninteractive,
+        &mut widgets.inactive,
+        &mut widgets.hovered,
+        &mut widgets.active,
+        &mut widgets.open,
+    ] {
+        w.corner_radius = radius;
+    }
+    widgets.noninteractive.bg_stroke = Stroke::new(1.0, p.separator);
+    widgets.inactive.weak_bg_fill = p.panel_hi;
+    widgets.inactive.bg_fill = p.panel_hi;
+    widgets.hovered.weak_bg_fill = p.border;
+    widgets.hovered.bg_stroke = Stroke::new(1.0, p.accent);
+    widgets.active.weak_bg_fill = p.border;
+    widgets.open.weak_bg_fill = p.border;
+}
+
+pub fn apply(ctx: &Context, theme: &Theme) {
+    let (kind, base) = match theme.base {
+        Base::Light => (SystemTheme::Light, Visuals::light()),
+        Base::Dark => (SystemTheme::Dark, Visuals::dark()),
+    };
+    let mut style = (*ctx.style_of(kind)).clone();
+    set_text_styles(&mut style);
+    style.spacing.button_padding = egui::vec2(12.0, 4.0);
+    style.visuals = base;
+    set_visuals(&mut style.visuals, &theme.palette);
+    ctx.set_theme(kind);
+    ctx.set_style_of(kind, style);
 }
 
 #[cfg(test)]
@@ -138,6 +285,24 @@ mod tests {
     fn built_in_themes_parse_with_the_matching_base() {
         assert_eq!(find("dark").base, Base::Dark);
         assert_eq!(find("light").base, Base::Light);
+        assert_eq!(find("nord-light").base, Base::Light);
+    }
+
+    #[test]
+    fn built_in_ids_are_unique_and_include_default() {
+        let mut ids: Vec<_> = BUILTIN.iter().map(|(id, _)| *id).collect();
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), BUILTIN.len());
+        assert!(ids.contains(&DEFAULT_THEME));
+        assert!(ids.contains(&SYSTEM_LIGHT));
+    }
+
+    #[test]
+    fn every_theme_file_is_built_in() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/themes");
+        let files = std::fs::read_dir(dir).unwrap().count();
+        assert_eq!(files, BUILTIN.len());
     }
 
     #[test]
@@ -150,13 +315,34 @@ mod tests {
         assert_eq!(resolve(SYSTEM, Some(SystemTheme::Light)).id, "light");
         assert_eq!(resolve(SYSTEM, Some(SystemTheme::Dark)).id, "dark");
         assert_eq!(resolve(SYSTEM, None).id, DEFAULT_THEME);
-        assert_eq!(resolve("light", Some(SystemTheme::Dark)).id, "light");
+        assert_eq!(
+            resolve("nord-dark", Some(SystemTheme::Light)).id,
+            "nord-dark"
+        );
     }
 
     #[test]
-    fn every_choice_has_a_label() {
-        for id in CHOICES {
-            assert_ne!(ferroshot_app::i18n::t(label_key(id)), label_key(id));
+    fn choices_start_with_system_and_name_every_theme() {
+        let choices = choices();
+        assert_eq!(choices.len(), BUILTIN.len() + 1);
+        assert_eq!(choices[0].0, SYSTEM);
+        assert!(choices.iter().all(|(_, name)| !name.is_empty()));
+    }
+
+    #[test]
+    fn built_in_themes_are_readable() {
+        for theme in all() {
+            let p = theme.palette;
+            let id = &theme.id;
+            assert!(contrast(p.text, p.bg) >= 4.5, "{id} text/bg");
+            assert!(contrast(p.text, p.panel) >= 4.5, "{id} text/panel");
+            assert!(contrast(p.dim, p.bg) >= 3.0, "{id} dim/bg");
+            assert!(
+                contrast(p.selection_text, p.selection_bg) >= 4.5,
+                "{id} selection"
+            );
+            let ink = ink_on(p.accent, p.bg, p.text);
+            assert!(contrast(ink, p.accent) >= 4.5, "{id} primary button");
         }
     }
 

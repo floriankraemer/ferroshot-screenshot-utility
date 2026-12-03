@@ -109,6 +109,12 @@ use_last = "使用上次的区域"
 position = "{x}，{y}"
 
 [settings]
+search = "搜索设置"
+none = "没有匹配的设置"
+search_group = "{category} › {group}"
+group.trigger = "触发方式"
+group.content = "截图内容"
+group.interface = "界面"
 title = "设置"
 general = "常规"
 capture = "截图"
@@ -193,3 +199,6 @@ preview = "预览"
 
 [tray]
 open = "打开 Ferroshot"
+
+[button]
+close = "关闭"
