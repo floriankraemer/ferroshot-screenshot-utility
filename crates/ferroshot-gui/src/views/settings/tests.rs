@@ -178,3 +178,60 @@ fn language_and_theme_are_stored_as_ids() {
     assert_eq!(harness.state().settings().theme, "light");
     assert_eq!(harness.state().settings().language, "de");
 }
+
+fn search(harness: &mut Harness<'static, State>, text: &str) {
+    let field = harness
+        .get_all_by_role(egui::accesskit::Role::TextInput)
+        .next()
+        .expect("the sidebar has a search field");
+    field.focus();
+    harness.run();
+    harness
+        .get_all_by_role(egui::accesskit::Role::TextInput)
+        .next()
+        .unwrap()
+        .type_text(text);
+    harness.run();
+}
+
+#[test]
+fn search_shows_matching_groups_from_every_tab() {
+    let mut harness = harness();
+    search(&mut harness, "pointer");
+    assert!(
+        harness
+            .query_by_label(t("settings.include_pointer"))
+            .is_some()
+    );
+    assert!(harness.query_by_label(t("general.remember_mode")).is_none());
+    let heading = tr(
+        "settings.search_group",
+        &[
+            ("category", Tab::Capture.label()),
+            ("group", t("settings.group.content")),
+        ],
+    );
+    assert!(harness.query_by_label(&heading).is_some());
+}
+
+#[test]
+fn search_without_a_match_says_so() {
+    let mut harness = harness();
+    search(&mut harness, "zzzz");
+    assert!(harness.query_by_label(t("settings.none")).is_some());
+}
+
+#[test]
+fn every_group_is_found_by_its_title_and_has_catalog_text() {
+    for group in registry::GROUPS {
+        assert!(
+            group.matches(&t(group.title).to_lowercase()),
+            "{}",
+            group.title
+        );
+        assert_ne!(t(group.title), group.title);
+        for term in (group.terms)() {
+            assert_ne!(t(term), term);
+        }
+    }
+}

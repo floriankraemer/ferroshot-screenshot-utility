@@ -112,6 +112,12 @@ use_last = "Utiliser la dernière région"
 position = "{x}, {y}"
 
 [settings]
+search = "Rechercher dans les réglages"
+none = "Aucun réglage correspondant"
+search_group = "{category} › {group}"
+group.trigger = "Déclencheur"
+group.content = "Contenu de la capture"
+group.interface = "Interface"
 title = "Paramètres"
 general = "Général"
 capture = "Capture"
@@ -197,3 +203,6 @@ preview = "Aperçu"
 
 [tray]
 open = "Ouvrir Ferroshot"
+
+[button]
+close = "Fermer"

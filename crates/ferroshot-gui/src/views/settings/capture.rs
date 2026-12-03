@@ -1,15 +1,47 @@
 use super::form::{choice, grid, row};
+use super::group::{Form, Group};
+use super::tab::Tab;
 use egui::{DragValue, Ui};
 use ferroshot_app::i18n::{t, tn};
 use ferroshot_app::mode::ModeChoice;
 use ferroshot_core::settings::{MAX_DELAY_MS, Settings};
 
-pub fn show(ui: &mut Ui, settings: &mut Settings) {
+pub const TRIGGER: Group = Group {
+    tab: Tab::Capture,
+    title: "settings.group.trigger",
+    terms: || {
+        vec![
+            "settings.default_mode",
+            "settings.delay",
+            "capture.on_click",
+        ]
+    },
+    show: trigger,
+};
+
+pub const CONTENT: Group = Group {
+    tab: Tab::Capture,
+    title: "settings.group.content",
+    terms: || {
+        vec![
+            "settings.include_pointer",
+            "settings.include_decorations",
+            "settings.include_shadow",
+        ]
+    },
+    show: content,
+};
+
+fn trigger(ui: &mut Ui, f: &mut Form) {
     grid(ui, "capture", |ui| {
-        row(ui, t("settings.default_mode"), |ui| mode(ui, settings));
-        row(ui, t("settings.delay"), |ui| delay(ui, settings));
+        row(ui, t("settings.default_mode"), |ui| mode(ui, f.settings));
+        row(ui, t("settings.delay"), |ui| delay(ui, f.settings));
     });
-    ui.checkbox(&mut settings.capture_on_click, t("capture.on_click"));
+    ui.checkbox(&mut f.settings.capture_on_click, t("capture.on_click"));
+}
+
+fn content(ui: &mut Ui, f: &mut Form) {
+    let settings = &mut *f.settings;
     ui.checkbox(&mut settings.include_pointer, t("settings.include_pointer"));
     ui.checkbox(
         &mut settings.include_decorations,

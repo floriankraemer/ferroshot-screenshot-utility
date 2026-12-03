@@ -1,6 +1,10 @@
+use super::CONTROL_HEIGHT;
+use super::FIELD_WIDTH;
 use super::form::{choice, grid, row};
+use super::group::{Form, Group};
+use super::tab::Tab;
 use crate::action::Action;
-use egui::{Response, Slider, TextEdit, Ui};
+use egui::{Align2, Response, Slider, TextEdit, Ui, vec2};
 use ferroshot_app::i18n::t;
 use ferroshot_app::output::filename_preview;
 use ferroshot_core::encode::ImageFormat;
@@ -18,23 +22,55 @@ fn has_quality(format: ImageFormat) -> bool {
     matches!(format, ImageFormat::Jpeg | ImageFormat::WebP)
 }
 
-pub fn show(ui: &mut Ui, settings: &mut Settings, actions: &mut Vec<Action>) {
+pub const OUTPUT: Group = Group {
+    tab: Tab::Save,
+    title: "settings.output",
+    terms: || {
+        vec![
+            "settings.save_dir",
+            "settings.filename_template",
+            "save.preview",
+            "settings.filename_help",
+        ]
+    },
+    show: output,
+};
+
+pub const FORMAT: Group = Group {
+    tab: Tab::Save,
+    title: "settings.format",
+    terms: || vec!["settings.quality"],
+    show: format,
+};
+
+fn output(ui: &mut Ui, f: &mut Form) {
+    let settings = &mut *f.settings;
     grid(ui, "save", |ui| {
         row(ui, t("settings.save_dir"), |ui| {
-            folder(ui, &settings.save_dir, actions)
+            folder(ui, &settings.save_dir, f.actions)
         });
         row(ui, t("settings.filename_template"), |ui| {
-            ui.add(TextEdit::singleline(&mut settings.filename_template).desired_width(260.0))
+            let field = TextEdit::singleline(&mut settings.filename_template)
+                .desired_width(FIELD_WIDTH)
+                .min_size(vec2(0.0, CONTROL_HEIGHT))
+                .align(Align2::LEFT_CENTER);
+            ui.add(field)
         });
         let preview = filename_preview(settings, t("app.name"));
         row(ui, t("save.preview"), |ui| ui.label(preview));
+    });
+    ui.weak(t("settings.filename_help"));
+}
+
+fn format(ui: &mut Ui, f: &mut Form) {
+    let settings = &mut *f.settings;
+    grid(ui, "format", |ui| {
         let formats = FORMATS.map(|format| (format, format.extension().to_uppercase()));
         row(ui, t("settings.format"), |ui| {
             choice(ui, "format", &mut settings.format, &formats)
         });
         quality(ui, settings);
     });
-    ui.weak(t("settings.filename_help"));
 }
 
 fn folder(ui: &mut Ui, dir: &Path, actions: &mut Vec<Action>) -> Response {

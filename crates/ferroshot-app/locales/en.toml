@@ -115,6 +115,12 @@ use_last = "Use the last region"
 position = "{x}, {y}"
 
 [settings]
+search = "Search settings"
+none = "No matching settings"
+search_group = "{category} › {group}"
+group.trigger = "Trigger"
+group.content = "Capture content"
+group.interface = "Interface"
 title = "Settings"
 general = "General"
 capture = "Capture"
@@ -200,3 +206,6 @@ preview = "Preview"
 
 [tray]
 open = "Open Ferroshot"
+
+[button]
+close = "Close"

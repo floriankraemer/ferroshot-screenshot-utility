@@ -1,8 +1,16 @@
 use super::form::{choice, grid, row};
+use super::group::{Form, Group};
+use super::tab::Tab;
 use crate::theme;
 use egui::Ui;
 use ferroshot_app::i18n::{Language, t};
-use ferroshot_core::settings::Settings;
+
+pub const INTERFACE: Group = Group {
+    tab: Tab::Appearance,
+    title: "settings.group.interface",
+    terms: || vec!["settings.theme", "settings.language"],
+    show: interface,
+};
 
 fn language_label(language: Language) -> String {
     match language {
@@ -11,12 +19,14 @@ fn language_label(language: Language) -> String {
     }
 }
 
-pub fn show(ui: &mut Ui, settings: &mut Settings) {
+fn interface(ui: &mut Ui, f: &mut Form) {
+    let settings = &mut *f.settings;
     grid(ui, "appearance", |ui| {
         row(ui, t("settings.theme"), |ui| {
-            let themes = theme::CHOICES.map(|id| (id, t(theme::label_key(id)).to_owned()));
-            let mut id = theme::CHOICES
-                .into_iter()
+            let themes = theme::choices();
+            let mut id = themes
+                .iter()
+                .map(|(id, _)| *id)
                 .find(|id| *id == settings.theme)
                 .unwrap_or(theme::DEFAULT_THEME);
             let response = choice(ui, "theme", &mut id, &themes);

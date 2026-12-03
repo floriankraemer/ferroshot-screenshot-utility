@@ -112,6 +112,12 @@ use_last = "Usar la última región"
 position = "{x}, {y}"
 
 [settings]
+search = "Buscar ajustes"
+none = "No hay ajustes coincidentes"
+search_group = "{category} › {group}"
+group.trigger = "Disparador"
+group.content = "Contenido de la captura"
+group.interface = "Interfaz"
 title = "Ajustes"
 general = "General"
 capture = "Captura"
@@ -197,3 +203,6 @@ preview = "Vista previa"
 
 [tray]
 open = "Abrir Ferroshot"
+
+[button]
+close = "Cerrar"
