@@ -56,12 +56,21 @@ fn workflow(settings: Settings) -> Workflow {
     Workflow::new(session, output, Arc::new(SystemClock::default()))
 }
 
+/// Kept in the binary even when release builds compile the startup log line out, so CI can verify the stamp.
+#[used]
+static BUILD_INFO: &str = concat!(
+    "ferroshot ",
+    env!("CARGO_PKG_VERSION"),
+    " (",
+    env!("FERROSHOT_GIT_HASH"),
+    ", built ",
+    env!("FERROSHOT_BUILD_DATE"),
+    ")"
+);
+
 fn main() -> eframe::Result {
     log::info!(
-        "ferroshot {} ({}, built {}) on {} {}",
-        env!("CARGO_PKG_VERSION"),
-        env!("FERROSHOT_GIT_HASH"),
-        env!("FERROSHOT_BUILD_DATE"),
+        "{BUILD_INFO} on {} {}",
         std::env::consts::OS,
         std::env::consts::ARCH,
     );
