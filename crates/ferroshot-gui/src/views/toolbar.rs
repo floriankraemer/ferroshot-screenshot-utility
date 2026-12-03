@@ -19,10 +19,10 @@ pub fn show(ui: &mut Ui, model: &Model) -> Vec<Action> {
     Frame::NONE
         .inner_margin(Margin::same(CONTENT_PADDING))
         .show(ui, |ui| {
-            if icons::primary_button(ui, Icon::Camera, t("capture.take_new")).clicked() {
-                actions.push(Action::TakeScreenshot);
-            }
-            ui.horizontal_wrapped(|ui| {
+            ui.horizontal(|ui| {
+                if icons::primary_button(ui, Icon::Camera, t("capture.take_new")).clicked() {
+                    actions.push(Action::TakeScreenshot);
+                }
                 mode_picker(ui, model.mode, &mut actions);
                 delay(ui, &mut options);
             });
