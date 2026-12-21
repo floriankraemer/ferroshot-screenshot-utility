@@ -84,7 +84,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && groupadd --gid 2000 cargocache \
     && mkdir -p /usr/local/cargo/registry /sccache \
     && chgrp cargocache /usr/local/cargo/registry /sccache \
-    && chmod 2775 /usr/local/cargo/registry /sccache
+# Group write is intended: the unprivileged `make` user joins cargocache to fill the cache volumes.
+    && chmod 2775 /usr/local/cargo/registry /sccache # NOSONAR
 
 ENV CARGO_TARGET_DIR=/workspace/target
 
