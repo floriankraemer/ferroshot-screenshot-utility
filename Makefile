@@ -6,7 +6,7 @@ DOCKERFILE := docker/Dockerfile
 LINUX_IMAGE := ferroshot-linux-builder
 
 # Named volumes so the crate registry and the sccache store survive `--rm`.
-# The image chmods both mountpoints 0777, so any uid can write them.
+# Both mountpoints belong to the image's cache group (gid 2000), which DOCKER_USER joins.
 DOCKER_MOUNTS = -v "$(CURDIR)":/workspace -w /workspace \
 	-v ferroshot-cargo-registry:/usr/local/cargo/registry \
 	-v ferroshot-sccache:/sccache
@@ -14,7 +14,7 @@ DOCKER_MOUNTS = -v "$(CURDIR)":/workspace -w /workspace \
 # Run as the developer who owns the checkout, not root: `/workspace` is a bind
 # mount, and a root container would leave `target/` owned by root on the host.
 # HOME is redirected because the image's /root is not writable by this uid.
-DOCKER_USER = --user $(shell id -u):$(shell id -g) -e HOME=/tmp
+DOCKER_USER = --user $(shell id -u):$(shell id -g) --group-add 2000 -e HOME=/tmp
 COVERAGE_IGNORE := ferroshot-gui/|icon-theme/src/lib.rs
 COUPLING_CRATES := ferroshot-core ferroshot-app ferroshot-gui ferroshot-cli icon-theme
 
