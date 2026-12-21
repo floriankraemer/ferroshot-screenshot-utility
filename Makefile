@@ -15,11 +15,12 @@ DOCKER_MOUNTS = -v "$(CURDIR)":/workspace -w /workspace \
 # mount, and a root container would leave `target/` owned by root on the host.
 # HOME is redirected because the image's /root is not writable by this uid.
 DOCKER_USER = --user $(shell id -u):$(shell id -g) -e HOME=/tmp
+COVERAGE_IGNORE := ferroshot-gui/|icon-theme/src/lib.rs
 COUPLING_CRATES := ferroshot-core ferroshot-app ferroshot-gui ferroshot-cli icon-theme
 
 RUN_LINUX = $(DOCKER) run --rm --init $(DOCKER_USER) $(DOCKER_MOUNTS) $(LINUX_IMAGE)
 
-.PHONY: help all debug build build-linux build-windows build-osx release gui cli test lint coupling audit fmt check coverage mutants \
+.PHONY: help all debug build build-linux build-windows build-osx release gui cli test lint coupling audit fmt check coverage coverage-lcov mutants \
 	linux-image test-container clean
 
 .DEFAULT_GOAL := help
@@ -64,7 +65,12 @@ test:
 ## Line coverage (needs cargo-llvm-cov); egui rendering in ferroshot-gui is excluded, target 85%
 coverage:
 	$(CARGO) llvm-cov --workspace --summary-only --fail-under-lines 85 \
-		--ignore-filename-regex 'ferroshot-gui/|icon-theme/src/lib.rs'
+		--ignore-filename-regex '$(COVERAGE_IGNORE)'
+
+## Same measurement as coverage, written to lcov.info for CI uploads, without the threshold
+coverage-lcov:
+	$(CARGO) llvm-cov --workspace --lcov --output-path lcov.info \
+		--ignore-filename-regex '$(COVERAGE_IGNORE)'
 
 ## Mutation tests (needs cargo-mutants), slow: make mutants ARGS="-p ferroshot-core"
 mutants:
