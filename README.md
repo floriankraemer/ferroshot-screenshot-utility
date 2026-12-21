@@ -2,6 +2,17 @@
 
 # Ferroshot
 
+[![CI](https://github.com/floriankraemer/ferroshot-screenshot-utility/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/floriankraemer/ferroshot-screenshot-utility/actions/workflows/test.yml)
+[![Tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/floriankraemer/ferroshot-screenshot-utility/badges/tests.json)](https://github.com/floriankraemer/ferroshot-screenshot-utility/actions/workflows/quality.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/floriankraemer/ferroshot-screenshot-utility/badges/coverage.json)](https://github.com/floriankraemer/ferroshot-screenshot-utility/actions/workflows/quality.yml)
+[![codecov](https://codecov.io/gh/floriankraemer/ferroshot-screenshot-utility/graph/badge.svg)](https://codecov.io/gh/floriankraemer/ferroshot-screenshot-utility)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=floriankraemer_ferroshot-screenshot-utility&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=floriankraemer_ferroshot-screenshot-utility)
+[![Maintainability](https://sonarcloud.io/api/project_badges/measure?project=floriankraemer_ferroshot-screenshot-utility&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=floriankraemer_ferroshot-screenshot-utility)
+[![Reliability](https://sonarcloud.io/api/project_badges/measure?project=floriankraemer_ferroshot-screenshot-utility&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=floriankraemer_ferroshot-screenshot-utility)
+[![Security](https://sonarcloud.io/api/project_badges/measure?project=floriankraemer_ferroshot-screenshot-utility&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=floriankraemer_ferroshot-screenshot-utility)
+[![CodeQL](https://github.com/floriankraemer/ferroshot-screenshot-utility/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/floriankraemer/ferroshot-screenshot-utility/actions/workflows/codeql.yml)
+[![License](https://img.shields.io/github/license/floriankraemer/ferroshot-screenshot-utility)](LICENSE)
+
 A screenshot and annotation tool written in Rust with egui, modelled on KDE Spectacle.
 It runs on Linux (X11 and Wayland), Windows and macOS.
 
