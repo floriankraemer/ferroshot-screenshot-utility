@@ -51,7 +51,7 @@ RUN arch="$(uname -m)" \
         *) echo "unsupported arch $arch" >&2; exit 1 ;; \
     esac \
     && dir="sccache-v${SCCACHE_VERSION}-${arch}-unknown-linux-musl" \
-    && curl -fsSL -o /tmp/sccache.tar.gz \
+    && curl --proto '=https' --tlsv1.2 -fsSL -o /tmp/sccache.tar.gz \
       "https://github.com/mozilla/sccache/releases/download/v${SCCACHE_VERSION}/${dir}.tar.gz" \
     && echo "$sha  /tmp/sccache.tar.gz" | sha256sum -c - \
     && tar -xzf /tmp/sccache.tar.gz -C /tmp \
@@ -81,7 +81,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libgl1 libgl1-mesa-dri libegl1 \
         xvfb xauth x11-xserver-utils imagemagick xxd \
     && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /usr/local/cargo/registry /sccache && chmod 0777 /usr/local/cargo/registry /sccache
+    && groupadd --gid 2000 cargocache \
+    && mkdir -p /usr/local/cargo/registry /sccache \
+    && chgrp cargocache /usr/local/cargo/registry /sccache \
+# Group write is intended: the unprivileged `make` user joins cargocache to fill the cache volumes.
+    && chmod 2775 /usr/local/cargo/registry /sccache # NOSONAR
 
 ENV CARGO_TARGET_DIR=/workspace/target
 
@@ -99,11 +103,12 @@ ENV FERROSHOT_GIT_HASH=$FERROSHOT_GIT_HASH FERROSHOT_BUILD_DATE=$FERROSHOT_BUILD
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/sccache \
     --mount=type=cache,id=ferroshot-target-linux,target=/workspace/target \
-    cargo build --release -p ferroshot-gui -p ferroshot-cli \
+    cargo build --release --locked -p ferroshot-gui -p ferroshot-cli \
     && mkdir -p /out && cp target/release/ferroshot-gui target/release/ferroshot /out/
 
 FROM scratch AS linux-artifact
 COPY --from=linux-build /out/ /linux/
+USER 65534:65534
 
 # ---------------------------------------------------------------------------
 # windows-builder: mingw-w64 cross toolchain for the windows-gnu target.
@@ -124,8 +129,9 @@ ENV FERROSHOT_GIT_HASH=$FERROSHOT_GIT_HASH FERROSHOT_BUILD_DATE=$FERROSHOT_BUILD
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/sccache \
     --mount=type=cache,id=ferroshot-target-windows,target=/workspace/target \
-    cargo build --release --target x86_64-pc-windows-gnu -p ferroshot-gui -p ferroshot-cli \
+    cargo build --release --locked --target x86_64-pc-windows-gnu -p ferroshot-gui -p ferroshot-cli \
     && mkdir -p /out && cp target/x86_64-pc-windows-gnu/release/ferroshot-gui.exe target/x86_64-pc-windows-gnu/release/ferroshot.exe /out/
 
 FROM scratch AS windows-artifact
 COPY --from=windows-builder /out/ /windows/
+USER 65534:65534
