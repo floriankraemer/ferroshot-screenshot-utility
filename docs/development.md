@@ -39,6 +39,9 @@ CI fails when code crosses these thresholds:
 - Coupling: `make coupling` runs [cargo-coupling](https://crates.io/crates/cargo-coupling) per crate and fails on any circular module dependency or a health grade below C.
   Settings live in `.coupling.toml`.
 - Dependencies: `make audit` checks `Cargo.lock` against the [RustSec advisory database](https://rustsec.org).
+- Quality: `.github/workflows/quality.yml` measures line coverage with `make coverage-lcov`, uploads it to Codecov and SonarCloud, and publishes the test and coverage badge data to the `badges` branch.
+  SonarCloud runs only when the `SONAR_TOKEN` secret is set.
+  `.github/workflows/codeql.yml` runs CodeQL on the Rust sources.
 - Tests, formatting and clippy run on Linux, Windows and macOS, followed by a smoke run of `ferroshot --version`.
 
 Fix a finding by splitting the code, not by raising a threshold or adding `#[allow]`.
