@@ -1,15 +1,14 @@
 """Writes shields.io endpoint JSON for the README badges from a CI test run.
 
-Usage: badges.py <test-log> <lcov-file> <out-dir>
-Sums the `test result:` lines of the cargo test output in <test-log>, reads line coverage from <lcov-file>,
-writes <out-dir>/tests.json and <out-dir>/coverage.json, and prints a Markdown summary.
+Sums the `test result:` lines of the cargo test output in test.log, reads line coverage from lcov.info,
+writes badges/tests.json and badges/coverage.json, and prints a Markdown summary.
+The paths are fixed, so no input from outside the job reaches the file system.
 """
 import json
 import os
 import re
-import sys
 
-log, lcov, out = sys.argv[1:4]
+log, lcov, out = "test.log", "lcov.info", "badges"
 os.makedirs(out, exist_ok=True)
 
 
