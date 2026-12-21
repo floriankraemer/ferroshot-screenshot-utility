@@ -2,6 +2,9 @@
 
 # Ferroshot
 
+[![CI](https://github.com/floriankraemer/ferroshot-screenshot-utility/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/floriankraemer/ferroshot-screenshot-utility/actions/workflows/test.yml)
+[![License](https://img.shields.io/github/license/floriankraemer/ferroshot-screenshot-utility)](LICENSE)
+
 A screenshot and annotation tool written in Rust with egui, modelled on KDE Spectacle.
 It runs on Linux (X11 and Wayland), Windows and macOS.
 
