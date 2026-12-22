@@ -1462,7 +1462,7 @@ dependencies = [
 
 [[package]]
 name = "ferroshot-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ferroshot-core",
  "image",
@@ -1477,7 +1477,7 @@ dependencies = [
 
 [[package]]
 name = "ferroshot-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arboard",
  "clap",
@@ -1491,7 +1491,7 @@ dependencies = [
 
 [[package]]
 name = "ferroshot-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ab_glyph",
  "ashpd",
@@ -1510,7 +1510,7 @@ dependencies = [
 
 [[package]]
 name = "ferroshot-gui"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arboard",
  "eframe",
