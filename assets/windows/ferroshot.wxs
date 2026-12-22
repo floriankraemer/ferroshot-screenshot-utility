@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Built by wixl (msitools) in build.yml. @VERSION@ is numeric X.Y.Z, as MSI requires.
+     The UpgradeCode and component GUIDs must never change, or upgrades leave the old install behind. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Ferroshot" Language="1033" Version="@VERSION@"
+           Manufacturer="Florian Krämer" UpgradeCode="f408515c-6276-4213-a850-d8a10330cfd9">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Ferroshot is already installed." />
+    <Media Id="1" Cabinet="ferroshot.cab" EmbedCab="yes" />
+    <Icon Id="ferroshot.ico" SourceFile="assets/icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="ferroshot.ico" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="Ferroshot" />
+      </Directory>
+      <Directory Id="ProgramMenuFolder" />
+    </Directory>
+
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="GuiExe" Guid="91f4b5c3-9b00-4b8c-9de5-e9a59b305138" Win64="yes">
+        <File Id="FerroshotGuiExe" Name="ferroshot-gui.exe" Source="dist/windows/ferroshot-gui.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="CliExe" Guid="cff1028b-a826-4f51-aadd-2e63a99b7bc0" Win64="yes">
+        <File Id="FerroshotExe" Name="ferroshot.exe" Source="dist/windows/ferroshot.exe" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="3e03f0fb-fa40-4b47-a261-2c81012583b4" Win64="yes">
+        <Shortcut Id="FerroshotShortcut" Name="Ferroshot" Target="[INSTALLDIR]ferroshot-gui.exe"
+                  WorkingDirectory="INSTALLDIR" Icon="ferroshot.ico" />
+        <RegistryValue Root="HKCU" Key="Software\Ferroshot" Name="shortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="Main" Title="Ferroshot" Level="1">
+      <ComponentRef Id="GuiExe" />
+      <ComponentRef Id="CliExe" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+  </Product>
+</Wix>
