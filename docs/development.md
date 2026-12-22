@@ -92,7 +92,7 @@ It replaces the previous one and keeps GitHub's "Latest" badge on the newest sta
 | --- | --- |
 | Linux x86_64 | `.tar.gz`, `.deb`, `.AppImage` |
 | Linux arm64 | `.tar.gz`, `.deb` |
-| Windows x86_64 | `.zip` |
+| Windows x86_64 | `.msi`, `.zip` |
 | macOS arm64 | `.dmg`, unsigned |
 
 The Windows and macOS legs may fail without blocking the Linux artifacts.

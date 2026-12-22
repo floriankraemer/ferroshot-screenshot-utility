@@ -37,7 +37,7 @@ Download a package from the [latest stable release](https://github.com/floriankr
 | --- | --- | --- |
 | Linux x86_64 | `.AppImage`, `.deb`, `.tar.gz` | `chmod +x` the AppImage and run it, or `sudo apt install ./ferroshot-*.deb` |
 | Linux arm64 | `.deb`, `.tar.gz` | |
-| Windows x86_64 | `.zip` | Unzip and run `ferroshot-gui.exe` |
+| Windows x86_64 | `.msi`, `.zip` | Run the installer, or unzip and run `ferroshot-gui.exe` |
 | macOS (Apple Silicon) | `.dmg` | Unsigned: run `xattr -cr /Applications/ferroshot.app`, then grant Screen Recording |
 
 Each file has a `.sha256` next to it.

@@ -187,12 +187,34 @@ jobs:
           zip -r "$name.zip" "$name"
           sha256sum "$name.zip" > "$name.zip.sha256"
 
+      # MSI versions are numeric X.Y.Z, so a pre-release or build suffix is cut off.
+      - name: Package MSI
+        run: |
+          set -eux
+          sudo apt-get install -y --no-install-recommends wixl
+          name="$PREFIX-windows-x86_64"
+          sed "s/@VERSION@/${VERSION%%[-+]*}/" assets/windows/ferroshot.wxs > ferroshot.wxs
+          wixl -a x64 -o "$name.msi" ferroshot.wxs
+          sha256sum "$name.msi" > "$name.msi.sha256"
+
+      - name: Smoke test MSI under Wine
+        env:
+          WINEDEBUG: -all
+        run: |
+          set -eu
+          wine msiexec /i "$PREFIX-windows-x86_64.msi" /qn
+          installed="$HOME/.wine/drive_c/Program Files/Ferroshot"
+          test -f "$installed/ferroshot-gui.exe"
+          [ "$(wine "$installed/ferroshot.exe" --version | tr -d '\r')" = "ferroshot $VERSION" ]
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows
           path: |
             *.zip
             *.zip.sha256
+            *.msi
+            *.msi.sha256
 
   # Non-blocking, and native: Apple's SDK cannot be used in a Linux container,
   # so this leg builds on a macOS runner (Apple Silicon only).
