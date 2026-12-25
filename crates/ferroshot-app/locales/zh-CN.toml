@@ -237,6 +237,7 @@ open_project = "打开录制项目…"
 project_files = "录制项目"
 
 [record.notice]
+input_group = "点击和按键可能缺失：您的账户尚无法读取输入设备。"
 open_no_video = "此项目文件旁边没有视频 {path}。"
 open_too_new = "此项目由较新版本的 Ferroshot 创建。请更新 Ferroshot 后再导出。"
 open_failed = "无法打开录制项目：{reason}"
@@ -267,6 +268,7 @@ io = "无法读写文件：{reason}"
 backend = "{reason}"
 
 [record.settings]
+input_group = "您的账户尚无法读取输入设备，因此不会录制点击和按键。请将账户加入“input”组，然后注销并重新登录。"
 video = "视频"
 cursor = "鼠标指针与点击"
 keys = "按键"
@@ -329,6 +331,7 @@ click_track = "点击声单独一条音轨"
 needs_click_sound = "需要启用点击声。"
 
 [record.export]
+sound_fixed = "点击声音已包含在录制的音频中。"
 title = "导出录制"
 hint = "导出会生成带这些效果的新视频，原录制保持不变。"
 delete_project = "导出后删除项目文件"

@@ -242,6 +242,7 @@ open_project = "Aufnahmeprojekt öffnen …"
 project_files = "Aufnahmeprojekte"
 
 [record.notice]
+input_group = "Klicks und Tasten fehlen möglicherweise: Ihr Konto darf die Eingabegeräte noch nicht lesen."
 open_no_video = "Neben dieser Projektdatei gibt es kein Video {path}."
 open_too_new = "Dieses Projekt stammt aus einer neueren Ferroshot-Version. Aktualisieren Sie Ferroshot, um es zu exportieren."
 open_failed = "Das Aufnahmeprojekt kann nicht geöffnet werden: {reason}"
@@ -273,6 +274,7 @@ io = "Datei kann nicht gelesen oder geschrieben werden: {reason}"
 backend = "{reason}"
 
 [record.settings]
+input_group = "Ihr Konto darf die Eingabegeräte noch nicht lesen, daher werden Klicks und Tasten nicht aufgezeichnet. Fügen Sie es der Gruppe „input“ hinzu und melden Sie sich neu an."
 video = "Video"
 cursor = "Mauszeiger und Klicks"
 keys = "Gedrückte Tasten"
@@ -335,6 +337,7 @@ click_track = "Klickgeräusche auf eigene Spur legen"
 needs_click_sound = "Benötigt das Klickgeräusch."
 
 [record.export]
+sound_fixed = "Klickgeräusche sind bereits Teil der aufgenommenen Tonspur."
 title = "Aufnahme exportieren"
 hint = "Der Export schreibt ein neues Video mit diesen Effekten. Die Aufnahme bleibt unverändert."
 delete_project = "Projektdatei nach dem Export löschen"

@@ -27,6 +27,19 @@ fn the_project_is_kept_unless_the_user_ticks_the_box() {
 }
 
 #[test]
+fn the_click_sound_cannot_be_changed_after_recording() {
+    let harness = harness(None);
+    for label in [
+        "record.settings.click_sound",
+        "record.settings.click_volume",
+    ] {
+        assert!(harness.query_by_label(t(label)).is_none());
+    }
+    let note = t("record.export.sound_fixed");
+    assert!(harness.query_by_label(note).is_some());
+}
+
+#[test]
 fn a_running_export_cannot_be_started_again() {
     let harness = harness(Some(0.5));
     let export = harness.get_by_label(t("record.export.export"));

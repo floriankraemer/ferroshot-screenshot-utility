@@ -70,7 +70,8 @@ impl ExportView {
         self.preview.show(ui, self.style.cursor, self.style.keys);
         ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             ui.add_enabled_ui(editable, |ui| {
-                style::cursor_rows(ui, &mut self.style.cursor, None);
+                style::cursor_rows(ui, &mut self.style.cursor, true);
+                ui.weak(t("record.export.sound_fixed"));
                 ui.separator();
                 style::show_keys(ui, &mut self.style.keys, true);
                 style::key_rows(ui, &mut self.style.keys);

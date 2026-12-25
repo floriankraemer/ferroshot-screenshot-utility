@@ -16,7 +16,7 @@ mod worker;
 mod tests;
 
 pub use choice::RecordChoice;
-pub use event::{RecordingEvent, error_message};
+pub use event::{PERMISSION_COVERS_CLICKS, RecordingEvent, error_message};
 pub use files::name_preview;
 pub use open::{OpenError, Opened};
 pub use phase::RecordingState;
@@ -191,8 +191,7 @@ impl RecordingSession {
         let Some(access) = self.capabilities.map(|caps| caps.input_events) else {
             return;
         };
-        // The system permission only guards the keyboard, clicks work without it.
-        let clicks = access != InputAccess::NeedsPermission
+        let clicks = (access != InputAccess::NeedsPermission || PERMISSION_COVERS_CLICKS)
             && (recording.cursor.click_animation || recording.cursor.click_sound);
         let wanted = recording.keys.show || clicks;
         let opted_in = access == InputAccess::NeedsOptIn && recording.wayland_input_access;

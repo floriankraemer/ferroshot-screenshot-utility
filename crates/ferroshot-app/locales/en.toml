@@ -245,6 +245,7 @@ open_project = "Open recording project…"
 project_files = "Recording projects"
 
 [record.notice]
+input_group = "Clicks and keys may be missing: your account cannot read the input devices yet."
 open_no_video = "There is no video {path} next to this project file."
 open_too_new = "This project was made by a newer version of Ferroshot. Update Ferroshot to export it."
 open_failed = "Cannot open the recording project: {reason}"
@@ -276,6 +277,7 @@ io = "Cannot read or write a file: {reason}"
 backend = "{reason}"
 
 [record.settings]
+input_group = "Your account cannot read the input devices yet, so clicks and keys are not recorded. Add it to the “input” group, then sign out and in again."
 video = "Video"
 cursor = "Mouse pointer and clicks"
 keys = "Pressed keys"
@@ -338,6 +340,7 @@ click_track = "Put click sounds on their own track"
 needs_click_sound = "Needs the click sound."
 
 [record.export]
+sound_fixed = "Click sounds are already part of the recorded audio."
 title = "Export recording"
 hint = "The export writes a new video with these effects. The recording stays unchanged."
 delete_project = "Delete the project file after exporting"

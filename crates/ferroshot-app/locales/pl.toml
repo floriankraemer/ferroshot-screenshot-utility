@@ -254,6 +254,7 @@ open_project = "Otwórz projekt nagrania…"
 project_files = "Projekty nagrań"
 
 [record.notice]
+input_group = "Kliknięć i klawiszy może brakować: Twoje konto nie może jeszcze odczytywać urządzeń wejściowych."
 open_no_video = "Obok tego pliku projektu nie ma filmu {path}."
 open_too_new = "Ten projekt utworzyła nowsza wersja programu Ferroshot. Zaktualizuj Ferroshot, aby go wyeksportować."
 open_failed = "Nie można otworzyć projektu nagrania: {reason}"
@@ -287,6 +288,7 @@ io = "Nie można odczytać lub zapisać pliku: {reason}"
 backend = "{reason}"
 
 [record.settings]
+input_group = "Twoje konto nie może jeszcze odczytywać urządzeń wejściowych, więc kliknięcia i klawisze nie są nagrywane. Dodaj je do grupy „input”, a potem wyloguj się i zaloguj ponownie."
 video = "Wideo"
 cursor = "Wskaźnik i kliknięcia"
 keys = "Naciśnięte klawisze"
@@ -349,6 +351,7 @@ click_track = "Dźwięki kliknięć na osobnej ścieżce"
 needs_click_sound = "Wymaga dźwięku kliknięcia."
 
 [record.export]
+sound_fixed = "Dźwięki kliknięć są już częścią nagranego dźwięku."
 title = "Eksport nagrania"
 hint = "Eksport tworzy nowe wideo z tymi efektami. Nagranie pozostaje bez zmian."
 delete_project = "Usuń plik projektu po eksporcie"

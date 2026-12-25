@@ -22,14 +22,11 @@ fn percent(ui: &mut Ui, value: &mut u32, min: u32, enabled: bool) -> egui::Respo
     ui.add_enabled(enabled, Slider::new(value, min..=100).suffix(" %"))
 }
 
-/// `blocked` disables what depends on clicks and says why.
-pub fn cursor_rows(ui: &mut Ui, cursor: &mut CursorEffects, blocked: Option<&'static str>) {
+/// The pointer effects that are drawn into the video.
+pub fn cursor_rows(ui: &mut Ui, cursor: &mut CursorEffects, clicks_available: bool) {
     ui.checkbox(&mut cursor.highlight, t("record.settings.highlight"));
     grid(ui, "cursor-highlight", |ui| highlight_rows(ui, cursor));
-    click_rows(ui, cursor, blocked.is_none());
-    if let Some(reason) = blocked {
-        ui.weak(t(reason));
-    }
+    click_rows(ui, cursor, clicks_available);
 }
 
 fn highlight_rows(ui: &mut Ui, cursor: &mut CursorEffects) {
@@ -55,8 +52,6 @@ fn input_switch(ui: &mut Ui, value: &mut bool, label: &str, available: bool) {
 fn click_rows(ui: &mut Ui, cursor: &mut CursorEffects, available: bool) {
     let animation = t("record.settings.click_animation");
     input_switch(ui, &mut cursor.click_animation, animation, available);
-    let sound = t("record.settings.click_sound");
-    input_switch(ui, &mut cursor.click_sound, sound, available);
     grid(ui, "cursor-click", |ui| {
         row(ui, t("record.settings.click_colour"), |ui| {
             let response = ui.add_enabled_ui(cursor.click_animation, |ui| {
@@ -64,6 +59,14 @@ fn click_rows(ui: &mut Ui, cursor: &mut CursorEffects, available: bool) {
             });
             response.inner
         });
+    });
+}
+
+/// The click sound, which goes into the audio while recording.
+pub fn sound_rows(ui: &mut Ui, cursor: &mut CursorEffects, clicks_available: bool) {
+    let sound = t("record.settings.click_sound");
+    input_switch(ui, &mut cursor.click_sound, sound, clicks_available);
+    grid(ui, "cursor-sound", |ui| {
         row(ui, t("record.settings.click_volume"), |ui| {
             percent(ui, &mut cursor.click_volume, 0, cursor.click_sound)
         });

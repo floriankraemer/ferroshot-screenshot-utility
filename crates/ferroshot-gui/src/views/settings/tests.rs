@@ -1,3 +1,4 @@
+use super::recording::opt_in;
 use super::*;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -316,8 +317,28 @@ fn a_missing_permission_leaves_the_click_effects_available() {
     let harness = recording_harness(known(InputAccess::NeedsPermission));
     assert!(!disabled(&harness, t("record.settings.click_sound")));
     assert!(!disabled(&harness, t("record.settings.click_animation")));
-    let note = t("record.settings.needs_permission");
+    let linux = cfg!(target_os = "linux");
+    let note = if linux {
+        t("record.settings.input_group")
+    } else {
+        t("record.settings.needs_permission")
+    };
     assert!(harness.query_by_label(note).is_some());
+    let access = t("record.settings.wayland_access");
+    assert_eq!(disabled(&harness, access), !linux);
+}
+
+#[test]
+fn the_opt_in_is_usable_where_wayland_still_lacks_the_permission() {
+    let access = Some(InputAccess::NeedsPermission);
+    let missing = (true, Some("record.settings.input_group"));
+    assert_eq!(opt_in(access, false, true), missing);
+    assert_eq!(opt_in(access, true, true), missing);
+    let not_needed = (false, Some("record.settings.opt_in_not_needed"));
+    assert_eq!(opt_in(access, false, false), not_needed);
+    let available = Some(InputAccess::Available);
+    assert_eq!(opt_in(available, false, true), not_needed);
+    assert_eq!(opt_in(available, true, true), (true, None));
 }
 
 fn system_devices(names: &[&str]) -> RecordingInfo {

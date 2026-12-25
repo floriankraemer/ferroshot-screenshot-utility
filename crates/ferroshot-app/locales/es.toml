@@ -242,6 +242,7 @@ open_project = "Abrir proyecto de grabación…"
 project_files = "Proyectos de grabación"
 
 [record.notice]
+input_group = "Pueden faltar clics y teclas: su cuenta todavía no puede leer los dispositivos de entrada."
 open_no_video = "No hay ningún vídeo {path} junto a este archivo de proyecto."
 open_too_new = "Este proyecto se creó con una versión más reciente de Ferroshot. Actualice Ferroshot para exportarlo."
 open_failed = "No se puede abrir el proyecto de grabación: {reason}"
@@ -273,6 +274,7 @@ io = "No se puede leer o escribir un archivo: {reason}"
 backend = "{reason}"
 
 [record.settings]
+input_group = "Su cuenta todavía no puede leer los dispositivos de entrada, por lo que no se graban clics ni teclas. Añádala al grupo «input» y vuelva a iniciar sesión."
 video = "Vídeo"
 cursor = "Puntero y clics"
 keys = "Teclas pulsadas"
@@ -335,6 +337,7 @@ click_track = "Poner los sonidos de clic en su propia pista"
 needs_click_sound = "Requiere el sonido de clic."
 
 [record.export]
+sound_fixed = "Los sonidos de clic ya forman parte del audio grabado."
 title = "Exportar grabación"
 hint = "La exportación crea un vídeo nuevo con estos efectos. La grabación no cambia."
 delete_project = "Eliminar el archivo de proyecto tras exportar"

@@ -239,6 +239,7 @@ open_project = "録画プロジェクトを開く…"
 project_files = "録画プロジェクト"
 
 [record.notice]
+input_group = "クリックとキーが記録されない可能性があります。お使いのアカウントはまだ入力デバイスを読み取れません。"
 open_no_video = "このプロジェクトファイルの隣に動画 {path} がありません。"
 open_too_new = "このプロジェクトは新しいバージョンの Ferroshot で作成されました。書き出すには Ferroshot を更新してください。"
 open_failed = "録画プロジェクトを開けません: {reason}"
@@ -269,6 +270,7 @@ io = "ファイルを読み書きできません: {reason}"
 backend = "{reason}"
 
 [record.settings]
+input_group = "お使いのアカウントはまだ入力デバイスを読み取れないため、クリックとキーは記録されません。「input」グループに追加してから、サインインし直してください。"
 video = "映像"
 cursor = "マウスポインターとクリック"
 keys = "押したキー"
@@ -331,6 +333,7 @@ click_track = "クリック音を別トラックにする"
 needs_click_sound = "クリック音が必要です。"
 
 [record.export]
+sound_fixed = "クリック音は録音された音声にすでに含まれています。"
 title = "録画の書き出し"
 hint = "これらの効果を付けた新しい動画を書き出します。元の録画は変わりません。"
 delete_project = "書き出し後にプロジェクトファイルを削除する"

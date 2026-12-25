@@ -410,14 +410,14 @@ fn a_file_that_is_no_project_is_refused() {
 }
 
 #[test]
-fn a_missing_permission_is_reported_for_keys_only() {
+fn a_missing_permission_is_reported_for_what_it_guards() {
     let caps = Capabilities {
         hardware_encoder: true,
         window_target: true,
         input_events: InputAccess::NeedsPermission,
     };
     let missing = RecordingEvent::InputMissing(InputAccess::NeedsPermission);
-    for (keys, expected) in [(false, false), (true, true)] {
+    for (keys, expected) in [(false, PERMISSION_COVERS_CLICKS), (true, true)] {
         let mut rig = rig_with(MockRecorder::default(), |s| {
             s.recording.keys.show = keys;
             s.recording.cursor.click_sound = true;

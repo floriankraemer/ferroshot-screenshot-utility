@@ -31,6 +31,10 @@ pub enum RecordingEvent {
     OpenFailed(OpenError),
 }
 
+/// On Linux the missing permission is read access to `/dev/input`, which clicks need as well as
+/// keys. Elsewhere it only guards the keyboard.
+pub const PERMISSION_COVERS_CLICKS: bool = cfg!(target_os = "linux");
+
 pub fn error_message(err: &RecordError) -> String {
     let (key, name, reason) = match err {
         RecordError::Unsupported(why) => ("record.error.unsupported", "reason", why),
@@ -64,6 +68,7 @@ fn saved(summary: &Summary) -> Notice {
 fn input_missing(access: InputAccess) -> Option<Notice> {
     let key = match access {
         InputAccess::Available => return None,
+        InputAccess::NeedsPermission if PERMISSION_COVERS_CLICKS => "record.notice.input_group",
         InputAccess::NeedsPermission => "record.notice.input_permission",
         InputAccess::NeedsOptIn => "record.notice.input_opt_in",
         InputAccess::Unavailable => "record.notice.input_unavailable",
