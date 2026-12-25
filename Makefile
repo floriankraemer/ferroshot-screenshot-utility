@@ -16,7 +16,7 @@ DOCKER_MOUNTS = -v "$(CURDIR)":/workspace -w /workspace \
 # HOME is redirected because the image's /root is not writable by this uid.
 DOCKER_USER = --user $(shell id -u):$(shell id -g) --group-add 2000 -e HOME=/tmp
 COVERAGE_IGNORE := ferroshot-gui/|icon-theme/src/lib.rs
-COUPLING_CRATES := ferroshot-core ferroshot-app ferroshot-gui ferroshot-cli icon-theme
+COUPLING_CRATES := ferroshot-core ferroshot-app ferroshot-gui ferroshot-cli icon-theme ferroshot-record
 
 RUN_LINUX = $(DOCKER) run --rm --init $(DOCKER_USER) $(DOCKER_MOUNTS) $(LINUX_IMAGE)
 

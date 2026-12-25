@@ -1,5 +1,8 @@
+pub mod recording;
+
 use crate::capture::{CaptureMode, CaptureOptions};
 use crate::encode::{ImageFormat, write_atomic};
+use recording::RecordingSettings;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fmt;
@@ -55,6 +58,7 @@ pub struct Settings {
     pub language: String,
     /// Command id to shortcut text such as `ctrl+shift+s`. An empty text unbinds the command.
     pub keymap: BTreeMap<String, String>,
+    pub recording: RecordingSettings,
 }
 
 impl Default for Settings {
@@ -78,6 +82,7 @@ impl Default for Settings {
             theme: "dark".into(),
             language: "system".into(),
             keymap: BTreeMap::new(),
+            recording: RecordingSettings::default(),
         }
     }
 }
@@ -105,24 +110,23 @@ impl Settings {
         if self.save_dir.as_os_str().is_empty() {
             self.save_dir = defaults.save_dir;
         }
+        self.recording.validate();
     }
 
     /// Parses settings text. Fields that are missing or have the wrong type fall back to their default
-    /// while the valid fields are kept; text that is not TOML at all yields the defaults.
+    /// while the valid fields, also those of nested tables, are kept; text that is not TOML at all
+    /// yields the defaults.
     pub fn from_toml_lenient(text: &str) -> Self {
         let Ok(file) = text.parse::<toml::Table>() else {
             return Self::default();
         };
         let mut merged = default_table();
-        for (key, value) in clamp_integers(file) {
-            let previous = merged.insert(key.clone(), value);
-            if merged.clone().try_into::<Self>().is_ok() {
-                continue;
+        for (path, value) in leaves(clamp_integers(file), &default_table()) {
+            let mut candidate = merged.clone();
+            insert_at(&mut candidate, &path, value);
+            if candidate.clone().try_into::<Self>().is_ok() {
+                merged = candidate;
             }
-            match previous {
-                Some(old) => merged.insert(key, old),
-                None => merged.remove(&key),
-            };
         }
         let mut settings = merged.try_into().unwrap_or_default();
         Settings::validate(&mut settings);
@@ -168,6 +172,37 @@ fn clamp_integers(mut file: toml::Table) -> toml::Table {
         }
     }
     file
+}
+
+/// The values of `file` with their key paths, descending only where `defaults` has a table too.
+fn leaves(file: toml::Table, defaults: &toml::Table) -> Vec<(Vec<String>, toml::Value)> {
+    let mut found = Vec::new();
+    for (key, value) in file {
+        match (value, defaults.get(&key)) {
+            (toml::Value::Table(inner), Some(toml::Value::Table(known))) => {
+                let nested = leaves(inner, known).into_iter();
+                found.extend(nested.map(|(path, v)| (prefixed(&key, path), v)));
+            }
+            (value, _) => found.push((vec![key], value)),
+        }
+    }
+    found
+}
+
+fn prefixed(key: &str, mut path: Vec<String>) -> Vec<String> {
+    path.insert(0, key.to_owned());
+    path
+}
+
+fn insert_at(table: &mut toml::Table, path: &[String], value: toml::Value) {
+    let Some((key, rest)) = path.split_first() else {
+        return;
+    };
+    if rest.is_empty() {
+        table.insert(key.clone(), value);
+    } else if let Some(toml::Value::Table(inner)) = table.get_mut(key) {
+        insert_at(inner, rest, value);
+    }
 }
 
 fn default_table() -> toml::Table {
