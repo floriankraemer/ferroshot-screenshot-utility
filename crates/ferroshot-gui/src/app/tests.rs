@@ -9,6 +9,7 @@ use ferroshot_core::naming::DateTimeParts;
 use ferroshot_core::settings::{AfterCapture, Settings};
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 struct Nothing;
@@ -41,6 +42,10 @@ struct Rig {
 }
 
 fn rig(after: AfterCapture, start_hidden: bool) -> Rig {
+    rig_with(Box::new(Nothing), after, start_hidden)
+}
+
+fn rig_with(clipboard: Box<dyn ClipboardSink>, after: AfterCapture, start_hidden: bool) -> Rig {
     let dir = tempfile::tempdir().unwrap();
     let settings = Settings {
         save_dir: dir.path().join("shots"),
@@ -48,7 +53,7 @@ fn rig(after: AfterCapture, start_hidden: bool) -> Rig {
         ..Settings::default()
     };
     let output = Output::new(
-        Box::new(Nothing),
+        clipboard,
         Box::new(Nothing),
         Box::new(FixedWallClock(DateTimeParts {
             year: 2026,
@@ -210,6 +215,55 @@ fn a_second_launch_without_flags_only_shows_the_window() {
         .on_shell_event(&rig.ctx, shell::Event::Activate(Vec::new()));
     assert_eq!(rig.app.flow.progress(), Progress::Idle);
     assert!(rig.app.window.wants_to_be_shown());
+}
+
+#[derive(Clone, Default)]
+struct CopiedImages(Arc<AtomicUsize>);
+
+impl ClipboardSink for CopiedImages {
+    fn set_image(&self, _: &image::RgbaImage) -> Result<(), ClipboardError> {
+        self.0.fetch_add(1, Ordering::Relaxed);
+        Ok(())
+    }
+
+    fn set_text(&self, _: &str) -> Result<(), ClipboardError> {
+        Ok(())
+    }
+}
+
+fn images_copied_by(event: egui::Event) -> usize {
+    let copied = CopiedImages::default();
+    let mut rig = rig_with(Box::new(copied.clone()), AfterCapture::OpenEditor, false);
+    rig.act(Action::TakeScreenshot);
+    rig.run_until_idle();
+    let input = egui::RawInput {
+        events: vec![event],
+        ..Default::default()
+    };
+    let Rig {
+        ctx, app, frame, ..
+    } = &mut rig;
+    let mut output = ctx.run_ui(input, |ui| eframe::App::ui(app, ui, frame));
+    output.textures_delta.clear();
+    copied.0.load(Ordering::Relaxed)
+}
+
+/// The window backend delivers the platform's copy keys as `Event::Copy`, never as key presses.
+#[test]
+fn the_platform_copy_keys_copy_the_screenshot() {
+    assert_eq!(images_copied_by(egui::Event::Copy), 1);
+}
+
+#[test]
+fn ctrl_insert_copies_the_screenshot() {
+    let event = egui::Event::Key {
+        key: egui::Key::Insert,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::COMMAND,
+    };
+    assert_eq!(images_copied_by(event), 1);
 }
 
 #[test]

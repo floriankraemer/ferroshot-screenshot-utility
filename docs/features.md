@@ -105,13 +105,15 @@ Shortcuts apply inside the Ferroshot window.
 | Save | `Ctrl+S` | `save` |
 | Copy to clipboard | `Ctrl+C` | `copy` |
 | Undo | `Ctrl+Z` | `undo` |
-| Redo | `Ctrl+Shift+Z` | `redo` |
+| Redo | `Ctrl+Y` | `redo` |
 | Settings | `Ctrl+,` | `settings` |
 | Quit | `Ctrl+Q` | `quit` |
 
 Change a binding in the `[keymap]` table of [settings.toml](settings.md).
 An empty text unbinds the command.
-Today only the capture and quit commands have a handler in the window.
+
+The platform's copy keys run the command bound to `Ctrl+C`: `Cmd+C` on macOS, `Ctrl+C` and `Ctrl+Insert` on Windows and Linux.
+The copied image includes the annotations and can be pasted into other applications.
 
 ### Global shortcuts
 
