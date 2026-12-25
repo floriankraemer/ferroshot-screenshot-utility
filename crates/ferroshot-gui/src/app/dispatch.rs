@@ -101,6 +101,7 @@ impl App {
                 let notice = self.flow.save_as(&path);
                 self.announce(ctx, notice.into_iter().collect());
             }
+            Picked::Project(project) => self.recording.open_project(project),
             Picked::Program(program) => {
                 let notice = self.flow.open_with(&program.to_string_lossy());
                 self.announce(ctx, notice.into_iter().collect());

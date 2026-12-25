@@ -5,7 +5,7 @@ use ferroshot_core::settings::recording::RecordingSettings;
 use ferroshot_record::project;
 use std::path::{Path, PathBuf};
 
-const EXTENSION: &str = "mp4";
+pub(super) const EXTENSION: &str = "mp4";
 
 // ponytail: exists-then-create, not reserved; a file made in between by another program would be
 // replaced. Reserving needs the backends to accept an existing empty file.

@@ -7,10 +7,11 @@ use crate::views::export::ExportView;
 use crate::views::record_bar;
 use egui::Context;
 use ferroshot_app::i18n::t;
-use ferroshot_app::recording::{RecordChoice, RecordingEvent, RecordingState};
+use ferroshot_app::recording::{Opened, RecordChoice, RecordingEvent, RecordingState};
 use ferroshot_app::workflow::{Notice, Progress};
 use ferroshot_core::geometry::Monitor;
 use ferroshot_record::{Summary, Target};
+use std::path::PathBuf;
 use std::time::Duration;
 
 impl App {
@@ -79,11 +80,25 @@ impl App {
         }
         let events = self.recording.tick();
         for event in &events {
-            if let RecordingEvent::Saved(summary) = event {
-                self.offer_export(summary);
-            }
+            self.follow_up(event);
         }
         events
+    }
+
+    fn follow_up(&mut self, event: &RecordingEvent) {
+        match event {
+            RecordingEvent::Saved(summary) => self.offer_export(summary),
+            RecordingEvent::ProjectOpened(opened) => self.offer_opened(opened),
+            _ => {}
+        }
+    }
+
+    /// A recording started while the project was being read keeps the screen to itself.
+    fn offer_opened(&mut self, opened: &Opened) {
+        if self.recording.is_idle() && !self.quit_pending {
+            self.show_export(opened.video.clone(), opened.project.clone());
+            self.window.show();
+        }
     }
 
     fn offer_export(&mut self, summary: &Summary) {
@@ -101,13 +116,25 @@ impl App {
         let Some(project) = last.project.clone() else {
             return;
         };
+        self.show_export(last.path.clone(), project);
+    }
+
+    fn show_export(&mut self, video: PathBuf, project: PathBuf) {
         let style = self.recording.settings().clone();
-        self.views.export = Some(ExportView::new(last.path.clone(), project, style));
+        self.views.export = Some(ExportView::new(video, project, style));
+    }
+
+    fn pick_project(&self) {
+        if self.recording.is_idle() {
+            let start = &self.recording.settings().save_dir;
+            self.shell.dialogs().pick_project(start);
+        }
     }
 
     pub(super) fn export_action(&mut self, action: ExportAction) {
         match action {
             ExportAction::Open => self.open_export(),
+            ExportAction::Browse => self.pick_project(),
             ExportAction::Start => self.start_export(),
             ExportAction::Close => self.views.export = None,
         }

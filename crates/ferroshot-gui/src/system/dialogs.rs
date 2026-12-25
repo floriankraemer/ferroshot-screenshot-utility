@@ -12,6 +12,7 @@ pub enum Picked {
     RecordingFolder(PathBuf),
     SaveAs(PathBuf),
     Program(PathBuf),
+    Project(PathBuf),
 }
 
 pub struct Dialogs {
@@ -55,6 +56,14 @@ impl Dialogs {
     pub fn pick_program(&self) {
         let dialog = FileDialog::new().set_title(t("cmd.open_with"));
         self.ask(move || dialog.pick_file().map(Picked::Program));
+    }
+
+    pub fn pick_project(&self, start: &Path) {
+        let dialog = FileDialog::new()
+            .set_title(t("command.open_project"))
+            .set_directory(start)
+            .add_filter(t("record.project_files"), &["ferroshot-project"]);
+        self.ask(move || dialog.pick_file().map(Picked::Project));
     }
 
     pub fn poll(&self) -> Vec<Picked> {

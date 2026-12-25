@@ -56,3 +56,11 @@ fn hours_appear_only_when_there_are_any() {
     assert_eq!(clock_text(Duration::from_secs(5)), "00:05");
     assert_eq!(clock_text(Duration::from_secs(3725)), "1:02:05");
 }
+
+#[test]
+fn an_earlier_recording_project_can_be_opened_while_idle() {
+    let mut harness = harness(model(RecordingState::Idle));
+    harness.get_by_label(t("record.open_project")).click();
+    harness.run();
+    assert_eq!(harness.state(), &vec![Action::Export(ExportAction::Browse)]);
+}

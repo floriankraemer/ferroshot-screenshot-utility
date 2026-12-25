@@ -57,6 +57,8 @@ pub enum RecordAction {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ExportAction {
     Open,
+    /// Asks for the project file of an earlier recording.
+    Browse,
     Start,
     Close,
 }

@@ -316,7 +316,9 @@ impl App {
 impl App {
     /// The recorder's workers and events do not wake the UI, so it looks for itself.
     fn keep_recording_running(&self, ctx: &Context) {
-        let asking = self.views.settings.is_some() && self.recording.devices().is_none();
+        let devices = self.views.settings.is_some() && self.recording.devices().is_none();
+        // Workers do not wake the UI, so their answers are polled.
+        let asking = devices || self.recording.is_opening();
         match self.recording.state() {
             RecordingState::Idle if !asking => {}
             RecordingState::Recording | RecordingState::Paused => {

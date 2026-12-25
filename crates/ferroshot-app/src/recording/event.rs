@@ -1,5 +1,6 @@
 //! What a recording reports, and the notice each report becomes.
 
+use super::open::{OpenError, Opened};
 use crate::i18n::{tn, tr};
 use crate::workflow::Notice;
 use ferroshot_record::{InputAccess, RecordError, Summary};
@@ -25,6 +26,9 @@ pub enum RecordingEvent {
     ExportFailed(RecordError),
     ProjectKept(PathBuf, String),
     DevicesFailed(RecordError),
+    /// The project of an earlier recording was read and can be exported.
+    ProjectOpened(Opened),
+    OpenFailed(OpenError),
 }
 
 pub fn error_message(err: &RecordError) -> String {
@@ -67,6 +71,17 @@ fn input_missing(access: InputAccess) -> Option<Notice> {
     Some(Notice::error(tr(key, &[])))
 }
 
+fn open_failed(error: &OpenError) -> Notice {
+    match error {
+        OpenError::NoVideo(video) => {
+            let path = video.to_string_lossy();
+            Notice::error(tr("record.notice.open_no_video", &[("path", &path)]))
+        }
+        OpenError::TooNew => Notice::error(tr("record.notice.open_too_new", &[])),
+        OpenError::Unreadable(err) => failed("record.notice.open_failed", err),
+    }
+}
+
 impl RecordingEvent {
     pub fn notice(&self) -> Option<Notice> {
         let notice = match self {
@@ -96,6 +111,8 @@ impl RecordingEvent {
                 &[("path", &path.to_string_lossy()), ("reason", why)],
             )),
             Self::DevicesFailed(err) => failed("record.notice.devices_failed", err),
+            Self::ProjectOpened(_) => return None,
+            Self::OpenFailed(error) => open_failed(error),
         };
         Some(notice)
     }

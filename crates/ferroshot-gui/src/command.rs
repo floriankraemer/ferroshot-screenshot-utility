@@ -4,7 +4,7 @@
 //! a catalog key for its title and a default shortcut. A command is either a window shortcut, resolved
 //! into a [`Keymap`] when the settings change, or a global hotkey the operating system delivers.
 
-use crate::action::{Action, RecordAction};
+use crate::action::{Action, ExportAction, RecordAction};
 use eframe::egui::{Context, Event, InputState, Key, KeyboardShortcut, Modifiers};
 use ferroshot_app::editor::Tool;
 use ferroshot_app::hotkey::Hotkey;
@@ -39,6 +39,7 @@ pub enum Command {
     RecordToggle,
     RecordPause,
     RecordKeys,
+    OpenProject,
     GlobalRecordToggle,
     GlobalRecordPause,
     GlobalRecordKeys,
@@ -209,6 +210,12 @@ pub const COMMANDS: &[Def] = &[
         "command.record_keys",
         "ctrl+h",
     ),
+    def(
+        Command::OpenProject,
+        "open_project",
+        "command.open_project",
+        "ctrl+o",
+    ),
     global(
         Command::GlobalRecordToggle,
         "global_record_toggle",
@@ -272,6 +279,7 @@ impl Command {
                 Action::Record(RecordAction::TogglePause)
             }
             Self::RecordKeys | Self::GlobalRecordKeys => Action::Record(RecordAction::ToggleKeys),
+            Self::OpenProject => Action::Export(ExportAction::Browse),
         }
     }
 }

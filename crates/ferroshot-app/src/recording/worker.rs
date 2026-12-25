@@ -1,5 +1,6 @@
 //! The blocking calls into the recorder, each on its own thread. Results come back on a channel.
 
+use super::open::{self, OpenError, Opened};
 use ferroshot_record::{
     AudioDevice, Capabilities, ExportRequest, RecorderBackend, RecorderEvent, Recording,
     RecordingRequest, Result, Summary, project,
@@ -18,6 +19,7 @@ pub enum Finished {
     Exported(Result<PathBuf>),
     Devices(Result<Vec<AudioDevice>>),
     Capabilities(Capabilities),
+    Opened(std::result::Result<Opened, OpenError>),
 }
 
 #[derive(Clone)]
@@ -56,6 +58,10 @@ impl Worker {
 
     pub fn capabilities(&self) {
         self.run(|backend| Finished::Capabilities(backend.capabilities()));
+    }
+
+    pub fn open(&self, project: PathBuf) {
+        self.run(|_| Finished::Opened(open::open(project)));
     }
 
     /// Finalizes the file. The handle lets a quitting application wait for it.

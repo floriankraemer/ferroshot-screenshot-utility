@@ -147,6 +147,10 @@ fn keys(ui: &mut Ui, f: &mut Form) {
     if let Some(reason) = reason {
         ui.weak(t(reason));
     }
+    let access = f.recording.capabilities.map(|c| c.input_events);
+    if access == Some(InputAccess::NeedsPermission) {
+        ui.weak(t("record.settings.needs_permission"));
+    }
     ui.separator();
     wayland_access(ui, f);
 }

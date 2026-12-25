@@ -2,6 +2,7 @@ use super::*;
 use crate::clock::{FixedWallClock, ManualClock};
 use ferroshot_core::naming::DateTimeParts;
 use ferroshot_core::settings::recording::EffectsMode;
+use ferroshot_record::project;
 use ferroshot_record::sys::mock::{MockCall, MockRecorder};
 use std::path::Path;
 use std::time::Instant;
@@ -334,9 +335,95 @@ fn every_event_has_a_translated_notice() {
         RecordingEvent::ExportFailed(RecordError::PermissionDenied("x".into())),
         RecordingEvent::ProjectKept("/p".into(), "x".into()),
         RecordingEvent::DevicesFailed(RecordError::DeviceLost("x".into())),
+        RecordingEvent::OpenFailed(OpenError::NoVideo("/a.mp4".into())),
+        RecordingEvent::OpenFailed(OpenError::TooNew),
+        RecordingEvent::OpenFailed(OpenError::Unreadable(RecordError::Io("x".into()))),
     ];
     for event in events {
         let text = event.notice().unwrap().text;
         assert!(!text.contains('{') && !text.contains("record."), "{text}");
+    }
+}
+
+/// Writes a project file and, if wanted, its video, then opens the project.
+fn open(rig: &mut Rig, header: &str, video: bool) -> RecordingEvent {
+    let project = rig.dir.path().join("Earlier.ferroshot-project");
+    std::fs::write(&project, header).unwrap();
+    if video {
+        std::fs::write(project.with_extension("mp4"), b"video").unwrap();
+    }
+    rig.session.open_project(project);
+    assert!(rig.session.is_opening());
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        assert!(Instant::now() < deadline);
+        if let Some(event) = rig.session.tick().pop() {
+            assert!(!rig.session.is_opening());
+            return event;
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+fn header(version: u32) -> String {
+    format!("{{\"version\":{version},\"width\":640,\"height\":480,\"fps\":30,\"scale\":1.0}}\n")
+}
+
+#[test]
+fn the_project_of_an_earlier_run_is_opened_with_its_video() {
+    let mut rig = rig();
+    let event = open(&mut rig, &header(project::VERSION), true);
+    let project = rig.dir.path().join("Earlier.ferroshot-project");
+    let video = project::path_for(&project.with_extension("mp4"));
+    assert_eq!(video, project);
+    let opened = Opened {
+        video: project.with_extension("mp4"),
+        project,
+    };
+    assert_eq!(event, RecordingEvent::ProjectOpened(opened));
+}
+
+#[test]
+fn a_project_without_its_video_is_refused() {
+    let mut rig = rig();
+    let event = open(&mut rig, &header(project::VERSION), false);
+    let video = rig.dir.path().join("Earlier.mp4");
+    let error = OpenError::NoVideo(video);
+    assert_eq!(event, RecordingEvent::OpenFailed(error));
+}
+
+#[test]
+fn a_project_of_a_newer_version_is_told_apart() {
+    let mut rig = rig();
+    let event = open(&mut rig, &header(project::VERSION + 1), true);
+    assert_eq!(event, RecordingEvent::OpenFailed(OpenError::TooNew));
+}
+
+#[test]
+fn a_file_that_is_no_project_is_refused() {
+    let mut rig = rig();
+    let event = open(&mut rig, "not a project\n", true);
+    assert!(matches!(
+        event,
+        RecordingEvent::OpenFailed(OpenError::Unreadable(_))
+    ));
+}
+
+#[test]
+fn a_missing_permission_is_reported_for_keys_only() {
+    let caps = Capabilities {
+        hardware_encoder: true,
+        window_target: true,
+        input_events: InputAccess::NeedsPermission,
+    };
+    let missing = RecordingEvent::InputMissing(InputAccess::NeedsPermission);
+    for (keys, expected) in [(false, false), (true, true)] {
+        let mut rig = rig_with(MockRecorder::default(), |s| {
+            s.recording.keys.show = keys;
+            s.recording.cursor.click_sound = true;
+        });
+        rig.session.receive(Finished::Capabilities(caps));
+        rig.session.start(Target::Monitor(0));
+        assert_eq!(rig.session.tick().contains(&missing), expected);
     }
 }

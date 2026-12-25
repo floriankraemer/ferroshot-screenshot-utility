@@ -8,6 +8,7 @@
 mod choice;
 mod event;
 mod files;
+mod open;
 mod phase;
 mod worker;
 
@@ -17,6 +18,7 @@ mod tests;
 pub use choice::RecordChoice;
 pub use event::{RecordingEvent, error_message};
 pub use files::name_preview;
+pub use open::{OpenError, Opened};
 pub use phase::RecordingState;
 use phase::{Countdown, Live, Phase};
 
@@ -48,6 +50,7 @@ pub struct RecordingSession {
     devices: Option<Arc<[AudioDevice]>>,
     last: Option<Summary>,
     dropped_reported: bool,
+    opening: usize,
     queued: Vec<RecordingEvent>,
 }
 
@@ -76,6 +79,7 @@ impl RecordingSession {
             devices: None,
             last: None,
             dropped_reported: false,
+            opening: 0,
             queued: Vec::new(),
         }
     }
@@ -157,6 +161,16 @@ impl RecordingSession {
         self.worker.devices();
     }
 
+    /// Reads the project of an earlier recording; the result arrives with [`Self::tick`].
+    pub fn open_project(&mut self, project: PathBuf) {
+        self.opening += 1;
+        self.worker.open(project);
+    }
+
+    pub fn is_opening(&self) -> bool {
+        self.opening > 0
+    }
+
     /// Counts down the capture delay, at least long enough for the window to get out of the way.
     pub fn start(&mut self, target: Target) {
         if !self.is_idle() {
@@ -174,11 +188,13 @@ impl RecordingSession {
     /// Effects that would be silently missing are announced.
     fn report_missing_input(&mut self) {
         let recording = &self.settings.recording;
-        let wanted =
-            recording.keys.show || recording.cursor.click_animation || recording.cursor.click_sound;
         let Some(access) = self.capabilities.map(|caps| caps.input_events) else {
             return;
         };
+        // The system permission only guards the keyboard, clicks work without it.
+        let clicks = access != InputAccess::NeedsPermission
+            && (recording.cursor.click_animation || recording.cursor.click_sound);
+        let wanted = recording.keys.show || clicks;
         let opted_in = access == InputAccess::NeedsOptIn && recording.wayland_input_access;
         if wanted && !opted_in && access != InputAccess::Available {
             self.queued.push(RecordingEvent::InputMissing(access));
@@ -371,6 +387,7 @@ impl RecordingSession {
             Finished::Exported(result) => self.on_exported(result),
             Finished::Devices(result) => self.on_devices(result),
             Finished::Capabilities(found) => self.capabilities = Some(found),
+            Finished::Opened(result) => self.on_opened(result),
         }
     }
 
@@ -428,6 +445,14 @@ impl RecordingSession {
         if let Some(project) = delete {
             self.delete_project(project);
         }
+    }
+
+    fn on_opened(&mut self, result: Result<Opened, OpenError>) {
+        self.opening = self.opening.saturating_sub(1);
+        self.queued.push(match result {
+            Ok(opened) => RecordingEvent::ProjectOpened(opened),
+            Err(err) => RecordingEvent::OpenFailed(err),
+        });
     }
 
     fn delete_project(&mut self, project: PathBuf) {

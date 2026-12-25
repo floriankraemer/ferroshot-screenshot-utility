@@ -310,3 +310,43 @@ fn the_opt_in_is_off_where_it_is_not_needed() {
     assert!(!disabled(&harness, t("record.settings.show_keys")));
     assert!(disabled(&harness, t("record.settings.wayland_access")));
 }
+
+#[test]
+fn a_missing_permission_leaves_the_click_effects_available() {
+    let harness = recording_harness(known(InputAccess::NeedsPermission));
+    assert!(!disabled(&harness, t("record.settings.click_sound")));
+    assert!(!disabled(&harness, t("record.settings.click_animation")));
+    let note = t("record.settings.needs_permission");
+    assert!(harness.query_by_label(note).is_some());
+}
+
+fn system_devices(names: &[&str]) -> RecordingInfo {
+    let devices: Vec<AudioDevice> = names
+        .iter()
+        .map(|name| AudioDevice {
+            id: (*name).into(),
+            name: (*name).into(),
+            kind: AudioKind::System,
+        })
+        .collect();
+    RecordingInfo {
+        devices: Some(devices.into()),
+        ..known(InputAccess::Available)
+    }
+}
+
+#[test]
+fn a_single_system_device_is_named_by_the_catalog() {
+    let harness = recording_harness(system_devices(&["Backend name"]));
+    let label = t("record.settings.system_audio_only");
+    assert!(harness.query_by_label(label).is_some());
+}
+
+#[test]
+fn several_system_devices_keep_their_names_apart() {
+    let harness = recording_harness(system_devices(&["Speakers", "Headset"]));
+    for name in ["Speakers", "Headset"] {
+        let label = tr("record.settings.system_audio", &[("name", name)]);
+        assert!(harness.query_by_label(&label).is_some());
+    }
+}

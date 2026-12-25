@@ -348,3 +348,38 @@ fn a_region_recording_starts_after_the_region_is_selected() {
     run_until_recording_is(&mut rig, RecordingState::Recording);
     assert!(rig.app.flow.editor().is_none());
 }
+
+/// Opens a project of an earlier run and waits for the answer of the worker.
+fn open_project(rig: &mut Rig, video: bool) {
+    let folder = rig.dir.path().join("videos");
+    std::fs::create_dir_all(&folder).unwrap();
+    let project = folder.join("Earlier.ferroshot-project");
+    let header = r#"{"version":1,"width":640,"height":480,"fps":30,"scale":1.0}"#;
+    std::fs::write(&project, format!("{header}\n")).unwrap();
+    if video {
+        std::fs::write(project.with_extension("mp4"), b"video").unwrap();
+    }
+    rig.app.recording.open_project(project);
+    let deadline = Instant::now() + std::time::Duration::from_secs(5);
+    while rig.app.recording.is_opening() {
+        assert!(Instant::now() < deadline);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        rig.logic();
+    }
+}
+
+#[test]
+fn an_opened_project_is_offered_for_export() {
+    let mut rig = rig(AfterCapture::OpenEditor, false);
+    open_project(&mut rig, true);
+    let view = rig.app.views.export.as_ref().unwrap();
+    assert!(view.video.ends_with("Earlier.mp4"));
+    assert!(!view.delete_project);
+}
+
+#[test]
+fn a_project_without_video_opens_no_dialog() {
+    let mut rig = rig(AfterCapture::OpenEditor, false);
+    open_project(&mut rig, false);
+    assert!(rig.app.views.export.is_none());
+}

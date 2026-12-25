@@ -41,23 +41,28 @@ fn audio(ui: &mut Ui, f: &mut Form) {
     tracks(ui, settings, click_sound);
 }
 
-fn device_label(device: &AudioDevice) -> String {
+/// The backend names system audio in English, so a single such device is named by the catalog.
+fn device_label(device: &AudioDevice, only_system: bool) -> String {
     let key = match device.kind {
         AudioKind::Microphone => "record.settings.microphone",
+        AudioKind::System if only_system => {
+            return t("record.settings.system_audio_only").to_owned();
+        }
         AudioKind::System => "record.settings.system_audio",
     };
     tr(key, &[("name", &device.name)])
 }
 
 fn device_list(ui: &mut Ui, settings: &mut AudioSettings, devices: &[AudioDevice]) {
+    let systems = devices.iter().filter(|d| d.kind == AudioKind::System);
+    let only_system = systems.count() == 1;
     for device in devices {
-        device_row(
-            ui,
-            settings,
-            &device.id,
-            &device_label(device),
-            &device.name,
-        );
+        let label = device_label(device, only_system);
+        let name = match device.kind {
+            AudioKind::Microphone => &device.name,
+            AudioKind::System => &label,
+        };
+        device_row(ui, settings, &device.id, &label, name);
     }
     let missing: Vec<String> = settings
         .devices

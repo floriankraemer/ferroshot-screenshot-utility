@@ -50,6 +50,9 @@ fn idle(ui: &mut Ui, model: &Model, actions: &mut Vec<Action>) {
         actions.push(Action::Record(RecordAction::Toggle));
     }
     target_picker(ui, model, actions);
+    if icons::button(ui, Icon::OpenFolder, t("record.open_project")).clicked() {
+        actions.push(Action::Export(ExportAction::Browse));
+    }
     if model.exportable && ui.button(t("record.open_export")).clicked() {
         actions.push(Action::Export(ExportAction::Open));
     }
