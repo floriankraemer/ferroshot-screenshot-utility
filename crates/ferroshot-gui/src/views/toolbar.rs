@@ -1,6 +1,6 @@
 //! The strip above the preview: what to capture, the delay, the capture options and the button that starts it.
 
-use super::CONTENT_PADDING;
+use super::{CONTENT_PADDING, record_bar};
 use crate::action::{Action, Options};
 use crate::icons::{self, Icon};
 use egui::{ComboBox, DragValue, Frame, Margin, Ui};
@@ -11,6 +11,7 @@ use ferroshot_core::settings::MAX_DELAY_MS;
 pub struct Model {
     pub mode: ModeChoice,
     pub options: Options,
+    pub record: record_bar::Model,
 }
 
 pub fn show(ui: &mut Ui, model: &Model) -> Vec<Action> {
@@ -27,6 +28,8 @@ pub fn show(ui: &mut Ui, model: &Model) -> Vec<Action> {
                 delay(ui, &mut options);
             });
             ui.horizontal_wrapped(|ui| switches(ui, &mut options));
+            ui.separator();
+            record_bar::show(ui, &model.record, &mut actions);
         });
     if options != model.options {
         actions.push(Action::SetOptions(options));

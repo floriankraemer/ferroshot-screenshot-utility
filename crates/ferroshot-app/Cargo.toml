@@ -8,12 +8,16 @@ repository.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
+[features]
+gstreamer = ["ferroshot-record/gstreamer"]
+
 [dependencies]
 image = { version = "0.25.10", default-features = false }
 jiff = { version = "1.0.3", features = ["std", "tz-system"] }
 log = { version = "0.4.35", features = ["std"] }
 open = "5.4.5"
 ferroshot-core = { path = "../ferroshot-core" }
+ferroshot-record = { path = "../ferroshot-record" }
 serde = { version = "1.0.229", features = ["derive"] }
 sys-locale = "0.3.2"
 toml = "1.2.3"

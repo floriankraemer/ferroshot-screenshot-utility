@@ -9,6 +9,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 #[derive(Debug, PartialEq, Eq)]
 pub enum Picked {
     SaveFolder(PathBuf),
+    RecordingFolder(PathBuf),
     SaveAs(PathBuf),
     Program(PathBuf),
 }
@@ -34,6 +35,13 @@ impl Dialogs {
             .set_title(t("settings.save_dir"))
             .set_directory(start);
         self.ask(move || dialog.pick_folder().map(Picked::SaveFolder));
+    }
+
+    pub fn pick_recording_folder(&self, start: &Path) {
+        let dialog = FileDialog::new()
+            .set_title(t("record.settings.save_dir"))
+            .set_directory(start);
+        self.ask(move || dialog.pick_folder().map(Picked::RecordingFolder));
     }
 
     pub fn save_as(&self, folder: &Path, name: &str) {

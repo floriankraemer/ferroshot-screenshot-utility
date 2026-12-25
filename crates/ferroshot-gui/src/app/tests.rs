@@ -1,5 +1,5 @@
 use super::*;
-use crate::action::Action;
+use crate::action::{Action, RecordAction};
 use ferroshot_app::clock::{FixedWallClock, SystemClock};
 use ferroshot_app::output::{Launcher, Output, OutputError};
 use ferroshot_app::session::Session;
@@ -7,6 +7,7 @@ use ferroshot_app::{ClipboardError, ClipboardSink};
 use ferroshot_core::capture::sys::mock::MockBackend;
 use ferroshot_core::naming::DateTimeParts;
 use ferroshot_core::settings::{AfterCapture, Settings};
+use ferroshot_record::sys::mock::MockRecorder;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -47,11 +48,12 @@ fn rig(after: AfterCapture, start_hidden: bool) -> Rig {
 
 fn rig_with(clipboard: Box<dyn ClipboardSink>, after: AfterCapture, start_hidden: bool) -> Rig {
     let dir = tempfile::tempdir().unwrap();
-    let settings = Settings {
+    let mut settings = Settings {
         save_dir: dir.path().join("shots"),
         after_capture: after,
         ..Settings::default()
     };
+    settings.recording.save_dir = dir.path().join("videos");
     let output = Output::new(
         clipboard,
         Box::new(Nothing),
@@ -64,14 +66,28 @@ fn rig_with(clipboard: Box<dyn ClipboardSink>, after: AfterCapture, start_hidden
             second: 5,
         })),
     );
-    let session = Session::new(Box::new(MockBackend::single()), settings);
+    let session = Session::new(Box::new(MockBackend::single()), settings.clone());
     let flow = Workflow::new(session, output, Arc::new(SystemClock::default()));
     let ctx = Context::default();
     let config = Config {
         settings_path: Some(dir.path().join("settings.toml")),
         start_hidden,
+        portal_picks_source: false,
     };
-    let app = App::new(&ctx, flow, Shell::detached(&ctx), config);
+    let recording = RecordingSession::new(
+        Box::new(MockRecorder::default()),
+        settings,
+        Box::new(FixedWallClock(DateTimeParts {
+            year: 2026,
+            month: 1,
+            day: 2,
+            hour: 3,
+            minute: 4,
+            second: 5,
+        })),
+        Arc::new(SystemClock::default()),
+    );
+    let app = App::new(&ctx, flow, recording, Shell::detached(&ctx), config);
     Rig {
         ctx,
         app,
@@ -278,4 +294,57 @@ fn undo_and_tool_actions_reach_the_editor() {
     );
     rig.act(Action::Undo);
     rig.act(Action::Redo);
+}
+
+fn run_until_recording_is(rig: &mut Rig, state: RecordingState) {
+    let deadline = Instant::now() + std::time::Duration::from_secs(5);
+    while Instant::now() < deadline {
+        rig.logic();
+        if rig.app.recording.state() == state {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    panic!("{state:?} was not reached");
+}
+
+#[test]
+fn recording_takes_the_window_out_of_the_way_until_it_is_saved() {
+    let mut rig = rig(AfterCapture::OpenEditor, false);
+    rig.act(Action::Record(RecordAction::Toggle));
+    run_until_recording_is(&mut rig, RecordingState::Recording);
+    assert!(!rig.app.window.is_visible());
+    rig.act(Action::Record(RecordAction::Toggle));
+    run_until_recording_is(&mut rig, RecordingState::Idle);
+    assert!(rig.app.window.is_visible());
+    assert!(rig.app.recording.last().unwrap().path.exists());
+}
+
+#[test]
+fn quitting_while_recording_saves_first() {
+    let mut rig = rig(AfterCapture::OpenEditor, false);
+    rig.act(Action::Record(RecordAction::Toggle));
+    run_until_recording_is(&mut rig, RecordingState::Recording);
+    rig.act(Action::Quit);
+    assert!(!rig.app.window.is_quitting());
+    run_until_recording_is(&mut rig, RecordingState::Idle);
+    assert!(rig.app.window.is_quitting());
+    assert!(rig.app.recording.last().unwrap().path.exists());
+}
+
+#[test]
+fn a_region_recording_starts_after_the_region_is_selected() {
+    let mut rig = rig(AfterCapture::OpenEditor, false);
+    rig.act(Action::Record(RecordAction::Choose(RecordChoice::Region)));
+    rig.act(Action::Record(RecordAction::Toggle));
+    let deadline = Instant::now() + std::time::Duration::from_secs(5);
+    while rig.app.flow.progress() != Progress::Selecting {
+        assert!(Instant::now() < deadline);
+        rig.logic();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let region = ferroshot_core::geometry::Rect::new(10, 10, 100, 50);
+    rig.act(Action::ConfirmRegion(region));
+    run_until_recording_is(&mut rig, RecordingState::Recording);
+    assert!(rig.app.flow.editor().is_none());
 }

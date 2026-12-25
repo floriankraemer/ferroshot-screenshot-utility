@@ -12,6 +12,9 @@ rust-version.workspace = true
 name = "ferroshot-gui"
 path = "src/main.rs"
 
+[features]
+gstreamer = ["ferroshot-record/gstreamer"]
+
 [dependencies]
 arboard = { version = "3.7.0", default-features = false, features = ["image-data", "wayland-data-control"] }
 eframe = "0.38.0"
@@ -25,6 +28,7 @@ notify-rust = "4.19.0"
 rfd = "0.18.0"
 ferroshot-app = { path = "../ferroshot-app" }
 ferroshot-core = { path = "../ferroshot-core" }
+ferroshot-record = { path = "../ferroshot-record" }
 serde = { version = "1.0.229", features = ["derive"] }
 toml = "1.2.3"
 

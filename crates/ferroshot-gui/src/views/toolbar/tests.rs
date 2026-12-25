@@ -1,6 +1,8 @@
 use super::*;
+use crate::views::record_bar;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
+use ferroshot_app::recording::{RecordChoice, RecordingState};
 
 fn options() -> Options {
     Options {
@@ -17,6 +19,17 @@ fn harness(options: Options) -> Harness<'static, Vec<Action>> {
     let mut model = Model {
         mode: ModeChoice::FullScreen,
         options,
+        record: record_bar::Model {
+            state: RecordingState::Idle,
+            choice: RecordChoice::default(),
+            monitors: Vec::new(),
+            window_target: true,
+            elapsed: Default::default(),
+            remaining: Default::default(),
+            keys_visible: None,
+            export_progress: 0.0,
+            exportable: false,
+        },
     };
     Harness::new_ui_state(
         move |ui, raised: &mut Vec<Action>| {

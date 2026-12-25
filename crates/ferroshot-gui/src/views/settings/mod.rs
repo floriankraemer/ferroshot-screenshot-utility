@@ -2,18 +2,22 @@
 //! Changes apply as they are made; the app stores them.
 
 mod appearance;
+mod audio;
 mod capture;
 mod form;
 mod general;
 mod group;
+mod recording;
 mod registry;
 mod save;
 mod shortcuts;
+pub mod style;
 mod tab;
 
 use super::CONTENT_PADDING;
 use crate::action::Action;
 use crate::theme;
+use crate::views::effects_preview::EffectsPreview;
 use egui::{
     Align, Align2, Button, CentralPanel, Context, Frame, Key, Layout, Margin, Modifiers, Panel,
     RichText, ScrollArea, TextEdit, Ui, ViewportBuilder, ViewportId, vec2,
@@ -21,8 +25,8 @@ use egui::{
 use ferroshot_app::i18n::{t, tr};
 use ferroshot_core::settings::Settings;
 use form::{category_row, group_box, title};
-use group::Typed;
-use group::{Form, Group};
+pub use group::RecordingInfo;
+use group::{Form, Group, Typed};
 use registry::GROUPS;
 use std::path::PathBuf;
 use tab::Tab;
@@ -53,6 +57,8 @@ pub struct SettingsView {
     query: String,
     typed: Typed,
     global_hotkeys: bool,
+    recording: RecordingInfo,
+    preview: EffectsPreview,
 }
 
 impl SettingsView {
@@ -65,7 +71,17 @@ impl SettingsView {
             tab: Tab::General,
             query: String::new(),
             global_hotkeys,
+            recording: RecordingInfo::default(),
+            preview: EffectsPreview::default(),
         }
+    }
+
+    pub fn set_recording_info(&mut self, info: RecordingInfo) {
+        self.recording = info;
+    }
+
+    pub fn set_recording_dir(&mut self, dir: PathBuf) {
+        self.draft.recording.save_dir = dir;
     }
 
     pub fn settings(&self) -> &Settings {
@@ -179,6 +195,8 @@ impl SettingsView {
             typed: &mut self.typed,
             actions,
             global_hotkeys: self.global_hotkeys,
+            recording: &self.recording,
+            preview: &mut self.preview,
         };
         for group in groups {
             let heading = heading(group, searching);

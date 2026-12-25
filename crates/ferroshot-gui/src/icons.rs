@@ -47,6 +47,9 @@ pub enum Icon {
     Apply,
     Cancel,
     Revert,
+    Record,
+    Stop,
+    Refresh,
 }
 
 impl Icon {
@@ -68,7 +71,7 @@ impl Icon {
     }
 
     #[cfg(test)]
-    const ALL: [Icon; 29] = [
+    const ALL: [Icon; 32] = [
         Self::Camera,
         Self::Save,
         Self::SaveAs,
@@ -98,6 +101,9 @@ impl Icon {
         Self::Apply,
         Self::Cancel,
         Self::Revert,
+        Self::Record,
+        Self::Stop,
+        Self::Refresh,
     ];
 
     fn svg(self) -> &'static str {
@@ -136,6 +142,9 @@ impl Icon {
             Self::Apply => lucide!("check"),
             Self::Cancel => lucide!("x"),
             Self::Revert => lucide!("rotate-ccw"),
+            Self::Record => lucide!("circle"),
+            Self::Stop => lucide!("square"),
+            Self::Refresh => lucide!("refresh-cw"),
         }
     }
 }
@@ -182,7 +191,7 @@ fn tinted(ui: &Ui, icon: Icon, size_pt: f32) -> Image<'static> {
 }
 
 /// The icon `size_pt` points wide, sharp at the current pixel density.
-fn image(ctx: &Context, icon: Icon, size_pt: f32) -> Image<'static> {
+pub fn image(ctx: &Context, icon: Icon, size_pt: f32) -> Image<'static> {
     let px = (size_pt * ctx.pixels_per_point()).round().max(1.0) as u32;
     let id = textures(ctx).get(ctx, icon, px);
     Image::from_texture(SizedTexture::new(id, vec2(size_pt, size_pt)))

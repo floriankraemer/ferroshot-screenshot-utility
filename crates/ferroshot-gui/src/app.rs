@@ -1,6 +1,7 @@
 //! The application: owns the capture workflow and the view states and executes the actions the views raise.
 
 mod dispatch;
+mod record;
 mod shell;
 mod window;
 
@@ -11,21 +12,26 @@ use crate::command::Keymap;
 use crate::system::notify;
 use crate::theme;
 use crate::views::editor::EditorViewState;
+use crate::views::export::ExportView;
 use crate::views::main_window::{self, Targets};
 use crate::views::notifications::Toasts;
 use crate::views::overlay::{self, OverlayViewState};
-use crate::views::settings::SettingsView;
+use crate::views::settings::{RecordingInfo, SettingsView};
 use crate::views::{click_catcher, toolbar};
 use eframe::egui::{CentralPanel, Color32, Context, Frame, Panel, Ui, ViewportCommand};
 use ferroshot_app::i18n::{Language, t, tn};
 use ferroshot_app::mode::ModeChoice;
+use ferroshot_app::recording::{RecordChoice, RecordingSession, RecordingState};
 use ferroshot_app::workflow::{Notice, Progress, Workflow};
+use ferroshot_core::geometry::Monitor;
 use std::path::PathBuf;
 use std::time::Duration;
 use window::Window;
 
 /// How often a capture in progress is looked at while the window is hidden.
 const PENDING_TICK: Duration = Duration::from_millis(50);
+/// How often a running recording is looked at, which is also how often the elapsed time moves.
+const RECORDING_TICK: Duration = Duration::from_millis(200);
 /// A countdown at least this long is announced, because the hidden window shows nothing.
 const ANNOUNCE_COUNTDOWN_MS: u64 = 2000;
 
@@ -33,17 +39,26 @@ pub struct Config {
     /// Where the settings are stored; `None` keeps them in memory.
     pub settings_path: Option<PathBuf>,
     pub start_hidden: bool,
+    /// Wayland: the system dialog picks what is recorded, and listing monitors would take a screenshot.
+    pub portal_picks_source: bool,
 }
 
 struct Views {
     editor: EditorViewState,
     overlay: OverlayViewState,
     settings: Option<SettingsView>,
+    export: Option<ExportView>,
     toasts: Toasts,
 }
 
 pub struct App {
     flow: Workflow,
+    recording: RecordingSession,
+    /// What the record button and its shortcuts record.
+    choice: RecordChoice,
+    monitors: Vec<Monitor>,
+    portal_picks_source: bool,
+    quit_pending: bool,
     keymap: Keymap,
     shell: Shell,
     window: Window,
@@ -58,10 +73,22 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(ctx: &Context, flow: Workflow, shell: Shell, config: Config) -> Self {
+    pub fn new(
+        ctx: &Context,
+        flow: Workflow,
+        recording: RecordingSession,
+        shell: Shell,
+        config: Config,
+    ) -> Self {
+        recording.refresh_capabilities();
         let keymap = Keymap::resolve(&flow.settings().keymap);
         let mut app = Self {
             flow,
+            recording,
+            choice: RecordChoice::default(),
+            monitors: Vec::new(),
+            portal_picks_source: config.portal_picks_source,
+            quit_pending: false,
             keymap,
             shell,
             window: Window::new(!config.start_hidden),
@@ -69,6 +96,7 @@ impl App {
                 editor: EditorViewState::new(),
                 overlay: OverlayViewState::new(),
                 settings: None,
+                export: None,
                 toasts: Toasts::default(),
             },
             settings_path: config.settings_path,
@@ -132,16 +160,21 @@ impl App {
 
     fn handle_close_request(&mut self, ctx: &Context) {
         let requested = ctx.input(|input| input.viewport().close_requested());
-        if !requested || self.window.is_quitting() || !self.shell.has_tray() {
+        if !requested || self.window.is_quitting() {
             return;
         }
-        ctx.send_viewport_cmd(ViewportCommand::CancelClose);
-        self.window.hide();
+        if self.shell.has_tray() {
+            ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+            self.window.hide();
+        } else if !self.recording.is_idle() {
+            ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+            self.quit(ctx);
+        }
     }
 
     /// With the window hidden and no tray to bring it back, nothing is left to wait for.
     fn quit_when_nothing_remains(&mut self, ctx: &Context) {
-        let idle = self.flow.progress() == Progress::Idle;
+        let idle = self.flow.progress() == Progress::Idle && self.recording.is_idle();
         if idle && !self.window.wants_to_be_shown() && !self.shell.has_tray() {
             self.window.quit(ctx);
         }
@@ -152,6 +185,7 @@ impl App {
         let bar = toolbar::Model {
             mode: ModeChoice::of(&self.flow.mode()),
             options: Options::of(settings),
+            record: self.record_model(),
         };
         let targets = Targets {
             capture: self.flow.editor().is_some(),
@@ -192,12 +226,23 @@ impl App {
                 }
             }
             Progress::WaitingForClick => actions.extend(click_catcher::show(ctx)),
-            Progress::Idle => {
-                if let Some(settings) = &mut self.views.settings {
-                    actions.extend(settings.show(ctx));
-                }
-            }
+            Progress::Idle => actions.extend(self.draw_dialogs(ctx)),
             _ => {}
+        }
+        actions
+    }
+
+    fn draw_dialogs(&mut self, ctx: &Context) -> Vec<Action> {
+        let mut actions = Vec::new();
+        if let Some(settings) = &mut self.views.settings {
+            settings.set_recording_info(RecordingInfo {
+                capabilities: self.recording.capabilities(),
+                devices: self.recording.devices(),
+            });
+            actions.extend(settings.show(ctx));
+        }
+        if let Some(export) = &mut self.views.export {
+            actions.extend(export.show(ctx, self.recording.export_progress()));
         }
         actions
     }
@@ -220,6 +265,7 @@ impl eframe::App for App {
         let mut notices = std::mem::take(&mut self.pending);
         notices.extend(self.flow.tick());
         self.announce(ctx, notices);
+        let recorded = self.tick_recording();
         self.announce_countdown();
         self.restart_overlay_on_change();
         if self.flow.take_editor_opened() {
@@ -227,11 +273,14 @@ impl eframe::App for App {
             self.window.show();
         }
         if self.flow.take_quit() {
-            self.window.quit(ctx);
+            self.quit(ctx);
         }
         self.handle_close_request(ctx);
         let progress = self.flow.progress();
-        self.window.sync(ctx, progress);
+        let recording = self.recording.wants_window_out_of_the_way();
+        self.window.sync(ctx, progress, recording);
+        self.announce_recording(ctx, &recorded);
+        self.quit_when_finalized(ctx);
         self.quit_when_nothing_remains(ctx);
         self.keep_running(ctx, progress);
     }
@@ -255,11 +304,25 @@ impl eframe::App for App {
 impl App {
     fn keep_running(&self, ctx: &Context, progress: Progress) {
         if progress == Progress::Idle {
-            return;
+            return self.keep_recording_running(ctx);
         }
         ctx.request_repaint_after(PENDING_TICK);
         if window::needs_paint_while_hidden(progress) {
             ctx.send_viewport_cmd(ViewportCommand::RequestPaintWhileHidden);
+        }
+    }
+}
+
+impl App {
+    /// The recorder's workers and events do not wake the UI, so it looks for itself.
+    fn keep_recording_running(&self, ctx: &Context) {
+        let asking = self.views.settings.is_some() && self.recording.devices().is_none();
+        match self.recording.state() {
+            RecordingState::Idle if !asking => {}
+            RecordingState::Recording | RecordingState::Paused => {
+                ctx.request_repaint_after(RECORDING_TICK);
+            }
+            _ => ctx.request_repaint_after(PENDING_TICK),
         }
     }
 }
