@@ -5,7 +5,7 @@
 //! into a [`Keymap`] when the settings change, or a global hotkey the operating system delivers.
 
 use crate::action::Action;
-use eframe::egui::{Context, Key, KeyboardShortcut, Modifiers};
+use eframe::egui::{Context, Event, InputState, Key, KeyboardShortcut, Modifiers};
 use ferroshot_app::editor::Tool;
 use ferroshot_app::hotkey::Hotkey;
 use ferroshot_app::mode::ModeChoice;
@@ -363,10 +363,34 @@ impl Keymap {
         ctx.input_mut(|input| {
             self.bindings
                 .iter()
-                .find(|(shortcut, _)| input.consume_shortcut(shortcut))
+                .find(|(shortcut, _)| consume(input, shortcut))
                 .map(|(_, command)| *command)
         })
     }
+}
+
+/// The window backend turns the platform's copy and cut keys into events of their own, so no key press
+/// arrives for them. Ctrl+Insert is such a copy key too, but the backend only knows it on Windows.
+fn consume(input: &mut InputState, shortcut: &KeyboardShortcut) -> bool {
+    if input.consume_shortcut(shortcut) {
+        return true;
+    }
+    if shortcut.modifiers != Modifiers::COMMAND {
+        return false;
+    }
+    match shortcut.logical_key {
+        Key::C => {
+            consume_event(input, &Event::Copy) || input.consume_key(Modifiers::COMMAND, Key::Insert)
+        }
+        Key::X => consume_event(input, &Event::Cut),
+        _ => false,
+    }
+}
+
+fn consume_event(input: &mut InputState, wanted: &Event) -> bool {
+    let before = input.events.len();
+    input.events.retain(|event| event != wanted);
+    input.events.len() != before
 }
 
 #[cfg(test)]
