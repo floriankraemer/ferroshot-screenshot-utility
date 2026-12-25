@@ -105,7 +105,7 @@ Shortcuts apply inside the Ferroshot window.
 | Save | `Ctrl+S` | `save` |
 | Copy to clipboard | `Ctrl+C` | `copy` |
 | Undo | `Ctrl+Z` | `undo` |
-| Redo | `Ctrl+Shift+Z` | `redo` |
+| Redo | `Ctrl+Y` | `redo` |
 | Settings | `Ctrl+,` | `settings` |
 | Quit | `Ctrl+Q` | `quit` |
 
