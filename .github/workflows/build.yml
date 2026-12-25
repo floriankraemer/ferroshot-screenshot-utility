@@ -69,6 +69,9 @@ jobs:
       - name: Smoke test
         run: |
           set -eu
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 libpipewire-0.3-0
           test -n "$FERROSHOT_GIT_HASH" && [ "$FERROSHOT_GIT_HASH" != unknown ]
           grep -qa "$FERROSHOT_GIT_HASH" dist/linux/ferroshot-gui
           [ "$(dist/linux/ferroshot --version)" = "ferroshot $VERSION" ]

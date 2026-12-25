@@ -79,7 +79,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libwayland-dev libwayland-client0 \
         libx11-dev libxcursor-dev libxi-dev libxrandr-dev libxcb1-dev \
         libgl1 libgl1-mesa-dri libegl1 \
-        xvfb xauth x11-xserver-utils imagemagick xxd \
+        xvfb xauth x11-xserver-utils xdotool imagemagick xxd \
+        libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libpipewire-0.3-dev libclang-dev \
+        gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+        gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-gl \
+        gstreamer1.0-pipewire gstreamer1.0-pulseaudio \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 2000 cargocache \
     && mkdir -p /usr/local/cargo/registry /sccache \
@@ -103,7 +107,7 @@ ENV FERROSHOT_GIT_HASH=$FERROSHOT_GIT_HASH FERROSHOT_BUILD_DATE=$FERROSHOT_BUILD
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/sccache \
     --mount=type=cache,id=ferroshot-target-linux,target=/workspace/target \
-    cargo build --release --locked -p ferroshot-gui -p ferroshot-cli \
+    cargo build --release --locked -p ferroshot-gui -p ferroshot-cli --features ferroshot-gui/gstreamer \
     && mkdir -p /out && cp target/release/ferroshot-gui target/release/ferroshot /out/
 
 FROM scratch AS linux-artifact
