@@ -4,6 +4,7 @@ Ferroshot copies the functions of KDE Spectacle.
 The Status column tells where each function stands today:
 
 - **Done**: implemented, tested and reachable by the user.
+- **Implemented**: built and reachable, but not yet run on real hardware.
 
 ## Capture modes
 
@@ -90,6 +91,19 @@ The default template is `Screenshot_%Y%M%D_%H%m%S`.
 
 An unknown field stays as written.
 
+## Screen recording
+
+[Screen recording](recording.md) explains how to use these.
+
+| Function | Status |
+| --- | --- |
+| Record a monitor, a region or the active window to MP4 (H.264, AAC), 30 or 60 fps | Implemented; no single window on X11 |
+| Pause, resume, stop from the window, the tray or global shortcuts | Implemented; no global shortcuts on Wayland |
+| Pointer halo, click animation, click sound | Implemented |
+| Pressed keys as keycaps, with a filter and a pause shortcut | Implemented, off by default |
+| Microphones and system audio, mixed or one track per device | Implemented |
+| Effects drawn into the video, or kept as a layer and exported later | Implemented |
+
 ## Shortcuts
 
 Shortcuts apply inside the Ferroshot window.
@@ -106,6 +120,10 @@ Shortcuts apply inside the Ferroshot window.
 | Copy to clipboard | `Ctrl+C` | `copy` |
 | Undo | `Ctrl+Z` | `undo` |
 | Redo | `Ctrl+Y` | `redo` |
+| Start or stop recording | `Ctrl+R` | `record_toggle` |
+| Pause or resume recording | `Ctrl+P` | `record_pause` |
+| Show or hide pressed keys | `Ctrl+H` | `record_keys` |
+| Open recording project | `Ctrl+O` | `open_project` |
 | Settings | `Ctrl+,` | `settings` |
 | Quit | `Ctrl+Q` | `quit` |
 
@@ -121,9 +139,17 @@ The copied image includes the annotations and can be pasted into other applicati
 They are registered with the operating system through `global-hotkey`, except on Wayland.
 Wayland has no portable way to do it; see [Platforms](platforms.md).
 
+Recording has three global shortcuts:
+
+| Command | Default | Id in `[keymap]` |
+| --- | --- | --- |
+| Start or stop recording | `Ctrl+Alt+R` | `global_record_toggle` |
+| Pause or resume recording | `Ctrl+Alt+P` | `global_record_pause` |
+| Show or hide pressed keys | `Ctrl+Alt+H` | `global_record_keys` |
+
 ## Tray and notifications
 
-- A tray icon offers one entry per capture mode, then opening the window and quit.
+- A tray icon offers one entry per capture mode, then start or stop and pause or resume recording, then opening the window and quit.
   A click on the icon shows the window, or hides it when it is shown.
   Windows and macOS use `tray-icon`.
   Linux serves a StatusNotifierItem on D-Bus through `ksni`, so the desktop needs a StatusNotifier host: KDE has one, GNOME needs the AppIndicator extension.

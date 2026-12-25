@@ -13,11 +13,12 @@
 [![CodeQL](https://github.com/floriankraemer/ferroshot-screenshot-utility/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/floriankraemer/ferroshot-screenshot-utility/actions/workflows/codeql.yml)
 [![License](https://img.shields.io/github/license/floriankraemer/ferroshot-screenshot-utility)](LICENSE)
 
-A screenshot and annotation tool written in Rust with egui, modelled on KDE Spectacle.
+A screenshot, annotation and screen recording tool written in Rust with egui, modelled on KDE Spectacle.
 It runs on Linux (X11 and Wayland), Windows and macOS.
 
 > Ferroshot is under construction.
 > The capture backends, annotation engine, settings, command line and application layer are done and tested.
+> Screen recording is new and has not run on real hardware yet.
 > [docs/features.md](docs/features.md) marks what works today.
 
 ## Features
@@ -26,8 +27,9 @@ It runs on Linux (X11 and Wayland), Windows and macOS.
 - Delay, pointer, window decoration options.
 - Annotation tools: pen, highlighter, line, arrow, rectangle, ellipse, text, step markers, blur, pixelate, crop, with undo and redo.
 - Save as PNG, JPEG, WebP or BMP with a Spectacle style file name template, or copy to the clipboard.
+- Screen recording to MP4 with pointer highlight, click animation and sound, pressed keys on screen, and audio from several devices. See [docs/recording.md](docs/recording.md).
 - Spectacle compatible command line (`ferroshot`).
-- Light and dark theme, six languages, remappable shortcuts.
+- Light and dark theme, eight languages, remappable shortcuts.
 
 ## Install
 
@@ -38,8 +40,9 @@ Download a package from the [latest stable release](https://github.com/floriankr
 | Linux x86_64 | `.AppImage`, `.deb`, `.tar.gz` | `chmod +x` the AppImage and run it, or `sudo apt install ./ferroshot-*.deb` |
 | Linux arm64 | `.deb`, `.tar.gz` | |
 | Windows x86_64 | `.msi`, `.zip` | Run the installer, or unzip and run `ferroshot-gui.exe` |
-| macOS (Apple Silicon) | `.dmg` | Unsigned: run `xattr -cr /Applications/ferroshot.app`, then grant Screen Recording |
+| macOS 13+ (Apple Silicon only) | `.dmg` | Unsigned: run `xattr -cr /Applications/ferroshot.app`, then grant Screen Recording |
 
+On Linux, install the [GStreamer packages](docs/platforms.md#recording-on-linux) too.
 Each file has a `.sha256` next to it.
 Platform limits, such as Wayland and the macOS permission, are in [docs/platforms.md](docs/platforms.md).
 
@@ -47,6 +50,7 @@ Platform limits, such as Wayland and the macOS permission, are in [docs/platform
 
 You need Rust 1.100 or newer.
 On Linux you also need the X11, Wayland and OpenGL development headers.
+Recording on Linux needs the `gstreamer` feature, see [docs/development.md](docs/development.md#recording-on-linux).
 
 ```
 cargo build --workspace --release
@@ -58,6 +62,7 @@ make check   # fmt, clippy, tests, coupling, audit
 ## Documentation
 
 - [Features](docs/features.md)
+- [Screen recording](docs/recording.md)
 - [Settings](docs/settings.md)
 - [Themes](docs/themes.md)
 - [Platforms](docs/platforms.md)
@@ -65,6 +70,7 @@ make check   # fmt, clippy, tests, coupling, audit
 - [Architecture](docs/architecture.md)
 - [Development, builds and releases](docs/development.md)
 - [Translating](docs/translating.md)
+- [Recording roadmap](docs/recording-roadmap.md)
 
 ## Contributing
 

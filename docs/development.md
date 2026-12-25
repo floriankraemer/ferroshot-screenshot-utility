@@ -31,6 +31,44 @@ Run `make` for the list.
 Building the GUI on Linux needs the X11, Wayland and OpenGL development libraries; the Docker image lists them.
 `make build-osx` copies the two binaries only; the app bundle and dmg are assembled by the build workflow.
 
+## Recording on Linux
+
+The Linux recorder sits behind the `gstreamer` feature, because building it needs extra development packages.
+Without the feature it is not compiled, and every recording call reports "not supported".
+`make gui`, `make check` and `cargo test --workspace` do not enable it; `make build-linux` does.
+
+On Debian and Ubuntu, building needs:
+
+```
+sudo apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libpipewire-0.3-dev libclang-dev
+```
+
+Running needs the [GStreamer plugins](platforms.md#recording-on-linux).
+
+```
+cargo run --release -p ferroshot-gui --features gstreamer
+cargo clippy -p ferroshot-record --all-targets --features gstreamer -- -D warnings
+```
+
+An ignored end-to-end test records whatever `DISPLAY` shows, so run it on a virtual X server only.
+It needs `xdotool`:
+
+```
+FERROSHOT_E2E=1 xvfb-run -a cargo test -p ferroshot-record --features gstreamer -- --ignored
+```
+
+## Benchmark
+
+`ferroshot-record` has a benchmark for the Windows recorder.
+It records your screen, so run it on purpose.
+
+```
+cargo run --release -p ferroshot-record --example bench -- --seconds 60 --fps 60
+```
+
+The options are `--seconds N`, `--fps 30|60`, `--monitor ID`, `--effects on|off`, `--layered`, `--audio ID` (repeatable), `--output FILE` and `--list`.
+Setting `FERROSHOT_RECORD_STATS` makes any Windows recording print per-stage timings when it ends; the benchmark sets it.
+
 ## Quality gates
 
 CI fails when code crosses these thresholds:
@@ -48,12 +86,13 @@ Fix a finding by splitting the code, not by raising a threshold or adding `#[all
 
 ## Architecture
 
-Five crates with downward dependencies; see [Architecture](architecture.md).
+Six crates with downward dependencies; see [Architecture](architecture.md).
 
 | Crate | Role |
 | --- | --- |
 | `ferroshot-core` | Domain without UI: geometry, capture backends, annotation engine, encoders, naming, settings |
-| `ferroshot-app` | Session state machine, editor model, output, i18n, hotkey specs |
+| `ferroshot-record` | Screen recording: backends, effects, audio mixer, project file, MP4 writer |
+| `ferroshot-app` | Session and recording state machines, editor model, output, i18n, hotkey specs |
 | `ferroshot-gui` | egui presentation, binary `ferroshot-gui` |
 | `ferroshot-cli` | Console front end, binary `ferroshot` |
 | `icon-theme` | Embedded Material icon theme |
@@ -61,7 +100,7 @@ Five crates with downward dependencies; see [Architecture](architecture.md).
 Rules that matter when you add code:
 
 - No user-facing string literal in `ferroshot-gui`.
-  Use `t`, `tr` or `tn` from `ferroshot_app::i18n` and add the key to all six catalogs.
+  Use `t`, `tr` or `tn` from `ferroshot_app::i18n` and add the key to all eight catalogs.
 - Views raise `Action`s and hold no logic; `App` executes them.
 - The content of every window and dialog is padded with `views::CONTENT_PADDING`.
 - Icons come from the Material icon theme first, then from Lucide in `third_party/lucide/`.
