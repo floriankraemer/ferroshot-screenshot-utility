@@ -19,10 +19,12 @@
     <key>CFBundleVersion</key>
     <string>@VERSION@</string>
     <key>LSMinimumSystemVersion</key>
-    <string>11.0</string>
+    <string>13.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSScreenCaptureUsageDescription</key>
-    <string>ferroshot captures the screen to create screenshots.</string>
+    <string>ferroshot captures the screen to create screenshots and recordings.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>ferroshot records the microphones you select together with the screen.</string>
 </dict>
 </plist>
