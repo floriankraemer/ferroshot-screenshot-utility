@@ -63,7 +63,8 @@ pub fn list() -> Result<Vec<Found>> {
     for class in ["Audio/Source", "Audio/Sink"] {
         monitor.add_filter(Some(class), None);
     }
-    monitor.start().map_err(plugins::backend)?;
+    // Never started: without that GStreamer asks the devices directly. GStreamer 1.28 starts
+    // monitors on a thread of its own and corrupts memory when they are stopped right away.
     let mut found: Vec<Found> = Vec::new();
     for device in monitor.devices() {
         let Some(kind) = kind(&device) else {
@@ -78,6 +79,5 @@ pub fn list() -> Result<Vec<Found>> {
             found.push(Found { info, device });
         }
     }
-    monitor.stop();
     Ok(found)
 }
