@@ -1,16 +1,9 @@
 //! Copies encoded tracks between MP4 files without re-encoding.
-//!
-//! A recording is written fragmented, which keeps it after a crash. Before GStreamer 1.22 the
-//! fragments are only readable by GStreamer, not by players built on FFmpeg, so a finished
-//! recording is rewritten into a plain MP4.
 
 use super::plugins;
 use crate::Result;
 use gstreamer as gst;
 use gstreamer::prelude::*;
-use std::path::Path;
-
-const TIMEOUT: gst::ClockTime = gst::ClockTime::from_seconds(600);
 
 /// `h264parse` drops the presentation time of some frames of a fragmented file, which `mp4mux`
 /// refuses. The recordings have no B-frames, so it equals the decoding time.
@@ -72,33 +65,4 @@ pub fn copy_on_demand(
         }
     });
     Ok(())
-}
-
-fn rewrite(from: &Path, to: &Path) -> Result<()> {
-    let pipeline = plugins::parse(
-        "filesrc name=in ! qtdemux name=demux mp4mux name=mux faststart=true ! filesink name=out",
-    )?;
-    plugins::element(&pipeline, "in")?.set_property("location", from);
-    plugins::element(&pipeline, "out")?.set_property("location", to);
-    copy_on_demand(&pipeline, |_| true)?;
-    let done =
-        pipeline.set_state(gst::State::Playing).is_ok() && plugins::finished(&pipeline, TIMEOUT);
-    let _ = pipeline.set_state(gst::State::Null);
-    if done {
-        Ok(())
-    } else {
-        Err(plugins::backend("the file could not be rewritten"))
-    }
-}
-
-/// Replaces the fragmented recording with a plain MP4. The recording stays as it is on failure.
-pub fn defragment(path: &Path) -> Result<()> {
-    let mut part = path.as_os_str().to_owned();
-    part.push(".part");
-    let part = Path::new(&part);
-    let result = rewrite(path, part).and_then(|()| Ok(std::fs::rename(part, path)?));
-    if result.is_err() {
-        let _ = std::fs::remove_file(part);
-    }
-    result
 }

@@ -43,9 +43,7 @@ fn region_source(region: Rect) -> Result<Source> {
     let (monitor, area) = monitors()?
         .into_iter()
         .find(|(_, area)| area.intersect(&region) == Some(region))
-        .ok_or_else(|| {
-            RecordError::Unsupported("the region has to lie on a single monitor".into())
-        })?;
+        .ok_or(RecordError::RegionSpansMonitors)?;
     let crop = Rect::new(region.x - area.x, region.y - area.y, region.w, region.h);
     monitor_source(monitor, area, Some(crop))
 }
@@ -67,7 +65,7 @@ fn window_source() -> Result<Source> {
     // SAFETY: no preconditions.
     let window = unsafe { GetForegroundWindow() };
     if window.is_invalid() {
-        return Err(RecordError::Unsupported("there is no active window".into()));
+        return Err(RecordError::NoActiveWindow);
     }
     let interop = interop()?;
     // SAFETY: a stale window handle makes the call fail.

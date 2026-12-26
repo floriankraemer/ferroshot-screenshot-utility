@@ -11,3 +11,11 @@ pub struct Sprite {
     /// texture per [`Arc::ptr_eq`] identity while it holds a clone of the `Arc`.
     pub image: Arc<Pixmap>,
 }
+
+/// Whether two frames have the same overlays.
+pub fn unchanged(a: &[Sprite], b: &[Sprite]) -> bool {
+    a.len() == b.len()
+        && a.iter()
+            .zip(b)
+            .all(|(a, b)| (a.x, a.y) == (b.x, b.y) && Arc::ptr_eq(&a.image, &b.image))
+}

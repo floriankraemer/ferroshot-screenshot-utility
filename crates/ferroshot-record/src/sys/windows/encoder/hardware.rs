@@ -3,13 +3,14 @@
 use super::super::d3d::Gpu;
 use super::super::fail::Context;
 use super::super::mft::{self, Output};
-use super::frame::{self, Input, Packet};
+use super::frame::{self, Input};
 use super::settings::{self, Config, Keyframes};
+use crate::mp4::Packet;
 use crate::{RecordError, Result};
 use std::time::{Duration, Instant};
 use windows::Win32::Graphics::Direct3D11::{D3D11_BIND_RENDER_TARGET, D3D11_BIND_VIDEO_ENCODER};
 use windows::Win32::Media::MediaFoundation::{
-    IMFActivate, IMFAttributes, IMFMediaEventGenerator, IMFSample, IMFTransform,
+    IMFActivate, IMFAttributes, IMFMediaEventGenerator, IMFSample, IMFShutdown, IMFTransform,
     IMFVideoSampleAllocatorEx, METransformDrainComplete, METransformHaveOutput,
     METransformNeedInput, MF_E_NO_EVENTS_AVAILABLE, MF_E_SAMPLEALLOCATOR_EMPTY,
     MF_EVENT_FLAG_NO_WAIT, MF_SA_D3D11_BINDFLAGS, MF_TRANSFORM_ASYNC_UNLOCK, MFCreateAttributes,
@@ -27,7 +28,7 @@ const DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub(crate) struct Hardware {
     pub(super) name: String,
-    transform: IMFTransform,
+    transform: Transform,
     events: IMFMediaEventGenerator,
     allocator: IMFVideoSampleAllocatorEx,
     /// Outstanding input requests of the transform.
@@ -35,6 +36,26 @@ pub(crate) struct Hardware {
     drained: bool,
     config: Config,
     keyframes: Keyframes,
+}
+
+/// An asynchronous transform has to be shut down by whoever created it.
+struct Transform(IMFTransform);
+
+impl std::ops::Deref for Transform {
+    type Target = IMFTransform;
+
+    fn deref(&self) -> &IMFTransform {
+        &self.0
+    }
+}
+
+impl Drop for Transform {
+    fn drop(&mut self) {
+        if let Ok(transform) = self.0.cast::<IMFShutdown>() {
+            // SAFETY: the transform is not used after this.
+            let _ = unsafe { transform.Shutdown() };
+        }
+    }
 }
 
 impl Hardware {
@@ -51,9 +72,11 @@ impl Hardware {
     }
 
     fn open(activate: &IMFActivate, gpu: &Gpu, config: Config) -> Result<Self> {
-        // SAFETY: standard set-up of an asynchronous transform.
-        let transform: IMFTransform =
+        // SAFETY: creates the transform that `activate` describes.
+        let transform =
             unsafe { activate.ActivateObject() }.during("start the hardware encoder")?;
+        let transform = Transform(transform);
+        // SAFETY: standard set-up of an asynchronous transform.
         unsafe {
             let attributes = transform
                 .GetAttributes()

@@ -1,7 +1,7 @@
 //! The privacy permissions of macOS.
 
 use super::objc;
-use crate::{RecordError, Result};
+use crate::{Permission, RecordError, Result};
 use block2::RcBlock;
 use objc2::runtime::Bool;
 use objc2_av_foundation::{AVAuthorizationStatus, AVCaptureDevice, AVMediaTypeAudio};
@@ -26,18 +26,16 @@ pub fn input_monitoring_granted() -> bool {
     CGPreflightListenEventAccess()
 }
 
+/// Asks for the permission if it was not decided yet.
+pub fn request_input_monitoring() -> bool {
+    input_monitoring_granted() || CGRequestListenEventAccess()
+}
+
 pub fn require_screen_recording() -> Result<()> {
     if CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() {
         return Ok(());
     }
-    Err(denied("Screen Recording"))
-}
-
-pub fn require_input_monitoring() -> Result<()> {
-    if input_monitoring_granted() || CGRequestListenEventAccess() {
-        return Ok(());
-    }
-    Err(denied("Input Monitoring"))
+    Err(RecordError::PermissionDenied(Permission::ScreenRecording))
 }
 
 pub fn require_microphone() -> Result<()> {
@@ -49,7 +47,7 @@ pub fn require_microphone() -> Result<()> {
         return Ok(());
     }
     if status != AVAuthorizationStatus::NotDetermined {
-        return Err(denied("Microphone"));
+        return Err(denied());
     }
     let (sender, receiver) = mpsc::channel();
     let handler = RcBlock::new(move |granted: Bool| {
@@ -60,11 +58,9 @@ pub fn require_microphone() -> Result<()> {
     if objc::wait(&receiver, "the microphone permission request")? {
         return Ok(());
     }
-    Err(denied("Microphone"))
+    Err(denied())
 }
 
-fn denied(permission: &str) -> RecordError {
-    RecordError::PermissionDenied(format!(
-        "allow {permission} for this app in System Settings > Privacy & Security"
-    ))
+fn denied() -> RecordError {
+    RecordError::PermissionDenied(Permission::Microphone)
 }

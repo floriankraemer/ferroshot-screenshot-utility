@@ -3,7 +3,7 @@
 use super::area::{Crop, Mapping, crop};
 use super::shared::{Geometry, Shared};
 use super::{plugins, portal, x11_capture};
-use crate::{Point, RecordError, Result, Target};
+use crate::{Point, RecordError, RecordingRequest, Result};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 
@@ -36,12 +36,12 @@ pub enum Source {
 }
 
 impl Source {
-    pub fn open(target: Target, include_pointer: bool) -> Result<Self> {
-        match Session::require()? {
-            Session::X11 => x11_capture::Grab::open(target).map(Self::X11),
+    pub fn open(session: Session, request: &RecordingRequest) -> Result<Self> {
+        match session {
+            Session::X11 => x11_capture::Grab::open(request.target).map(Self::X11),
             Session::Wayland => {
-                plugins::require(&["pipewiresrc", "videorate", "videocrop"])?;
-                portal::Cast::open(target, include_pointer).map(Self::Wayland)
+                plugins::require(&["pipewiresrc", "videorate", "videocrop", "videoscale"])?;
+                portal::Cast::open(request).map(Self::Wayland)
             }
         }
     }

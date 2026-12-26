@@ -3,71 +3,42 @@
 use super::codecs::{self, Choice};
 use super::video::{self, Blend};
 use super::{plugins, remux};
-use crate::effects::{Renderer, Sprite};
-use crate::project::{Entry, Header, Project};
-use crate::{ExportRequest, RecordError, RecorderEvent, Rect, Result};
+use crate::project::{Entry, Header, Project, Replay};
+use crate::{ExportRequest, RecordError, RecorderEvent, Result};
 use gstreamer as gst;
 use gstreamer::prelude::*;
+use std::path::Path;
 use std::sync::Mutex;
 use std::sync::mpsc::Sender;
-use std::time::Duration;
 
 const PROGRESS_STEP: gst::ClockTime = gst::ClockTime::from_mseconds(100);
 
-fn entry_time(entry: &Entry) -> Duration {
-    match entry {
-        Entry::Input(event) => event.at,
-        Entry::Pointer { at, .. } => *at,
-    }
-}
-
-/// Feeds the renderer with the entries up to the time of each frame.
-struct Replay {
-    renderer: Renderer,
-    entries: std::iter::Peekable<std::vec::IntoIter<Entry>>,
-}
-
-impl Replay {
-    fn new(request: &ExportRequest, header: Header, mut entries: Vec<Entry>) -> Self {
-        entries.sort_by_key(entry_time);
-        let frame = Rect::new(0, 0, header.width, header.height);
-        let settings = &request.settings;
-        Self {
-            renderer: Renderer::new(settings.cursor, settings.keys, frame, header.scale),
-            entries: entries.into_iter().peekable(),
-        }
-    }
-
-    fn sprites(&mut self, at: Duration) -> Vec<Sprite> {
-        while let Some(entry) = self.entries.next_if(|entry| entry_time(entry) <= at) {
-            match entry {
-                Entry::Input(event) => self.renderer.handle(&event),
-                Entry::Pointer { image, .. } => self.renderer.set_pointer_image(image),
-            }
-        }
-        self.renderer.sprites(at)
-    }
-}
-
-fn build(request: &ExportRequest, header: Header, entries: Vec<Entry>) -> Result<gst::Pipeline> {
+fn build(
+    request: &ExportRequest,
+    output: &Path,
+    header: Header,
+    entries: Vec<Entry>,
+) -> Result<gst::Pipeline> {
     let Choice { encoder, gpu_blend } = codecs::video()?;
-    plugins::require(&["qtdemux", "aacparse"])?;
+    plugins::require(&["qtdemux", "aacparse", "mp4mux", "videorate"])?;
     let blend = if gpu_blend { Blend::Gpu } else { Blend::Cpu };
     let pipeline = plugins::parse(&format!(
         "filesrc name=in ! qtdemux name=demux demux.video_0 ! queue ! h264parse ! decodebin \
-         ! {stage} ! {element} name=enc ! h264parse ! identity name=parsed ! queue ! mux. \
+         ! videorate ! video/x-raw(ANY),framerate={fps}/1 ! {stage} ! {element} name=enc ! h264parse ! identity name=parsed ! queue ! mux. \
          mp4mux name=mux faststart=true ! filesink name=out",
+        // A still screen has few frames, but the effects need the full rate.
+        fps = header.fps,
         stage = codecs::stage(blend, encoder),
         element = encoder.element(),
     ))?;
     plugins::element(&pipeline, "in")?.set_property("location", &request.video);
-    plugins::element(&pipeline, "out")?.set_property("location", &request.output);
+    plugins::element(&pipeline, "out")?.set_property("location", output);
     remux::restore_pts(&plugins::element(&pipeline, "parsed")?)?;
     let size = (header.width, header.height);
     let element = plugins::element(&pipeline, "enc")?;
     encoder.prepare(&element, header.fps);
     encoder.set_bitrate(&element, size.0, size.1, header.fps);
-    let replay = Mutex::new(Replay::new(request, header, entries));
+    let replay = Mutex::new(Replay::new(&request.settings, header, entries));
     let anchor = plugins::element(&pipeline, "anchor")?;
     video::decorate(&anchor, blend, move |pts| {
         let at = pts.unwrap_or_default();
@@ -120,11 +91,13 @@ pub fn run(request: &ExportRequest, events: &Sender<RecorderEvent>) -> Result<()
         return Err(RecordError::Io("the recording does not exist".into()));
     }
     let Project { header, entries } = Project::read(&request.project)?;
-    let pipeline = build(request, header, entries)?;
+    let partial = request.output.with_extension("mp4.part");
+    let pipeline = build(request, &partial, header, entries)?;
     let result = run_to_end(&pipeline, events);
     let _ = pipeline.set_state(gst::State::Null);
+    let result = result.and_then(|()| Ok(std::fs::rename(&partial, &request.output)?));
     if result.is_err() {
-        let _ = std::fs::remove_file(&request.output);
+        let _ = std::fs::remove_file(&partial);
     }
     result
 }

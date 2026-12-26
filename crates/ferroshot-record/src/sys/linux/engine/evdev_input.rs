@@ -3,7 +3,7 @@
 
 use super::keys::{EVDEV_OFFSET, Keyboard};
 use super::shared::Shared;
-use crate::{InputKind, MouseButton, Point, RecordError, Result};
+use crate::{InputAccess, InputKind, MouseButton, Point};
 use evdev::{Device, EventSummary, KeyCode};
 use std::ffi::{CString, c_char};
 use std::fs::{self, OpenOptions};
@@ -195,22 +195,23 @@ fn run(mut devices: Vec<Device>, mut keyboard: Option<Keyboard>, shared: &Shared
     }
 }
 
-pub fn spawn(shared: &Arc<Shared>) -> Result<JoinHandle<()>> {
+/// The second value says what is missing of what the settings ask for.
+pub fn spawn(shared: &Arc<Shared>) -> (Option<JoinHandle<()>>, InputAccess) {
     let keys = shared.settings().keys.show;
     let devices = open_devices(keys);
     if devices.is_empty() {
-        return Err(RecordError::PermissionDenied(
-            "cannot read the input devices in /dev/input".into(),
-        ));
+        return (None, InputAccess::NeedsPermission);
     }
     let keyboard = if keys { Keyboard::new(keysyms()) } else { None };
-    if keys && keyboard.is_none() {
-        return Err(RecordError::Unsupported(
-            "showing keys needs libxkbcommon".into(),
-        ));
-    }
+    let access = if keys && keyboard.is_none() {
+        // libxkbcommon is missing, so the keys have no names.
+        InputAccess::Unavailable
+    } else {
+        InputAccess::Available
+    };
     let shared = shared.clone();
-    Ok(thread::spawn(move || run(devices, keyboard, &shared)))
+    let worker = thread::spawn(move || run(devices, keyboard, &shared));
+    (Some(worker), access)
 }
 
 #[cfg(test)]

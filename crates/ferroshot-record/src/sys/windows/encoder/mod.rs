@@ -5,11 +5,12 @@ mod hardware;
 mod settings;
 mod software;
 
-pub(super) use frame::{Input, Packet};
+pub(super) use frame::Input;
 pub(super) use settings::Config;
 
 use super::d3d::Gpu;
-use crate::Result;
+use crate::mp4::Packet;
+use crate::{RecordError, Result};
 use hardware::Hardware;
 use software::Software;
 use std::time::Duration;
@@ -27,7 +28,9 @@ impl Encoder {
     pub(super) fn new(gpu: &Gpu, config: Config) -> Result<Self> {
         match Hardware::new(gpu, config) {
             Ok(hardware) => Ok(Self::Hardware(hardware)),
-            Err(_) => Software::new(gpu, config).map(Self::Software),
+            Err(_) => Software::new(gpu, config)
+                .map(Self::Software)
+                .map_err(|_| RecordError::NoEncoder),
         }
     }
 

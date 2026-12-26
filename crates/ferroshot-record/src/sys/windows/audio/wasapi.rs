@@ -1,14 +1,16 @@
 //! One WASAPI capture stream in shared mode. Windows converts to 48 kHz stereo `f32`.
 
+use super::super::clock;
 use super::super::fail::Context;
 use super::devices;
 use crate::Result;
 use crate::audio::{CHANNELS, SAMPLE_RATE};
 use std::time::Duration;
 use windows::Win32::Media::Audio::{
-    AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
-    AUDCLNT_STREAMFLAGS_LOOPBACK, AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, IAudioCaptureClient,
-    IAudioClient, IMMDevice, IMMEndpoint, WAVEFORMATEX, eRender,
+    AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR, AUDCLNT_SHAREMODE_SHARED,
+    AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, AUDCLNT_STREAMFLAGS_LOOPBACK,
+    AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, IAudioCaptureClient, IAudioClient, IMMDevice,
+    IMMEndpoint, WAVEFORMATEX, eRender,
 };
 use windows::Win32::System::Com::CLSCTX_ALL;
 use windows::core::Interface;
@@ -77,7 +79,12 @@ impl Stream {
                 } else {
                     std::slice::from_raw_parts(data.cast::<f32>(), length)
                 };
-                take(Duration::from_nanos(stamp * 100), samples);
+                let at = if flags & AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR.0 as u32 != 0 {
+                    clock::now()
+                } else {
+                    Duration::from_nanos(stamp * 100)
+                };
+                take(at, samples);
                 self.capture.ReleaseBuffer(frames).during("read audio")?;
             }
         }

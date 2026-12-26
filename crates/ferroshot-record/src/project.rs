@@ -1,13 +1,16 @@
 //! The layer-mode project file: versioned JSON lines, a header followed by timed entries. Pointer
-//! images are stored once and referenced. It holds key labels, so on Unix it is created readable by
-//! its owner only. The reader treats the file as untrusted, and its errors never quote the content.
+//! images are stored once and referenced. It holds key labels, so it is created readable by its owner
+//! only. The reader treats the file as untrusted, and its errors never quote the content.
 
+mod private;
 mod read;
+mod replay;
 #[cfg(test)]
 mod tests;
 mod wire;
 mod write;
 
+pub use replay::{Entries, Replay};
 pub use wire::{Entry, Header, Project, VERSION};
 pub use write::Writer;
 

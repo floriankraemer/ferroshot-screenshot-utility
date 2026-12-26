@@ -17,8 +17,8 @@ use windows::core::GUID;
 /// 192 kbit/s.
 const BYTES_PER_SECOND: u32 = 24_000;
 
-/// Encodes one track. `write` receives raw AAC frames with their recording time.
-// ponytail: the priming delay of the encoder (about 40 ms) is not compensated with an edit list.
+/// Encodes one track. `write` receives raw AAC frames with their recording time. The encoder drops
+/// its own priming, so the decoded audio lines up with `samples`.
 pub(super) struct Aac {
     transform: IMFTransform,
     fed_frames: u64,
@@ -124,4 +124,28 @@ fn audio_type(subtype: &GUID) -> Result<IMFMediaType> {
         unsafe { media.SetUINT32(key, value) }.during("describe the audio")?;
     }
     Ok(media)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::super::com::ComGuard;
+    use super::*;
+
+    /// A priming frame would be one more than the samples fill, and would delay all of the audio.
+    #[test]
+    fn no_priming_is_put_in_front() {
+        let _com = ComGuard::new().unwrap();
+        let mut encoder = Aac::new().unwrap();
+        let mut stamps = Vec::new();
+        let mut take = |_: &[u8], at: Duration| {
+            stamps.push(at);
+            Ok(())
+        };
+        encoder
+            .encode(&[0.1; 48_000 * CHANNELS], &mut take)
+            .unwrap();
+        encoder.drain(&mut take).unwrap();
+        assert_eq!(stamps.first(), Some(&Duration::ZERO));
+        assert_eq!(stamps.len(), 48_000_usize.div_ceil(1024));
+    }
 }

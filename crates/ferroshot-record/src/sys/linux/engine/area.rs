@@ -37,9 +37,7 @@ pub fn crop(
     let kept_width = right.saturating_sub(left) & !1;
     let kept_height = bottom.saturating_sub(top) & !1;
     if kept_width == 0 || kept_height == 0 {
-        return Err(RecordError::Unsupported(
-            "the region is outside the screen that was picked".into(),
-        ));
+        return Err(RecordError::RegionOffScreen);
     }
     let crop = Crop {
         left,

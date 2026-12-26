@@ -66,6 +66,9 @@ fn header(line: &[u8]) -> Result<Header> {
         version: u32,
     }
     let Version { version } = serde_json::from_slice(line).map_err(|_| invalid(1))?;
+    if version > VERSION {
+        return Err(RecordError::NewerProject);
+    }
     if version != VERSION {
         return Err(RecordError::Unsupported(format!(
             "project file version {version}"

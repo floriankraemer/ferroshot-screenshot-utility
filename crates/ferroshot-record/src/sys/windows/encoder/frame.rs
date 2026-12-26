@@ -4,18 +4,11 @@ use super::super::fail::Context;
 use super::super::mft;
 use super::settings;
 use crate::Result;
-use std::time::Duration;
+use crate::mp4::Packet;
 use windows::Win32::Graphics::Direct3D11::ID3D11Texture2D;
 use windows::Win32::Media::MediaFoundation::{
     IMFSample, IMFTransform, MFSampleExtension_CleanPoint,
 };
-
-/// One Annex B access unit.
-pub(crate) struct Packet {
-    pub data: Vec<u8>,
-    pub pts: Duration,
-    pub keyframe: bool,
-}
 
 /// The NV12 texture that the next frame is converted into.
 pub(crate) struct Input {

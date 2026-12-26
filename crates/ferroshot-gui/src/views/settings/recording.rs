@@ -30,6 +30,7 @@ pub const VIDEO: Group = Group {
             "record.settings.filename_template",
             "record.settings.fps",
             "record.settings.effects_mode",
+            "record.settings.wayland_remember",
         ]
     },
     show: video,
@@ -84,6 +85,10 @@ fn video(ui: &mut Ui, f: &mut Form) {
         .is_some_and(|c| !c.hardware_encoder);
     if software {
         ui.weak(t("record.settings.software_only"));
+    }
+    if cfg!(target_os = "linux") {
+        let remember = &mut f.settings.recording.wayland_remember_screen;
+        ui.checkbox(remember, t("record.settings.wayland_remember"));
     }
 }
 

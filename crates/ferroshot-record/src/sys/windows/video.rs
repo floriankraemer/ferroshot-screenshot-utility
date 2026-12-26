@@ -3,18 +3,17 @@
 
 use super::audio::{self, AudioThread};
 use super::capture::Capture;
-use super::compose::{self, Placement};
+use super::compose::Placement;
 use super::d3d::Gpu;
-use super::encoder::{Config, Packet};
+use super::encoder::Config;
 use super::inputs::{Inputs, Mapping};
-use super::mux::Muxer;
 use super::pipeline::Pipeline;
 use super::shared::Shared;
 use super::stats::Stage;
 use super::target::{self, Source};
 use crate::audio::Mixer;
-use crate::effects::Sprite;
-use crate::mp4::VideoConfig;
+use crate::effects::{self, Sprite};
+use crate::mp4::{Muxer, Packet, VideoConfig};
 use crate::project::{Header, VERSION};
 use crate::{RecordError, RecorderEvent, RecordingRequest, Result, Summary};
 use ferroshot_core::settings::recording::EffectsMode;
@@ -26,6 +25,8 @@ use std::time::{Duration, Instant};
 /// A still screen is re-encoded this often, which keeps the file and its fragments current.
 const HEARTBEAT: Duration = Duration::from_millis(500);
 const MINIMUM_SIZE: u32 = 64;
+/// Hardware H.264 encoders take no more than this; larger screens are scaled down.
+const MAXIMUM_SIZE: u32 = 4096;
 /// How long the last frame may wait for a busy encoder.
 const LAST_FRAME_TIMEOUT: Duration = Duration::from_secs(1);
 
@@ -67,7 +68,7 @@ impl Video {
         let source = target::resolve(request.target)?;
         let layered = request.settings.effects_mode == EffectsMode::SeparateLayer;
         let capture = Capture::start(&gpu, &source.item, request.include_pointer && !layered)?;
-        let (width, height) = video_size(&source, &capture)?;
+        let (width, height, zoom) = video_size(&source, &capture)?;
         let fps = request.settings.fps;
         let pipeline = Pipeline::new(&gpu, Config { width, height, fps })?;
         if !pipeline.encoder.is_hardware() {
@@ -78,7 +79,7 @@ impl Video {
             width,
             height,
             fps,
-            scale: source.scale,
+            scale: source.scale * zoom,
         };
         let (muxer, audio) = open_output(request, header, &shared, &events)?;
         let inputs = Inputs::open(request, header, mapping(&source, &pipeline))
@@ -141,7 +142,7 @@ impl Video {
             .progress
             .last
             .is_none_or(|last| position >= last + HEARTBEAT);
-        if self.progress.dirty || due || !compose::same(&sprites, &self.progress.sprites) {
+        if self.progress.dirty || due || !effects::unchanged(&sprites, &self.progress.sprites) {
             self.encode(sprites, position)?;
         }
         self.report_drops();
@@ -152,9 +153,7 @@ impl Video {
     fn take_frame(&mut self) -> Result<bool> {
         if let Some(window) = self.source.window {
             if !target::window_exists(window) {
-                return Err(RecordError::Backend(
-                    "the recorded window was closed".into(),
-                ));
+                return Err(RecordError::WindowClosed);
             }
             self.source.origin = target::window_origin(window).unwrap_or(self.source.origin);
         }
@@ -269,18 +268,22 @@ impl Video {
     }
 }
 
-/// The captured size, rounded down to even numbers as 4:2:0 video needs.
-fn video_size(source: &Source, capture: &Capture) -> Result<(u32, u32)> {
+/// The size of the video and how much smaller than the captured area it is.
+fn video_size(source: &Source, capture: &Capture) -> Result<(u32, u32, f32)> {
     let (width, height) = source
         .crop
         .map_or_else(|| capture.size(), |crop| (crop.w, crop.h));
-    let (width, height) = (width & !1, height & !1);
     if width < MINIMUM_SIZE || height < MINIMUM_SIZE {
-        return Err(RecordError::Unsupported(
-            "areas smaller than 64 by 64 pixels".into(),
-        ));
+        return Err(RecordError::RegionTooSmall(MINIMUM_SIZE));
     }
-    Ok((width, height))
+    Ok(encodable(width, height))
+}
+
+/// Even numbers, as 4:2:0 video needs them, within what an encoder takes.
+fn encodable(width: u32, height: u32) -> (u32, u32, f32) {
+    let zoom = (MAXIMUM_SIZE as f32 / width.max(height) as f32).min(1.0);
+    let scaled = |side: u32| ((side as f32 * zoom) as u32 & !1).max(MINIMUM_SIZE);
+    (scaled(width), scaled(height), zoom)
 }
 
 fn mapping(source: &Source, pipeline: &Pipeline) -> Mapping {
@@ -305,8 +308,9 @@ fn open_output(
     let settings = &request.settings;
     let cursor = &settings.cursor;
     let mixer = Mixer::new(&settings.audio, cursor.click_sound, cursor.click_volume);
-    let devices = audio::list()?;
-    let tracks = audio::track_configs(&mixer, &settings.audio.devices, &devices);
+    // They only name the tracks.
+    let devices = audio::list().unwrap_or_default();
+    let tracks = mixer.track_configs(&settings.audio.devices, &devices);
     let video = VideoConfig {
         width: header.width,
         height: header.height,
@@ -332,4 +336,15 @@ fn open_output(
 /// Removes the file of a recording that never started.
 fn discard(output: &Path) {
     let _ = std::fs::remove_file(output);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::encodable;
+
+    #[test]
+    fn large_screens_are_scaled_to_what_encoders_take() {
+        assert_eq!(encodable(3839, 2160), (3838, 2160, 1.0));
+        assert_eq!(encodable(5120, 1440), (4096, 1152, 0.8));
+    }
 }

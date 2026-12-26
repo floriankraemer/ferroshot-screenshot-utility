@@ -1,25 +1,32 @@
 //! Fragmented MP4 writer on `mp4-atom`: one H.264 track and any number of AAC-LC tracks, with
-//! variable frame durations. Used by the Windows backend.
+//! variable frame durations. The Windows and Linux recorders write with it, so what a crash leaves
+//! behind plays everywhere.
 
 mod annexb;
 mod config;
 mod fragment;
 mod init;
+mod muxer;
 mod read;
 #[cfg(test)]
 mod tests;
 
 pub use config::{AudioConfig, VideoConfig};
+pub use muxer::{Muxer, Packet};
 pub use read::{AudioPacket, Reader, video_duration};
 
 use crate::{RecordError, Result};
 use config::VIDEO_TIMESCALE;
 use fragment::{Run, Sample};
 use mp4_atom::Avcc;
-use std::io::Write;
+use std::io::{Seek, SeekFrom, Write};
 use std::time::Duration;
 
 const AAC_SAMPLES: u32 = 1024;
+/// What waits in memory is lost in a crash, so an encoder that sends no keyframes does not hold it
+/// for long. The recorders ask for one every two seconds: a fragment that starts without a keyframe
+/// is valid, but GStreamer shows it broken.
+const MAX_FRAGMENT: u64 = 4 * VIDEO_TIMESCALE as u64;
 
 #[derive(Debug, Default)]
 struct AudioTrack {
@@ -37,7 +44,7 @@ struct Pending {
 
 /// Writes the header lazily, when the first keyframe has delivered SPS and PPS, and then one
 /// fragment at a time, so an unfinished file stays playable.
-pub struct Writer<W: Write> {
+pub struct Writer<W: Write + Seek> {
     out: W,
     video: VideoConfig,
     audio: Vec<AudioConfig>,
@@ -46,9 +53,11 @@ pub struct Writer<W: Write> {
     queue: Vec<Sample>,
     queue_time: u64,
     sequence: u32,
+    /// Where the header stores the total duration, known at the end.
+    duration_at: u64,
 }
 
-impl<W: Write> Writer<W> {
+impl<W: Write + Seek> Writer<W> {
     pub fn new(out: W, video: VideoConfig, audio: Vec<AudioConfig>) -> Result<Self> {
         let fits = |v: u32| v > 0 && v <= u32::from(u16::MAX);
         if !fits(video.width) || !fits(video.height) || video.fps == 0 {
@@ -64,6 +73,7 @@ impl<W: Write> Writer<W> {
             queue: Vec::new(),
             queue_time: 0,
             sequence: 0,
+            duration_at: 0,
         })
     }
 
@@ -81,7 +91,8 @@ impl<W: Write> Writer<W> {
             let duration = (time - previous.time) as u32;
             self.enqueue(previous, duration);
         }
-        if keyframe && !self.queue.is_empty() {
+        let long = time.saturating_sub(self.queue_time) >= MAX_FRAGMENT;
+        if (keyframe || long) && !self.queue.is_empty() {
             self.flush_fragment()?;
         }
         self.pending = Some(Pending {
@@ -105,14 +116,18 @@ impl<W: Write> Writer<W> {
         Ok(())
     }
 
-    /// Writes the pending fragment and flushes.
+    /// Writes the pending fragment and the total duration.
     pub fn finish(mut self) -> Result<()> {
         let Some(last) = self.pending.take() else {
             return Err(RecordError::Backend("no video frame was encoded".into()));
         };
         let duration = VIDEO_TIMESCALE / self.video.fps;
+        let end = last.time + u64::from(duration);
         self.enqueue(last, duration);
         self.flush_fragment()?;
+        let millis = end * u64::from(init::MOVIE_TIMESCALE) / u64::from(VIDEO_TIMESCALE);
+        self.out.seek(SeekFrom::Start(self.duration_at))?;
+        self.out.write_all(&millis.to_be_bytes())?;
         Ok(self.out.flush()?)
     }
 
@@ -123,6 +138,7 @@ impl<W: Write> Writer<W> {
         };
         let avcc = Avcc::new(sps, pps).map_err(failed)?;
         let header = init::header(&self.video, &self.audio, avcc).map_err(failed)?;
+        self.duration_at = self.out.stream_position()? + init::duration_offset(&header) as u64;
         self.out.write_all(&header)?;
         Ok(true)
     }

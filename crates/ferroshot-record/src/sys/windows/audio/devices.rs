@@ -40,12 +40,11 @@ fn of_flow(
             .EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE)
             .during("list the audio devices")?;
         let count = all.GetCount().during("list the audio devices")?;
-        (0..count)
-            .map(|i| {
-                let device = all.Item(i).during("list the audio devices")?;
-                describe(&device, kind)
-            })
-            .collect()
+        // One endpoint that vanishes or cannot be read must not hide the others.
+        let found = (0..count)
+            .filter_map(|i| describe(&all.Item(i).ok()?, kind).ok())
+            .collect();
+        Ok(found)
     }
 }
 

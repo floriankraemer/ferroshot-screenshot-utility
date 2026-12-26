@@ -5,9 +5,8 @@ use super::reader::{Frame, Reader};
 use super::writer::{AudioFeed, VideoSpec, Writer};
 use super::{hardware, objc};
 use crate::effects::Renderer;
-use crate::project::{Entry, Project};
+use crate::project::{Entries, Project};
 use crate::{ExportRequest, RecordError, RecorderEvent, Rect, Result};
-use std::collections::VecDeque;
 use std::path::Path;
 use std::sync::mpsc::Sender;
 use std::thread;
@@ -49,7 +48,7 @@ pub fn run(request: &ExportRequest, events: &Sender<RecorderEvent>) -> Result<()
     let mut video = Video::new(
         &mut reader,
         Painter::new(Some(renderer)),
-        project.entries.into(),
+        Entries::new(project.entries),
         Duration::from_secs(1) / header.fps.max(1),
     );
     let audio_done = vec![false; reader.audio.len()];
@@ -117,7 +116,7 @@ fn copy_audio(writer: &mut Writer, reader: &mut Reader, done: &mut [bool]) -> Re
 /// source holds still, so the effects keep moving.
 struct Video {
     painter: Painter,
-    entries: VecDeque<Entry>,
+    entries: Entries,
     interval: Duration,
     held: Option<Frame>,
     next: Option<Frame>,
@@ -130,12 +129,7 @@ struct Video {
 }
 
 impl Video {
-    fn new(
-        reader: &mut Reader,
-        painter: Painter,
-        entries: VecDeque<Entry>,
-        interval: Duration,
-    ) -> Self {
+    fn new(reader: &mut Reader, painter: Painter, entries: Entries, interval: Duration) -> Self {
         Self {
             painter,
             entries,
@@ -191,19 +185,6 @@ impl Video {
         let Some(renderer) = self.painter.renderer.as_mut() else {
             return;
         };
-        while self.entries.front().is_some_and(|e| time_of(e) <= until) {
-            match self.entries.pop_front() {
-                Some(Entry::Input(event)) => renderer.handle(&event),
-                Some(Entry::Pointer { image, .. }) => renderer.set_pointer_image(image),
-                None => {}
-            }
-        }
-    }
-}
-
-fn time_of(entry: &Entry) -> Duration {
-    match entry {
-        Entry::Input(event) => event.at,
-        Entry::Pointer { at, .. } => *at,
+        self.entries.feed(renderer, until);
     }
 }

@@ -4,13 +4,20 @@ use super::plugins;
 use super::video::{self, Blend};
 use crate::{RecordError, Result};
 use gstreamer as gst;
+use gstreamer::prelude::*;
+use gstreamer_video::UpstreamForceKeyUnitEvent;
 use std::sync::OnceLock;
+use std::time::Duration;
 
 /// Bits per pixel and frame; screen content compresses well.
 const BITS_PER_PIXEL: f64 = 0.1;
 const MIN_KBIT: f64 = 2_000.0;
 const KEYFRAME_SECONDS: u32 = 2;
-const AAC_ENCODERS: [&str; 3] = ["avenc_aac", "fdkaacenc", "voaacenc"];
+const KEYFRAME_INTERVAL: Duration = Duration::from_secs(KEYFRAME_SECONDS as u64);
+/// With the priming of each: how many frames of silence it puts in front of the audio. Measured for
+/// the first and the last with a sweep; the second as its documentation gives it.
+const AAC_ENCODERS: [(&str, u64); 3] =
+    [("avenc_aac", 1024), ("fdkaacenc", 2048), ("voaacenc", 1600)];
 const AAC_BITRATE: &str = "192000";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,7 +59,9 @@ impl Encoder {
     fn converter(self) -> &'static str {
         match self {
             Self::Va | Self::VaLowPower => "vapostproc",
-            _ => "videoconvert",
+            // Left to itself the conversion keeps the full colour resolution, which few players
+            // decode. The MP4 header declares BT.709.
+            _ => "videoconvert ! video/x-raw,format={NV12,I420},colorimetry=bt709",
         }
     }
 
@@ -67,6 +76,10 @@ impl Encoder {
             set("tune", "zerolatency");
             set("speed-preset", "veryfast");
         }
+        if self == Self::Vaapi {
+            // Its default is a constant quality that ignores the bitrate.
+            plugins::set_choice(element, "rate-control", "vbr");
+        }
     }
 
     /// The bitrate follows the frame size, which is only known once data flows.
@@ -79,6 +92,37 @@ impl Encoder {
             _ => kbit,
         };
         plugins::set_if_present(element, "bitrate", &value.to_string());
+    }
+}
+
+/// Asks for keyframes by time. The encoders count frames, and a still screen has few of them.
+pub struct Keyframes {
+    encoder: gst::Element,
+    last: Duration,
+}
+
+impl Keyframes {
+    pub fn new(encoder: gst::Element) -> Self {
+        Self {
+            encoder,
+            last: Duration::ZERO,
+        }
+    }
+
+    /// To be called with the time of each frame.
+    pub fn request(&mut self, at: Duration) {
+        if at < self.last + KEYFRAME_INTERVAL {
+            return;
+        }
+        self.last = at;
+        if let Some(output) = self.encoder.static_pad("src") {
+            // An encoder that refuses still follows its own interval.
+            output.send_event(
+                UpstreamForceKeyUnitEvent::builder()
+                    .all_headers(true)
+                    .build(),
+            );
+        }
     }
 }
 
@@ -100,7 +144,9 @@ pub fn stage(blend: Blend, encoder: Encoder) -> String {
         Blend::Gpu => {
             // NVENC takes the GL texture directly.
             let out = match encoder {
-                Encoder::Nvidia => String::new(),
+                Encoder::Nvidia => {
+                    " ! video/x-raw(memory:GLMemory),format=NV12,colorimetry=bt709".into()
+                }
                 _ => format!(" ! gldownload ! {converter}"),
             };
             // Without the caps filter the compositor only forwards the composition when downstream
@@ -145,23 +191,73 @@ fn probe() -> Option<Choice> {
 pub fn video() -> Result<Choice> {
     static CHOICE: OnceLock<Option<Choice>> = OnceLock::new();
     plugins::init()?;
-    plugins::require(&["videoconvert", "h264parse", "mp4mux"])?;
+    plugins::require(&["videoconvert", "h264parse", "appsink"])?;
     CHOICE.get_or_init(probe).ok_or_else(|| {
-        RecordError::Unsupported(
-            "no H.264 encoder works; install gstreamer1.0-plugins-ugly (x264enc)".into(),
-        )
+        // The software encoder is the one a user can install.
+        match plugins::require(&["x264enc"]) {
+            Err(missing) => missing,
+            Ok(()) => RecordError::NoEncoder,
+        }
     })
 }
 
-/// The fragment from raw audio to AAC.
-pub fn aac() -> Result<String> {
+pub struct Aac {
+    /// The fragment from raw audio to AAC.
+    pub description: String,
+    /// Frames of silence the encoder adds at the start.
+    pub priming: u64,
+}
+
+pub fn aac() -> Result<Aac> {
     plugins::require(&["audioconvert", "audioresample", "aacparse"])?;
-    let encoder = AAC_ENCODERS.into_iter().find(|name| plugins::exists(name));
-    let Some(encoder) = encoder else {
-        plugins::require(&AAC_ENCODERS[..1])?;
+    let encoder = AAC_ENCODERS
+        .into_iter()
+        .find(|(name, _)| plugins::exists(name));
+    let Some((encoder, priming)) = encoder else {
+        plugins::require(&[AAC_ENCODERS[0].0])?;
         return Err(plugins::backend("no AAC encoder"));
     };
-    Ok(format!(
-        "audioconvert ! audioresample ! {encoder} bitrate={AAC_BITRATE} ! aacparse"
-    ))
+    Ok(Aac {
+        description: format!("audioconvert ! audioresample ! {encoder} bitrate={AAC_BITRATE}"),
+        priming,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gstreamer_app::AppSink;
+
+    /// Where the second click of a metronome is, in frames.
+    fn second_tick(codec: &str) -> usize {
+        let pipeline = plugins::parse(&format!(
+            "audiotestsrc wave=ticks num-buffers=80 samplesperbuffer=1024 \
+             ! audio/x-raw,rate=48000,channels=2 ! {codec} ! audioconvert \
+             ! audio/x-raw,format=F32LE,channels=1,layout=interleaved ! appsink name=out sync=false"
+        ))
+        .unwrap();
+        let sink = plugins::element(&pipeline, "out").unwrap();
+        let sink = sink.downcast::<AppSink>().unwrap();
+        pipeline.set_state(gst::State::Playing).unwrap();
+        let mut samples: Vec<f32> = Vec::new();
+        while let Ok(sample) = sink.pull_sample() {
+            let data = sample.buffer().unwrap().map_readable().unwrap();
+            let words = data.as_chunks::<4>().0;
+            samples.extend(words.iter().map(|b| f32::from_le_bytes(*b)));
+        }
+        pipeline.set_state(gst::State::Null).unwrap();
+        let from = 24_000;
+        from + samples[from..].iter().position(|s| s.abs() > 0.2).unwrap()
+    }
+
+    #[test]
+    fn the_priming_of_the_aac_encoder_is_known() {
+        plugins::init().unwrap();
+        let Ok(aac) = aac() else {
+            return;
+        };
+        let codec = format!("{} ! aacparse ! avdec_aac", aac.description);
+        let delay = second_tick(&codec).abs_diff(second_tick("identity")) as u64;
+        assert!(delay.abs_diff(aac.priming) < 100, "{delay}");
+    }
 }

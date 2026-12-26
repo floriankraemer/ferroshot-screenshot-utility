@@ -35,7 +35,7 @@ Building the GUI on Linux needs the X11, Wayland and OpenGL development librarie
 
 The Linux recorder sits behind the `gstreamer` feature, because building it needs extra development packages.
 Without the feature it is not compiled, and every recording call reports "not supported".
-`make gui`, `make check` and `cargo test --workspace` do not enable it; `make build-linux` does.
+`make gui`, `make check` and `cargo test --workspace` do not enable it; `make build-linux` and `make test-container-recording` do.
 
 On Debian and Ubuntu, building needs:
 
@@ -56,6 +56,8 @@ It needs `xdotool`:
 ```
 FERROSHOT_E2E=1 xvfb-run -a cargo test -p ferroshot-record --features gstreamer -- --ignored
 ```
+
+`make test-container-recording` runs clippy, all tests and the end-to-end test with the feature in the Linux image, so the host needs none of these packages.
 
 ## Benchmark
 

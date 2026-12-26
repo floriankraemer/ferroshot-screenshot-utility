@@ -1,7 +1,6 @@
 //! The MP4 file of a recording, written by the video and the audio thread.
 
-use super::encoder::Packet;
-use crate::mp4::{AudioConfig, VideoConfig, Writer};
+use super::{AudioConfig, VideoConfig, Writer};
 use crate::{RecordError, Result};
 use std::fs::File;
 use std::io::BufWriter;
@@ -9,18 +8,26 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
+/// One Annex B access unit.
+pub struct Packet {
+    pub data: Vec<u8>,
+    pub pts: Duration,
+    pub keyframe: bool,
+}
+
+/// Clones write to the same file.
 #[derive(Clone)]
-pub(super) struct Muxer(Arc<Mutex<Option<Writer<BufWriter<File>>>>>);
+pub struct Muxer(Arc<Mutex<Option<Writer<BufWriter<File>>>>>);
 
 impl Muxer {
-    pub(super) fn create(path: &Path, video: VideoConfig, audio: Vec<AudioConfig>) -> Result<Self> {
+    pub fn create(path: &Path, video: VideoConfig, audio: Vec<AudioConfig>) -> Result<Self> {
         let file = BufWriter::new(File::create(path)?);
         let writer = Writer::new(file, video, audio)?;
         Ok(Self(Arc::new(Mutex::new(Some(writer)))))
     }
 
     /// Writes and empties `packets`.
-    pub(super) fn write_video(&self, packets: &mut Vec<Packet>) -> Result<()> {
+    pub fn write_video(&self, packets: &mut Vec<Packet>) -> Result<()> {
         if packets.is_empty() {
             return Ok(());
         }
@@ -32,7 +39,7 @@ impl Muxer {
         Ok(())
     }
 
-    pub(super) fn write_audio(&self, track: usize, frame: &[u8], pts: Duration) -> Result<()> {
+    pub fn write_audio(&self, track: usize, frame: &[u8], pts: Duration) -> Result<()> {
         let mut guard = self.lock();
         guard
             .as_mut()
@@ -40,7 +47,7 @@ impl Muxer {
             .write_audio(track, frame, pts)
     }
 
-    pub(super) fn finish(&self) -> Result<()> {
+    pub fn finish(&self) -> Result<()> {
         self.lock().take().ok_or_else(closed)?.finish()
     }
 

@@ -22,14 +22,6 @@ use windows::Win32::Graphics::Dxgi::Common::{
 use windows::Win32::Graphics::Dxgi::{IDXGIDevice, IDXGISurface};
 use windows::core::Interface;
 
-/// Whether two frames have the same overlays.
-pub(super) fn same(a: &[Sprite], b: &[Sprite]) -> bool {
-    a.len() == b.len()
-        && a.iter()
-            .zip(b)
-            .all(|(a, b)| (a.x, a.y) == (b.x, b.y) && Arc::ptr_eq(&a.image, &b.image))
-}
-
 /// Where the source lands on the canvas: offset and factor.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Placement {

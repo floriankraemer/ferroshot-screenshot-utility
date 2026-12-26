@@ -36,10 +36,7 @@ pub fn require(elements: &[&str]) -> Result<()> {
     let Some(missing) = elements.iter().find(|name| !exists(name)) else {
         return Ok(());
     };
-    Err(RecordError::Unsupported(format!(
-        "the GStreamer element {missing} is missing; install {}",
-        package(missing)
-    )))
+    Err(RecordError::MissingPlugin(package(missing).into()))
 }
 
 pub fn parse(description: &str) -> Result<gst::Pipeline> {
@@ -59,6 +56,17 @@ pub fn element(pipeline: &gst::Pipeline, name: &str) -> Result<gst::Element> {
 pub fn set_if_present(element: &gst::Element, name: &str, value: &str) {
     if element.find_property(name).is_some() {
         element.set_property_from_str(name, value);
+    }
+}
+
+/// Sets an enum property only to a value it has. Hardware encoders build theirs from what the
+/// driver can do.
+pub fn set_choice(element: &gst::Element, name: &str, nick: &str) {
+    let class = element
+        .find_property(name)
+        .and_then(|property| gst::glib::EnumClass::with_type(property.value_type()));
+    if class.is_some_and(|class| class.value_by_nick(nick).is_some()) {
+        element.set_property_from_str(name, nick);
     }
 }
 

@@ -52,16 +52,22 @@ impl AudioOut {
     }
 
     pub fn advance(&mut self, shared: &Shared, writer: &mut Writer, until: Duration) -> Result<()> {
-        let mixed = shared.mixer().mix(until);
+        loop {
+            let Some(mixed) = shared.mixer().mix(until) else {
+                break;
+            };
+            self.queue(mixed);
+        }
+        self.write(writer)
+    }
+
+    fn queue(&mut self, mixed: Vec<Vec<f32>>) {
         for (pending, chunk) in self.tracks.iter_mut().zip(mixed) {
-            if !chunk.is_empty() {
-                pending.chunks.push_back(chunk);
-            }
+            pending.chunks.push_back(chunk);
             if pending.chunks.len() > BACKLOG {
                 pending.take();
             }
         }
-        self.write(writer)
     }
 
     fn write(&mut self, writer: &mut Writer) -> Result<()> {

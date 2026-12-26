@@ -2,8 +2,8 @@ use super::*;
 use crate::clock::{FixedWallClock, ManualClock};
 use ferroshot_core::naming::DateTimeParts;
 use ferroshot_core::settings::recording::EffectsMode;
-use ferroshot_record::project;
 use ferroshot_record::sys::mock::{MockCall, MockRecorder};
+use ferroshot_record::{Permission, project};
 use std::path::Path;
 use std::time::Instant;
 
@@ -165,7 +165,7 @@ fn a_start_cancelled_late_is_stopped_and_leaves_no_file() {
 
 #[test]
 fn a_failing_start_is_reported() {
-    let denied = RecordError::PermissionDenied("x".into());
+    let denied = RecordError::PermissionDenied(Permission::Microphone);
     let recorder = MockRecorder::default().with_error(denied.clone());
     let mut rig = rig_with(recorder, |_| {});
     rig.session.start(Target::Monitor(0));
@@ -183,6 +183,9 @@ fn warnings_are_passed_on_and_dropped_frames_only_once() {
         RecorderEvent::DeviceLost("mic".into()),
         RecorderEvent::DroppedFrames(1),
         RecorderEvent::DroppedFrames(2),
+        RecorderEvent::InputMissing(InputAccess::NeedsOptIn),
+        RecorderEvent::InputMissing(InputAccess::NeedsOptIn),
+        RecorderEvent::PointerLost,
     ]);
     let mut rig = rig_with(recorder, |_| {});
     assert_eq!(
@@ -191,6 +194,8 @@ fn warnings_are_passed_on_and_dropped_frames_only_once() {
             RecordingEvent::SoftwareEncoder,
             RecordingEvent::DeviceLost("mic".into()),
             RecordingEvent::DroppedFrames(1),
+            RecordingEvent::InputMissing(InputAccess::NeedsOptIn),
+            RecordingEvent::PointerLost,
         ]
     );
 }
@@ -332,16 +337,35 @@ fn every_event_has_a_translated_notice() {
         RecordingEvent::KeysVisible(true),
         RecordingEvent::KeysVisible(false),
         RecordingEvent::Exported("/b.mp4".into()),
-        RecordingEvent::ExportFailed(RecordError::PermissionDenied("x".into())),
+        RecordingEvent::ExportFailed(RecordError::NewerProject),
+        RecordingEvent::PointerLost,
         RecordingEvent::ProjectKept("/p".into(), "x".into()),
         RecordingEvent::DevicesFailed(RecordError::DeviceLost("x".into())),
         RecordingEvent::OpenFailed(OpenError::NoVideo("/a.mp4".into())),
         RecordingEvent::OpenFailed(OpenError::TooNew),
         RecordingEvent::OpenFailed(OpenError::Unreadable(RecordError::Io("x".into()))),
     ];
-    for event in events {
+    let errors = [
+        RecordError::PermissionDenied(Permission::ScreenRecording),
+        RecordError::PermissionDenied(Permission::Microphone),
+        RecordError::PermissionDenied(Permission::ScreenShare),
+        RecordError::MissingPlugin("x".into()),
+        RecordError::NoEncoder,
+        RecordError::RegionTooSmall(2),
+        RecordError::RegionSpansMonitors,
+        RecordError::RegionOffScreen,
+        RecordError::NoActiveWindow,
+        RecordError::ScreenChanged,
+        RecordError::WindowClosed,
+    ];
+    let failures = errors.map(RecordingEvent::StartFailed);
+    for event in events.into_iter().chain(failures) {
         let text = event.notice().unwrap().text;
-        assert!(!text.contains('{') && !text.contains("record."), "{text}");
+        let untranslated = ["{", "record.error", "record.notice"];
+        assert!(
+            !untranslated.iter().any(|part| text.contains(part)),
+            "{text}"
+        );
     }
 }
 

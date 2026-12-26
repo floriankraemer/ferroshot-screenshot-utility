@@ -73,7 +73,7 @@ impl<R: Read> Reader<R> {
             let rate = self.tracks[track].sample_rate;
             let mut time = traf.tfdt.as_ref().map_or(0, |t| t.base_media_decode_time);
             for trun in &traf.trun {
-                let offset = trun.data_offset.unwrap_or(0) as usize;
+                let offset = usize::try_from(trun.data_offset.unwrap_or(0)).unwrap_or(0);
                 let start = offset.saturating_sub(moof_size + 8);
                 let run = Run { track, rate, start };
                 run.read(trun.samples.iter(), data, &mut time, &mut packets);
@@ -84,14 +84,14 @@ impl<R: Read> Reader<R> {
     }
 }
 
-struct Run {
-    track: usize,
-    rate: u32,
-    start: usize,
+pub(super) struct Run {
+    pub track: usize,
+    pub rate: u32,
+    pub start: usize,
 }
 
 impl Run {
-    fn read(
+    pub fn read(
         &self,
         entries: impl Iterator<Item = TrunEntry>,
         data: &[u8],
@@ -101,16 +101,22 @@ impl Run {
         let mut at = self.start;
         for entry in entries {
             let size = entry.size.unwrap_or(0) as usize;
-            let Some(frame) = data.get(at..at + size) else {
+            let seconds = *time as f64 / f64::from(self.rate);
+            let frame = data.get(at..at.saturating_add(size));
+            let (Some(frame), Ok(pts)) = (frame, Duration::try_from_secs_f64(seconds)) else {
                 return;
             };
+            // A run may claim billions of empty samples.
+            if frame.is_empty() {
+                return;
+            }
             packets.push(AudioPacket {
                 track: self.track,
-                pts: Duration::from_secs_f64(*time as f64 / f64::from(self.rate)),
+                pts,
                 data: frame.to_vec(),
             });
             at += size;
-            *time += u64::from(entry.duration.unwrap_or(0));
+            *time = time.saturating_add(u64::from(entry.duration.unwrap_or(0)));
         }
     }
 }
@@ -136,10 +142,9 @@ fn video_end(moof: &Moof) -> u64 {
         .map(|traf| {
             let start = traf.tfdt.as_ref().map_or(0, |t| t.base_media_decode_time);
             let samples = traf.trun.iter().flat_map(|trun| trun.samples.iter());
-            start
-                + samples
-                    .map(|s| u64::from(s.duration.unwrap_or(0)))
-                    .sum::<u64>()
+            samples
+                .map(|s| u64::from(s.duration.unwrap_or(0)))
+                .fold(start, u64::saturating_add)
         })
         .max()
         .unwrap_or(0)
@@ -163,8 +168,12 @@ fn audio_config(trak: &Trak) -> Option<(u32, AudioConfig)> {
     let Some(Codec::Mp4a(mp4a)) = trak.mdia.minf.stbl.stsd.codecs.first() else {
         return None;
     };
+    let sample_rate = trak.mdia.mdhd.timescale;
+    if !(8_000..=96_000).contains(&sample_rate) {
+        return None;
+    }
     let config = AudioConfig {
-        sample_rate: trak.mdia.mdhd.timescale,
+        sample_rate,
         channels: mp4a.audio.channel_count,
         name: trak.mdia.hdlr.name.clone(),
     };

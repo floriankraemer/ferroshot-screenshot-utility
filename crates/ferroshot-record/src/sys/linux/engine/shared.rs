@@ -2,7 +2,7 @@
 //! stamp with the same clock and go through the same [`Timeline`], so pauses vanish from all of them.
 
 use super::keys::Forwarded;
-use crate::effects::{Renderer, Sprite, visible_key};
+use crate::effects::{Renderer, Sprite, unchanged, visible_key};
 use crate::project::{self, Entry, Header, Writer};
 use crate::{
     InputEvent, InputKind, Point, PointerImage, RecordError, RecorderEvent, RecordingSettings,
@@ -43,6 +43,7 @@ pub struct Geometry {
 }
 
 struct Scene {
+    size: (u32, u32),
     origin: Point,
     renderer: Renderer,
     writer: Option<Writer>,
@@ -91,6 +92,8 @@ struct State {
     clicks: Vec<Duration>,
     frames: u64,
     last: Duration,
+    /// The sprites of the last frame.
+    shown: Vec<Sprite>,
     failure: Option<RecordError>,
 }
 
@@ -154,11 +157,13 @@ impl Shared {
 
     /// Reports the first fatal error.
     pub fn fail(&self, error: RecordError) {
-        let first = self.state().failure.is_none();
-        if first {
-            self.state().failure = Some(error.clone());
-            self.send(RecorderEvent::Failed(error));
+        let mut state = self.state();
+        if state.failure.is_some() {
+            return;
         }
+        state.failure = Some(error.clone());
+        drop(state);
+        self.send(RecorderEvent::Failed(error));
     }
 
     pub fn failure(&self) -> Option<RecordError> {
@@ -224,14 +229,25 @@ impl Shared {
             .then(|| Writer::create(&project::path_for(&self.setup.output), &header))
             .transpose()?;
         Ok(Scene {
+            size: (geometry.width, geometry.height),
             origin: geometry.origin,
             renderer: Renderer::new(settings.cursor, settings.keys, frame, geometry.scale),
             writer,
         })
     }
 
+    pub fn configured(&self) -> bool {
+        self.state().scene.is_some()
+    }
+
+    /// Whether frames of `geometry` still have the size of the video.
+    pub fn fits(&self, geometry: Geometry) -> bool {
+        let size = self.state().scene.as_ref().map(|scene| scene.size);
+        size == Some((geometry.width, geometry.height))
+    }
+
     pub fn configure(&self, geometry: Geometry) {
-        if self.state().scene.is_some() {
+        if self.configured() {
             return;
         }
         let scene = match self.new_scene(geometry) {
@@ -249,14 +265,13 @@ impl Shared {
         }
     }
 
-    /// Stamps the frame that just arrived: its position in the video and, when effects are burned
+    /// Stamps the frame captured at `stamp` of [`now`]: its position in the video and, when effects are burned
     /// in, their sprites. `None` drops it (paused, or the video has no geometry yet).
-    pub fn frame(&self) -> Option<(Duration, Vec<Sprite>)> {
+    pub fn frame(&self, stamp: Duration) -> Option<(Duration, Vec<Sprite>)> {
         let mut state = self.state();
         if state.paused || state.scene.is_none() {
             return None;
         }
-        let stamp = now();
         let at = state
             .timeline
             .get_or_insert_with(|| Timeline::new(stamp))
@@ -270,7 +285,27 @@ impl Shared {
         } else {
             Vec::new()
         };
+        state.shown.clone_from(&sprites);
         Some((at, sprites))
+    }
+
+    /// Whether a frame with the same picture as the last one would look the same.
+    pub fn still(&self) -> bool {
+        let mut state = self.state();
+        let Some(at) = state.position() else {
+            return false;
+        };
+        if self.layered() {
+            return true;
+        }
+        let State { scene, shown, .. } = &mut *state;
+        scene
+            .as_mut()
+            .is_some_and(|scene| unchanged(&scene.renderer.sprites(at), shown))
+    }
+
+    pub fn paused(&self) -> bool {
+        self.state().paused
     }
 
     /// The current recording time; `None` before the first frame and while paused.
@@ -372,9 +407,10 @@ impl Shared {
         std::mem::take(&mut self.state().clicks)
     }
 
-    /// Where the video ends so far.
+    /// Where the recording ends if it stops now.
     pub fn end(&self) -> Duration {
-        self.state().last
+        let state = self.state();
+        state.position().unwrap_or_default().max(state.last)
     }
 
     /// Closes the project file.

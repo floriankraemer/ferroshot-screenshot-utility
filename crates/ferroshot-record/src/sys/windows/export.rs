@@ -1,19 +1,16 @@
 //! Burns the events of a layer-mode recording into a new video, through the same decoder device,
 //! effects and encoder. Audio packets are copied unchanged.
 
-use super::compose;
 use super::convert::{Converter, Direction};
 use super::d3d::Gpu;
 use super::decoder::{Decoded, Decoder};
-use super::encoder::{Config, Packet};
+use super::encoder::Config;
 use super::mft;
-use super::mux::Muxer;
 use super::pipeline::Pipeline;
-use crate::effects::{Renderer, Sprite};
-use crate::mp4::{self, VideoConfig};
-use crate::project::{Entry, Header, Project};
+use crate::effects::{self, Sprite};
+use crate::mp4::{self, Muxer, Packet, VideoConfig};
+use crate::project::{Header, Project, Replay};
 use crate::{ExportRequest, RecordError, RecorderEvent, Result};
-use ferroshot_core::geometry::Rect;
 use std::fs::File;
 use std::io::BufReader;
 use std::path::Path;
@@ -37,38 +34,6 @@ pub(super) fn run(request: &ExportRequest, events: &Sender<RecorderEvent>) -> Re
         let _ = std::fs::remove_file(&partial);
     }
     written
-}
-
-/// The effects over time, replayed from the project file.
-struct Replay {
-    renderer: Renderer,
-    entries: std::iter::Peekable<std::vec::IntoIter<Entry>>,
-}
-
-impl Replay {
-    fn new(request: &ExportRequest, header: Header, entries: Vec<Entry>) -> Self {
-        let settings = &request.settings;
-        let frame = Rect::new(0, 0, header.width, header.height);
-        let renderer = Renderer::new(settings.cursor, settings.keys, frame, header.scale);
-        Self {
-            renderer,
-            entries: entries.into_iter().peekable(),
-        }
-    }
-
-    fn sprites(&mut self, at: Duration) -> Vec<Sprite> {
-        let due = |entry: &Entry| match entry {
-            Entry::Input(event) => event.at <= at,
-            Entry::Pointer { at: changed, .. } => *changed <= at,
-        };
-        while let Some(entry) = self.entries.next_if(due) {
-            match entry {
-                Entry::Input(event) => self.renderer.handle(&event),
-                Entry::Pointer { image, .. } => self.renderer.set_pointer_image(image),
-            }
-        }
-        self.renderer.sprites(at)
-    }
 }
 
 struct AudioCopy {
@@ -163,7 +128,7 @@ impl Export {
         let export = Self {
             frames: Frames::open(&gpu, &request.video, header)?,
             pipeline: Pipeline::new(&gpu, config)?,
-            replay: Replay::new(request, header, entries),
+            replay: Replay::new(&request.settings, header, entries),
             muxer: Muxer::create(output, video, reader.tracks().to_vec())?,
             audio: AudioCopy {
                 reader,
@@ -182,7 +147,7 @@ impl Export {
         let new = self.frames.advance(at + interval / 2, &mut self.pipeline)?;
         let sprites = self.replay.sprites(at);
         let due = self.last.is_none_or(|last| at >= last + HEARTBEAT);
-        if !(force || new || due || !compose::same(&sprites, &self.shown)) {
+        if !(force || new || due || !effects::unchanged(&sprites, &self.shown)) {
             return Ok(());
         }
         // An export has no deadline: wait for the encoder instead of dropping.

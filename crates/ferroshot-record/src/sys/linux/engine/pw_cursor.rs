@@ -132,14 +132,17 @@ struct Listener {
     stream: *mut pw::pw_stream,
     shared: Arc<Shared>,
     at: Option<Point>,
+    /// The last bitmap; it is only sent when it changes.
+    image: Option<Arc<PointerImage>>,
+    shown: Option<Arc<PointerImage>>,
 }
 
-/// The cursor bitmap inside a cursor meta, if it carries one. Every offset is checked against the
-/// size of the meta.
+/// The cursor bitmap inside a cursor meta, if it carries one; an empty one hides the pointer. Every
+/// offset is checked against the size of the meta.
 ///
 /// # Safety
 /// `meta` must be a cursor meta of a buffer that is currently dequeued.
-unsafe fn bitmap(meta: &spa::spa_meta) -> Option<Arc<PointerImage>> {
+unsafe fn bitmap(meta: &spa::spa_meta) -> Option<Option<Arc<PointerImage>>> {
     // SAFETY: the caller guarantees `meta.size` readable bytes at `meta.data`.
     let bytes = unsafe { std::slice::from_raw_parts(meta.data.cast::<u8>(), meta.size as usize) };
     // SAFETY: the caller of `read` checked that the meta holds a cursor header.
@@ -157,9 +160,12 @@ unsafe fn bitmap(meta: &spa::spa_meta) -> Option<Arc<PointerImage>> {
             .read_unaligned()
     };
     let (width, height) = (map.size.width, map.size.height);
+    if width == 0 || height == 0 {
+        return Some(None);
+    }
     let stride = usize::try_from(map.stride).ok()?;
     let row = width as usize * 4;
-    let sized = (1..=MAX_CURSOR).contains(&width) && (1..=MAX_CURSOR).contains(&height);
+    let sized = width <= MAX_CURSOR && height <= MAX_CURSOR;
     if !sized || stride < row {
         return None;
     }
@@ -183,10 +189,20 @@ unsafe fn bitmap(meta: &spa::spa_meta) -> Option<Arc<PointerImage>> {
         x: cursor.hotspot.x,
         y: cursor.hotspot.y,
     };
-    Some(pointer::from_premultiplied(width, height, hotspot, words))
+    Some(Some(pointer::from_premultiplied(
+        width, height, hotspot, words,
+    )))
 }
 
 impl Listener {
+    fn show(&mut self, image: Option<Arc<PointerImage>>) {
+        if self.shown.as_ref().map(Arc::as_ptr) == image.as_ref().map(Arc::as_ptr) {
+            return;
+        }
+        self.shown.clone_from(&image);
+        self.shared.pointer_image(image);
+    }
+
     /// # Safety
     /// `buffer` must be a dequeued buffer of the stream.
     unsafe fn read(&mut self, buffer: *const spa::spa_buffer) {
@@ -203,12 +219,13 @@ impl Listener {
         // SAFETY: the size was checked just above.
         let header = unsafe { meta.data.cast::<spa::spa_meta_cursor>().read_unaligned() };
         if header.id == 0 {
-            return;
+            return self.show(None);
         }
         // SAFETY: the meta belongs to the dequeued buffer.
         if let Some(image) = unsafe { bitmap(meta) } {
-            self.shared.pointer_image(Some(image));
+            self.image = image;
         }
+        self.show(self.image.clone());
         let at = Point {
             x: header.position.x,
             y: header.position.y,
@@ -277,6 +294,8 @@ impl Connection {
                     stream: ptr::null_mut(),
                     shared,
                     at: None,
+                    image: None,
+                    shown: None,
                 }),
                 hook: Box::new(std::mem::zeroed()),
                 events: Box::new(std::mem::zeroed()),
@@ -356,7 +375,7 @@ pub fn spawn(fd: OwnedFd, node: u32, shared: &Arc<Shared>) -> JoinHandle<()> {
     thread::spawn(move || {
         if run(fd, node, &shared).is_err() {
             // The video itself is unaffected, so this is not fatal.
-            shared.send(RecorderEvent::DeviceLost("pointer tracking".into()));
+            shared.send(RecorderEvent::PointerLost);
         }
     })
 }

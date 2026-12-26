@@ -4,9 +4,12 @@ use super::config::{AudioConfig, VIDEO_TIMESCALE, VideoConfig};
 use mp4_atom::esds::{DecoderConfig, DecoderSpecific, EsDescriptor, SLConfig};
 use mp4_atom::{
     Audio, Avc1, Avcc, Codec, Colr, Dinf, Dref, Encode, Esds, FixedPoint, FourCC, Ftyp, Hdlr, Mdhd,
-    Mdia, Minf, Moov, Mp4a, Mvex, Mvhd, Smhd, Stbl, Stsd, Tkhd, Trak, Trex, Url, Visual, Vmhd,
+    Mdia, Mehd, Minf, Moov, Mp4a, Mvex, Mvhd, Smhd, Stbl, Stsd, Tkhd, Trak, Trex, Url, Visual,
+    Vmhd,
 };
 
+/// Unit of the durations that concern the whole file.
+pub(super) const MOVIE_TIMESCALE: u32 = 1000;
 const AAC_LC: u8 = 2;
 const AAC_FREQUENCIES: [u32; 13] = [
     96_000, 88_200, 64_000, 48_000, 44_100, 32_000, 24_000, 22_050, 16_000, 12_000, 11_025, 8_000,
@@ -27,6 +30,13 @@ pub(super) fn header(
     Ok(out)
 }
 
+/// Where the encoded header holds the total duration as 8 bytes, behind the name, the version and the
+/// flags of its box.
+pub(super) fn duration_offset(header: &[u8]) -> usize {
+    let name = header.windows(4).position(|name| name == b"mehd");
+    name.unwrap_or(0) + 8
+}
+
 fn ftyp() -> Ftyp {
     Ftyp {
         major_brand: FourCC::new(b"isom"),
@@ -45,15 +55,16 @@ fn moov(trak: Vec<Trak>) -> Moov {
     });
     Moov {
         mvhd: Mvhd {
-            timescale: 1000,
+            timescale: MOVIE_TIMESCALE,
             rate: FixedPoint::new(1, 0),
             volume: FixedPoint::new(1, 0),
             next_track_id: trak.len() as u32 + 1,
             ..Mvhd::default()
         },
         mvex: Some(Mvex {
+            // Players would call the length of the file unknown without it.
+            mehd: Some(Mehd::default()),
             trex: trex.collect(),
-            ..Mvex::default()
         }),
         trak,
         ..Moov::default()

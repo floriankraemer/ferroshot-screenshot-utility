@@ -8,8 +8,9 @@ use std::time::Duration;
 
 pub const VERSION: u32 = 1;
 
-/// Longest line, header or entry, in bytes.
-pub const MAX_LINE: usize = 4 << 20;
+/// Longest line, header or entry, in bytes. The largest pointer image needs up to 4 bytes of text
+/// for each of its bytes.
+pub const MAX_LINE: usize = 5 << 20;
 /// Pointer images and their sides, so a file cannot make the reader allocate without bound.
 pub const MAX_IMAGES: usize = 1024;
 pub const MAX_IMAGE_SIDE: u32 = 512;

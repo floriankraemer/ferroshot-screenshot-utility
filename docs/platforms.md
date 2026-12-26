@@ -52,7 +52,8 @@ On X11 the whole screen is grabbed into main memory once per frame, and a single
 The desktop's **screen sharing** dialog picks what is recorded.
 A region is cut out of whatever you pick there, so pick the screen you drew it on.
 The dialog remembers your choice.
-Delete `~/.local/state/ferroshot/screencast-*.token` to be asked again.
+To be asked again, open the settings, **Recording**, and untick **Record the last picked screen without asking (Wayland)**.
+A window that is resized during a recording is scaled into the size it had at the start.
 
 Wayland has no global shortcuts, so stop a recording from the tray icon or from the minimized window.
 You may have to open the window again from the task bar.
@@ -83,7 +84,7 @@ To turn it on:
 To undo it, run `sudo gpasswd -d "$USER" input`, log out and log in, and untick the box.
 
 Ferroshot opens keyboards only while the key display is on.
-With the key display on and the box unticked, a recording does not start.
+With the box unticked, the recording runs without clicks and keys, and a notice says so.
 Keycap labels follow the system keyboard layout, which may differ from the layout your desktop uses.
 A keyboard or mouse plugged in during a recording is not noticed.
 
@@ -107,6 +108,7 @@ Allow these under System Settings, Privacy & Security, then restart Ferroshot:
 | Microphone | Only when a microphone is ticked |
 | Input Monitoring | Only when pressed keys are shown |
 
+Without Input Monitoring, the recording runs without keys, and a notice says so.
 macOS hides keys from all programs while you type into a password field (secure input), so they do not show.
 A region that spans two displays records the display that holds most of it.
 If the area is larger than the hardware H.264 encoder supports, Ferroshot uses the software encoder.

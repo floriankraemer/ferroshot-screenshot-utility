@@ -3,7 +3,7 @@
 use super::area::{Logical, Mapping};
 use super::shared::Shared;
 use super::{plugins, pw_cursor};
-use crate::{Point, RecordError, Rect, Result, Target};
+use crate::{Permission, Point, RecordError, RecordingRequest, Rect, Result, Target};
 use ashpd::desktop::screencast::{
     CursorMode, OpenPipeWireRemoteOptions, Screencast, SelectSourcesOptions, SourceType,
     StartCastOptions,
@@ -32,7 +32,7 @@ pub struct Cast {
 fn portal_error(error: ashpd::Error) -> RecordError {
     match error {
         ashpd::Error::Response(ResponseError::Cancelled) => {
-            RecordError::PermissionDenied("the screen recording request was declined".into())
+            RecordError::PermissionDenied(Permission::ScreenShare)
         }
         ashpd::Error::PortalNotFound(_) => {
             RecordError::Unsupported("the desktop has no ScreenCast portal".into())
@@ -94,21 +94,29 @@ struct Picked {
     metadata: bool,
 }
 
-async fn pick(target: Target, include_pointer: bool) -> ashpd::Result<Picked> {
+async fn pick(request: &RecordingRequest) -> ashpd::Result<Picked> {
     let portal = Screencast::new().await?;
     let session = portal.create_session(Default::default()).await?;
-    let mode = cursor_mode(portal.available_cursor_modes().await?, include_pointer);
-    let source = match target {
+    let mode = cursor_mode(
+        portal.available_cursor_modes().await?,
+        request.include_pointer,
+    );
+    let source = match request.target {
         Target::ActiveWindow => SourceType::WINDOW,
         _ => SourceType::MONITOR,
     };
-    let path = token_path(target);
+    // Without a path the portal asks each time.
+    let path = token_path(request.target).filter(|_| request.settings.wayland_remember_screen);
     let token = path.as_ref().and_then(|p| fs::read_to_string(p).ok());
+    let persist = match path {
+        Some(_) => PersistMode::ExplicitlyRevoked,
+        None => PersistMode::DoNot,
+    };
     let options = SelectSourcesOptions::default()
         .set_cursor_mode(mode)
         .set_sources(source)
         .set_multiple(false)
-        .set_persist_mode(PersistMode::ExplicitlyRevoked)
+        .set_persist_mode(persist)
         .set_restore_token(token.as_deref());
     portal.select_sources(&session, options).await?.response()?;
     let streams = portal
@@ -141,8 +149,8 @@ async fn remote(picked: &Picked) -> ashpd::Result<OwnedFd> {
         .await
 }
 
-async fn open(target: Target, include_pointer: bool) -> ashpd::Result<Cast> {
-    let picked = pick(target, include_pointer).await?;
+async fn open(request: &RecordingRequest) -> ashpd::Result<Cast> {
+    let picked = pick(request).await?;
     let video = remote(&picked).await?;
     let cursor = if picked.metadata {
         Some(remote(&picked).await?)
@@ -154,19 +162,19 @@ async fn open(target: Target, include_pointer: bool) -> ashpd::Result<Cast> {
         cursor,
         node: picked.node,
         logical: picked.logical,
-        region: match target {
+        region: match request.target {
             Target::Region(region) => Some(region),
             _ => None,
         },
-        window: target == Target::ActiveWindow,
+        window: request.target == Target::ActiveWindow,
         metadata: picked.metadata,
         session: picked.session,
     })
 }
 
 impl Cast {
-    pub fn open(target: Target, include_pointer: bool) -> Result<Self> {
-        pollster::block_on(open(target, include_pointer)).map_err(portal_error)
+    pub fn open(request: &RecordingRequest) -> Result<Self> {
+        pollster::block_on(open(request)).map_err(portal_error)
     }
 
     pub fn pointer_metadata(&self) -> bool {
@@ -177,7 +185,8 @@ impl Cast {
     /// odd, pay for it.
     pub fn description(&self, fps: u32) -> String {
         let crop = if self.region.is_some() || self.window {
-            " ! videoconvert ! videocrop name=crop"
+            // A window can be resized, but the size of a video is fixed.
+            " ! videoconvert ! videocrop name=crop ! videoscale ! capsfilter name=size"
         } else {
             ""
         };

@@ -3,10 +3,11 @@
 use super::compose::Compositor;
 use super::convert::{Converter, Direction};
 use super::d3d::Gpu;
-use super::encoder::{Config, Encoder, Packet};
+use super::encoder::{Config, Encoder};
 use super::stats::{Stage, Stats};
 use crate::Result;
 use crate::effects::Sprite;
+use crate::mp4::Packet;
 use std::time::Duration;
 
 pub(super) struct Pipeline {

@@ -3,8 +3,9 @@
 use super::super::d3d::Gpu;
 use super::super::fail::Context;
 use super::super::mft::{self, Output};
-use super::frame::{self, Input, Packet};
+use super::frame::{self, Input};
 use super::settings::{self, Config, Keyframes};
+use crate::mp4::Packet;
 use crate::{RecordError, Result};
 use std::time::Duration;
 use windows::Win32::Graphics::Direct3D11::{

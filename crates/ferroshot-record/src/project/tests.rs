@@ -1,5 +1,5 @@
 use super::*;
-use crate::{InputEvent, InputKind, Modifiers, Point, PointerImage, RecordError};
+use crate::{InputEvent, InputKind, Modifiers, MouseButton, Point, PointerImage, RecordError};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -94,7 +94,59 @@ fn a_truncated_last_line_is_skipped_but_a_broken_line_is_not() {
 #[test]
 fn unknown_versions_are_refused() {
     let text = "{\"version\":2,\"something\":\"else\"}\n";
+    assert_eq!(read_text(text), Err(RecordError::NewerProject));
+    let text = "{\"version\":0}\n";
     assert!(matches!(read_text(text), Err(RecordError::Unsupported(_))));
+}
+
+#[test]
+fn close_pointer_moves_are_merged_but_the_last_position_is_kept() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("p");
+    let mut writer = Writer::create(&path, &HEADER).unwrap();
+    let event = |ms: u64, kind| {
+        Entry::Input(InputEvent {
+            at: Duration::from_millis(ms),
+            kind,
+        })
+    };
+    let moved = |ms: u64| event(ms, InputKind::PointerMoved(Point { x: ms as i32, y: 0 }));
+    let click = event(
+        12,
+        InputKind::Button {
+            button: MouseButton::Left,
+            pressed: true,
+            at: Point { x: 11, y: 0 },
+        },
+    );
+    for ms in 0..12 {
+        writer.write(&moved(ms)).unwrap();
+    }
+    writer.write(&click).unwrap();
+    writer.write(&moved(13)).unwrap();
+    writer.finish().unwrap();
+    let entries = Project::read(&path).unwrap().entries;
+    assert_eq!(entries, [moved(0), moved(8), moved(11), click, moved(13)]);
+}
+
+#[test]
+fn an_image_that_cannot_be_stored_keeps_the_previous_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("p");
+    let mut writer = Writer::create(&path, &HEADER).unwrap();
+    let image = PointerImage {
+        width: 513,
+        height: 1,
+        hotspot: Point { x: 0, y: 0 },
+        rgba: vec![0; 513 * 4],
+    };
+    let entry = Entry::Pointer {
+        at: Duration::ZERO,
+        image: Some(Arc::new(image)),
+    };
+    writer.write(&entry).unwrap();
+    writer.finish().unwrap();
+    assert!(Project::read(&path).unwrap().entries.is_empty());
 }
 
 #[test]
@@ -108,10 +160,23 @@ fn hostile_content_is_refused_without_being_quoted() {
         format!("{header}\n{pointer}\n"),
         format!("{header}\n{image}\n"),
         format!("{header}\n{{\"input\":\"hunter2\"}}\n"),
-        format!("{header}\n{}", " ".repeat((4 << 20) + 1)),
+        format!("{header}\n{}", " ".repeat((5 << 20) + 1)),
     ];
     for text in cases {
         let error = read_text(&text).unwrap_err();
         assert!(!error.to_string().contains("hunter2"));
     }
+}
+
+#[cfg(windows)]
+#[test]
+fn only_the_user_may_open_the_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("a.ferroshot-project");
+    drop(private::create(&path).unwrap());
+    let output = std::process::Command::new("icacls").arg(&path).output();
+    let rules = String::from_utf8_lossy(&output.unwrap().stdout).into_owned();
+    // One entry with full access, and none inherited from the folder.
+    assert_eq!(rules.matches(":(").count(), 1, "{rules}");
+    assert!(rules.contains(":(F)"), "{rules}");
 }

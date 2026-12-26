@@ -186,6 +186,8 @@ pub struct RecordingSettings {
     /// Opt-in for reading `/dev/input` on Wayland, which exposes every keystroke to this user's
     /// programs.
     pub wayland_input_access: bool,
+    /// Record the screen or window picked last on Wayland instead of asking each time.
+    pub wayland_remember_screen: bool,
 }
 
 impl Default for RecordingSettings {
@@ -199,6 +201,7 @@ impl Default for RecordingSettings {
             keys: KeyOverlay::default(),
             audio: AudioSettings::default(),
             wayland_input_access: false,
+            wayland_remember_screen: true,
         }
     }
 }

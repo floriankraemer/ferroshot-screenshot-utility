@@ -17,7 +17,7 @@ use super::{clock, hardware, permissions};
 use crate::audio::Mixer;
 use crate::effects::Renderer;
 use crate::project::{self, Header};
-use crate::{RecorderEvent, Recording, RecordingRequest, Rect, Result, Summary};
+use crate::{InputAccess, RecorderEvent, Recording, RecordingRequest, Rect, Result, Summary};
 use ferroshot_core::settings::recording::{EffectsMode, RecordingSettings};
 use objc2_core_graphics::CGEvent;
 use std::sync::Arc;
@@ -26,7 +26,7 @@ use std::sync::mpsc::{self, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
-/// Index and id of a microphone of the settings that is not connected.
+/// Index and id of a microphone of the settings that is not connected or does not start.
 type Missing = (usize, String);
 
 struct Running {
@@ -58,9 +58,6 @@ fn require_permissions(settings: &RecordingSettings) -> Result<()> {
     if settings.audio.devices.iter().any(|d| d.id != SYSTEM_ID) {
         permissions::require_microphone()?;
     }
-    if settings.keys.show {
-        permissions::require_input_monitoring()?;
-    }
     Ok(())
 }
 
@@ -88,16 +85,14 @@ fn assemble(request: &RecordingRequest, source: &Source, shared: Arc<Shared>) ->
     let feeds: Vec<_> = (0..tracks).map(|_| AudioFeed::Encode).collect();
     let writer = Writer::create(&request.output, &spec, &feeds, true)?;
     let (sender, events) = mpsc::channel();
-    let tap = needs_input(settings)
-        .then(|| Tap::start(settings.keys.show, sender.clone()))
-        .transpose()?;
+    let (tap, access) = input_tap(settings, &sender);
     let log = layered.then(|| project_log(request, source)).transpose()?;
     let system_audio = settings
         .audio
         .devices
         .iter()
         .position(|d| d.id == SYSTEM_ID);
-    let (mics, missing) = microphones(settings, &shared)?;
+    let (mics, missing) = microphones(settings, &shared);
     let options = screen::Options {
         fps: settings.fps,
         show_cursor: request.include_pointer && !layered,
@@ -106,6 +101,9 @@ fn assemble(request: &RecordingRequest, source: &Source, shared: Arc<Shared>) ->
     let screen = Screen::start(source, &options, shared.clone())?;
     shared.start_clock();
     announce(&shared, spec.hardware, missing);
+    if access != InputAccess::Available {
+        shared.send(RecorderEvent::InputMissing(access));
+    }
     place_pointer(&sender);
     let renderer = (!layered).then(|| {
         Renderer::new(
@@ -141,6 +139,23 @@ fn assemble(request: &RecordingRequest, source: &Source, shared: Arc<Shared>) ->
     })
 }
 
+/// A recording without clicks or keys is better than none, so nothing here is fatal.
+fn input_tap(settings: &RecordingSettings, sender: &Sender<Raw>) -> (Option<Tap>, InputAccess) {
+    if !needs_input(settings) {
+        return (None, InputAccess::Available);
+    }
+    let keys = settings.keys.show && permissions::request_input_monitoring();
+    let Ok(tap) = Tap::start(keys, sender.clone()) else {
+        return (None, InputAccess::Unavailable);
+    };
+    let access = if settings.keys.show && !keys {
+        InputAccess::NeedsPermission
+    } else {
+        InputAccess::Available
+    };
+    (Some(tap), access)
+}
+
 /// Layer mode always needs the pointer; burned-in effects only when one of them is on.
 fn needs_input(settings: &RecordingSettings) -> bool {
     let cursor = &settings.cursor;
@@ -166,21 +181,19 @@ fn project_log(request: &RecordingRequest, source: &Source) -> Result<Log> {
     })
 }
 
-/// The microphones of the settings that are connected, and those that are not.
-fn microphones(
-    settings: &RecordingSettings,
-    shared: &Arc<Shared>,
-) -> Result<(Vec<Mic>, Vec<Missing>)> {
+/// The microphones of the settings that work, and those that do not.
+fn microphones(settings: &RecordingSettings, shared: &Arc<Shared>) -> (Vec<Mic>, Vec<Missing>) {
     let mut mics = Vec::new();
     let mut missing = Vec::new();
     let wanted = settings.audio.devices.iter().enumerate();
     for (index, wanted) in wanted.filter(|(_, d)| d.id != SYSTEM_ID) {
-        match devices::by_id(&wanted.id) {
-            Some(device) => mics.push(Mic::start(device, index, shared.clone())?),
-            None => missing.push((index, wanted.id.clone())),
+        let device = devices::by_id(&wanted.id);
+        match device.map(|device| Mic::start(device, index, shared.clone())) {
+            Some(Ok(mic)) => mics.push(mic),
+            _ => missing.push((index, wanted.id.clone())),
         }
     }
-    Ok((mics, missing))
+    (mics, missing)
 }
 
 fn announce(shared: &Shared, hardware: bool, missing: Vec<Missing>) {

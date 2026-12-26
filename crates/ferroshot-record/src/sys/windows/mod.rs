@@ -10,13 +10,14 @@ mod d3d;
 mod decoder;
 mod encoder;
 mod export;
+#[cfg(test)]
+mod export_tests;
 mod fail;
 mod hooks;
 mod inputs;
 mod keygate;
 mod keys;
 mod mft;
-mod mux;
 mod pipeline;
 mod pointer;
 mod session;

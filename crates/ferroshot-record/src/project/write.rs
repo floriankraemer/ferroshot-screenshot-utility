@@ -1,17 +1,26 @@
+use super::private;
 use super::wire::{Entry, Header, Line, MAX_IMAGE_SIDE, MAX_IMAGES};
-use crate::{PointerImage, RecordError, Result};
+use crate::{InputEvent, InputKind, PointerImage, RecordError, Result};
 use serde::Serialize;
 use std::borrow::Cow;
-use std::fs::{File, OpenOptions};
+use std::fs::File;
 use std::io::{ErrorKind, Write as _};
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
+
+/// Mice report up to 8000 positions a second. Closer ones than this are merged, which no video
+/// shows and which keeps the file of a long recording inside the limits of the reader.
+const MOVE_INTERVAL: Duration = Duration::from_millis(8);
 
 /// Appends entries while recording, so a crash keeps what was written.
 #[derive(Debug)]
 pub struct Writer {
     file: File,
     images: Vec<Arc<PointerImage>>,
+    /// The newest pointer position, while it is too close to the one written last.
+    held_move: Option<InputEvent>,
+    last_move: Option<Duration>,
 }
 
 impl Writer {
@@ -22,8 +31,10 @@ impl Writer {
             _ => {}
         }
         let mut writer = Self {
-            file: owner_only().open(path)?,
+            file: private::create(path)?,
             images: Vec::new(),
+            held_move: None,
+            last_move: None,
         };
         writer.line(header)?;
         Ok(writer)
@@ -31,32 +42,67 @@ impl Writer {
 
     pub fn write(&mut self, entry: &Entry) -> Result<()> {
         match entry {
-            Entry::Input(event) => self.line(&Line::Input(Cow::Borrowed(event))),
+            Entry::Input(event) if matches!(event.kind, InputKind::PointerMoved(_)) => {
+                self.pointer_moved(event)
+            }
+            Entry::Input(event) => {
+                self.flush_move()?;
+                self.line(&Line::Input(Cow::Borrowed(event)))
+            }
             Entry::Pointer { at, image } => {
-                let image = image.as_ref().map(|i| self.image_id(i)).transpose()?;
-                self.line(&Line::Pointer { at: *at, image })
+                self.flush_move()?;
+                self.pointer_image(*at, image.as_ref())
             }
         }
     }
 
-    pub fn finish(self) -> Result<()> {
+    pub fn finish(mut self) -> Result<()> {
+        self.flush_move()?;
         Ok(self.file.sync_all()?)
     }
 
-    /// Writes the image first when it is new.
-    fn image_id(&mut self, image: &Arc<PointerImage>) -> Result<usize> {
+    fn pointer_moved(&mut self, event: &InputEvent) -> Result<()> {
+        self.held_move = Some(event.clone());
+        let due = self
+            .last_move
+            .is_none_or(|last| event.at >= last + MOVE_INTERVAL);
+        if due { self.flush_move() } else { Ok(()) }
+    }
+
+    fn flush_move(&mut self) -> Result<()> {
+        let Some(event) = self.held_move.take() else {
+            return Ok(());
+        };
+        self.last_move = Some(event.at);
+        self.line(&Line::Input(Cow::Owned(event)))
+    }
+
+    /// An image over the limits is left out, which keeps the previous one on screen.
+    fn pointer_image(&mut self, at: Duration, image: Option<&Arc<PointerImage>>) -> Result<()> {
+        let Some(image) = image else {
+            return self.line(&Line::Pointer { at, image: None });
+        };
+        match self.image_id(image)? {
+            Some(id) => self.line(&Line::Pointer {
+                at,
+                image: Some(id),
+            }),
+            None => Ok(()),
+        }
+    }
+
+    /// Writes the image first when it is new. `None` when it cannot be stored.
+    fn image_id(&mut self, image: &Arc<PointerImage>) -> Result<Option<usize>> {
         if let Some(id) = self.images.iter().position(|known| known == image) {
-            return Ok(id);
+            return Ok(Some(id));
         }
         let too_large = image.width > MAX_IMAGE_SIDE || image.height > MAX_IMAGE_SIDE;
         if too_large || self.images.len() == MAX_IMAGES {
-            return Err(RecordError::Unsupported(
-                "this many or this large pointer images".into(),
-            ));
+            return Ok(None);
         }
         self.line(&Line::Image(Cow::Borrowed(image.as_ref())))?;
         self.images.push(image.clone());
-        Ok(self.images.len() - 1)
+        Ok(Some(self.images.len() - 1))
     }
 
     /// One unbuffered write per line.
@@ -66,12 +112,4 @@ impl Writer {
         text.push(b'\n');
         Ok(self.file.write_all(&text)?)
     }
-}
-
-fn owner_only() -> OpenOptions {
-    let mut options = OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    options
 }

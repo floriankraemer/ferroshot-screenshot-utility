@@ -3,7 +3,7 @@
 Ferroshot records a screen, a region or a window into an MP4 file with H.264 video and AAC audio.
 It can highlight the pointer, animate clicks, add a click sound and draw the keys you press.
 
-Recording is new, and no recorder has run on real hardware yet.
+Recording is new and has seen little real hardware yet.
 [Recording roadmap](recording-roadmap.md) says what is unverified and what was left out.
 
 The GUI records.
@@ -56,7 +56,7 @@ The folder and the [file name template](features.md#file-name-template) are in t
 Ferroshot never overwrites a file; it appends `-2`, `-3` and so on.
 
 Frame rate is 30 or 60 frames per second.
-The video is written in fragments, so a crash or power loss keeps what was recorded, apart from the last one or two seconds.
+The video is written in fragments, so a crash or power loss keeps what was recorded, apart from the last two or three seconds.
 Ferroshot uses the hardware encoder of your graphics card.
 If none works, it tells you and uses a software encoder, which costs much more processor time.
 
@@ -138,7 +138,7 @@ It cannot:
 - be cancelled. Quitting Ferroshot waits for the export to finish.
 
 The project file holds pointer positions, clicks and the keys that passed the filter.
-On Linux and macOS only your user can read it; on Windows it has the permissions of its folder.
+Only your user can read it, and on Windows administrators of the computer cannot open it without taking ownership.
 Delete it, or tick **Delete the project file after exporting**, when you no longer need it.
 The box is off by default, and the file is deleted only after a successful export.
 
@@ -147,11 +147,12 @@ The box is off by default, and the file is deleted only after a successful expor
 | Problem | What to check |
 | --- | --- |
 | "Not supported on this system: this build has no GStreamer support for recording" | The Linux binary was built without the `gstreamer` feature, see [Development](development.md#recording-on-linux) |
-| "the GStreamer element … is missing" | Install the package the message names |
+| "The package … is missing" | Install the package the message names |
 | `ferroshot-gui` does not start on Linux | Install the [GStreamer packages](platforms.md#recording-on-linux) |
-| No clicks or keys on Wayland | See [Recording on Wayland](platforms.md#recording-on-wayland) |
+| No clicks or keys on Wayland; the recording runs without them and a notice says so | See [Recording on Wayland](platforms.md#recording-on-wayland) |
 | Permission denied on macOS | See [macOS permissions](platforms.md#recording-on-macos) |
-| Wayland no longer asks which screen to share | Delete `~/.local/state/ferroshot/screencast-*.token` |
+| Wayland no longer asks which screen to share | Untick **Record the last picked screen without asking (Wayland)** in the **Video** group of the **Recording** tab |
+| "The size of the recorded screen changed" | The resolution changed or the screen was turned; what was recorded until then is kept |
 | "Audio device … was lost" | Reconnect it; it is used again from the next recording |
 | Frames were dropped | The computer was too busy; try 30 frames per second |
 | "No hardware encoder is available" | Update the graphics driver; on Linux see the [encoder packages](platforms.md#recording-on-linux) |

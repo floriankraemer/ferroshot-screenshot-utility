@@ -4,10 +4,14 @@ This page lists what screen recording does not do yet, why, and where to continu
 
 ## State of testing
 
-No recording backend has run on a real machine.
-The Windows, Linux and macOS code has not recorded a real desktop with real hardware.
-The macOS backend has never been run at all.
-Speed targets (4K at 60 frames per second, under 10 % total processor load, under 1 % dropped frames) and audio synchronisation are unmeasured.
+| System | What ran | What never ran |
+| --- | --- | --- |
+| Windows | One minute of a 2560 x 1440 desktop on an RTX 5070 with two system audio devices, drawn-in effects, no keys and no click sound: 0.19 % processor load, no dropped frame, correct colours and length | The look of halo, ripples and keycaps, layer mode, export, regions, windows, microphones, constant motion at 60 frames per second, long recordings, audio sync, AMD and Intel encoders |
+| Linux X11 | A few seconds of a virtual screen (Xvfb) with the software encoder, in both effect modes, with export; the click sound is within 10 ms of the click | A real desktop, audio devices, VA-API and NVENC, drawing effects on the graphics card |
+| Linux Wayland | Nothing | Everything |
+| macOS | Nothing, the code is only type-checked | Everything |
+
+The speed target of 4K at 60 frames per second with under 10 % total processor load and under 1 % dropped frames is not measured yet.
 
 Start here:
 
@@ -44,7 +48,6 @@ H.264 has no transparency, few players show a second video track, and MP4 subtit
 | Project and video must share folder and name | all | Store a relative video name in the project header |
 | Countdown shares the screenshot delay | all | A separate `[recording]` setting |
 | A region must lie on one monitor, at least 64 x 64 pixels | Windows | Capture several monitors and compose them |
-| The AAC priming delay (about 40 ms) is not compensated | Windows | An edit list in the MP4 writer |
 | Export needs GPU video decoding | Windows | A software decoding path |
 | Yellow capture border stays on Windows 10 | Windows | Windows offers no way to remove it there |
 | A region over two displays records only the larger part | macOS | Compose two streams |
@@ -53,4 +56,6 @@ H.264 has no transparency, few players show a second video track, and MP4 subtit
 | Devices plugged in during a recording are ignored for clicks and keys | Wayland | Watch `/dev/input` |
 | Clicks and keys need the `input` group | Wayland | A small privileged helper that forwards only what the filter allows |
 | No global shortcuts | Wayland | The GlobalShortcuts portal |
-| GStreamer packages are not declared by the `.deb` | Linux | `Depends` in `assets/linux/control` |
+| An unchanged screen is still encoded at the full frame rate | Wayland | Skip repeated PipeWire buffers, as the X11 path skips unchanged pictures |
+| A changed screen resolution ends the recording | Linux | Scale full-screen frames too, at the cost of a copy to system memory |
+| The delay of `fdkaacenc` is taken from its documentation, not measured | Linux | The test in `sys/linux/engine/codecs.rs` checks it on a machine that has only this encoder |

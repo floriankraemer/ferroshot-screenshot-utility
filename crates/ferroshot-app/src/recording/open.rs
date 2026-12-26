@@ -2,7 +2,7 @@
 
 use super::files::EXTENSION;
 use ferroshot_record::RecordError;
-use ferroshot_record::project::{Project, VERSION};
+use ferroshot_record::project::Project;
 use std::path::PathBuf;
 
 /// A recording of an earlier run that can be exported.
@@ -31,18 +31,9 @@ pub fn open(project: PathBuf) -> Result<Opened, OpenError> {
     Ok(Opened { video, project })
 }
 
-/// The recorder contract has no error of its own for a newer version, only this wording.
 fn classify(err: RecordError) -> OpenError {
-    let version = match &err {
-        RecordError::Unsupported(why) => why.strip_prefix("project file version "),
-        _ => None,
-    };
-    let newer = version
-        .and_then(|number| number.parse::<u32>().ok())
-        .is_some_and(|number| number > VERSION);
-    if newer {
-        OpenError::TooNew
-    } else {
-        OpenError::Unreadable(err)
+    match err {
+        RecordError::NewerProject => OpenError::TooNew,
+        other => OpenError::Unreadable(other),
     }
 }

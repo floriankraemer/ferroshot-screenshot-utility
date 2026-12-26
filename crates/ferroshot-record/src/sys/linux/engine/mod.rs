@@ -14,6 +14,7 @@ mod pw_cursor;
 mod recording;
 mod remux;
 mod shared;
+mod sink;
 mod source;
 mod sprites;
 mod video;

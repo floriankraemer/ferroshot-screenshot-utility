@@ -122,7 +122,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | Windows | Windows Graphics Capture | Direct2D, Media Foundation | `ferroshot-record/src/mp4` |
 | macOS | ScreenCaptureKit | CoreImage, AVAssetWriter | AVAssetWriter |
-| Linux | XShm or ScreenCast portal and PipeWire | GStreamer | GStreamer `mp4mux` |
+| Linux | XShm or ScreenCast portal and PipeWire | GStreamer | `ferroshot-record/src/mp4`; exports by GStreamer `mp4mux` |
 
 ## 7. Deployment
 

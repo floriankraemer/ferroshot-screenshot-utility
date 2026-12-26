@@ -9,7 +9,7 @@ pub mod project;
 pub mod sys;
 pub mod timeline;
 
-pub use error::{RecordError, Result};
+pub use error::{Permission, RecordError, Result};
 pub use ferroshot_core::geometry::{Point, Rect};
 pub use ferroshot_core::settings::recording::RecordingSettings;
 pub use input::{InputEvent, InputKind, Modifiers, MouseButton, PointerImage};
@@ -87,6 +87,10 @@ pub enum RecorderEvent {
     SoftwareEncoder,
     /// Name of the audio device; its track continues as silence.
     DeviceLost(String),
+    /// The settings ask for click effects or keys, but this session gets no input events.
+    InputMissing(InputAccess),
+    /// The pointer cannot be followed any more, so its effects stay away.
+    PointerLost,
     /// Total number of frames dropped so far.
     DroppedFrames(u64),
     /// 0.0 to 1.0.

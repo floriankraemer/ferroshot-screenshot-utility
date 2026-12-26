@@ -51,6 +51,7 @@ Colours are written as `"#RRGGBB"`.
 | `fps` | `60` | 30 or 60. A value up to 45 becomes 30, a higher one 60 |
 | `effects_mode` | `"burned_in"` | `"burned_in"` draws effects into the video, `"separate_layer"` stores them in a project file |
 | `wayland_input_access` | `false` | Read clicks and keys from `/dev/input` on Wayland. Read the [risk](platforms.md#recording-on-wayland) first |
+| `wayland_remember_screen` | `true` | Record the screen or window picked last on Wayland. `false` shows the screen sharing dialog for every recording |
 
 The countdown before a recording uses the top-level `delay_ms`.
 

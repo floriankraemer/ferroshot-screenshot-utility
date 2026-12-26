@@ -12,7 +12,7 @@ mod sprite;
 mod tests;
 
 pub use filter::visible_key;
-pub use sprite::Sprite;
+pub use sprite::{Sprite, unchanged};
 pub use tiny_skia::Pixmap;
 
 use crate::{InputEvent, InputKind, PointerImage, Rect};

@@ -7,11 +7,10 @@ mod wasapi;
 pub(super) use devices::list;
 
 use super::com::{self, ComGuard};
-use super::mux::Muxer;
 use super::shared::Shared;
-use crate::audio::{CHANNELS, InputFormat, Mixer, SAMPLE_RATE, Track};
-use crate::mp4::AudioConfig;
-use crate::{AudioDevice, RecordError, RecorderEvent, Result};
+use crate::audio::{CHANNELS, InputFormat, Mixer, SAMPLE_RATE};
+use crate::mp4::Muxer;
+use crate::{RecordError, RecorderEvent, Result};
 use aac::Aac;
 use ferroshot_core::settings::recording::AudioSource;
 use std::sync::Arc;
@@ -20,7 +19,8 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 use wasapi::Stream;
 
-const POLL: Duration = Duration::from_millis(10);
+/// The devices buffer a second and mixing lags behind anyway, so waking up more often gains nothing.
+const POLL: Duration = Duration::from_millis(50);
 /// How far mixing lags behind, so that slow devices have delivered their samples.
 const LATENCY: Duration = Duration::from_millis(200);
 
@@ -42,32 +42,6 @@ pub(super) struct Setup {
     pub muxer: Muxer,
     pub shared: Arc<Shared>,
     pub events: Sender<RecorderEvent>,
-}
-
-/// The MP4 track of each mixer track.
-pub(super) fn track_configs(
-    mixer: &Mixer,
-    sources: &[AudioSource],
-    devices: &[AudioDevice],
-) -> Vec<AudioConfig> {
-    let name_of = |index: usize| {
-        let id = sources
-            .get(index)
-            .map(|s| s.id.as_str())
-            .unwrap_or_default();
-        let found = devices.iter().find(|d| d.id == id);
-        found.map_or_else(|| format!("Device {}", index + 1), |d| d.name.clone())
-    };
-    let config = |track: &Track| AudioConfig {
-        sample_rate: SAMPLE_RATE,
-        channels: CHANNELS as u16,
-        name: match *track {
-            Track::Mixed => "Audio".into(),
-            Track::Device(index) => name_of(index),
-            Track::Clicks => "Clicks".into(),
-        },
-    };
-    mixer.tracks().iter().map(config).collect()
 }
 
 impl AudioThread {
@@ -209,7 +183,13 @@ impl Worker {
     }
 
     fn encode(&mut self, until: Duration) -> Result<()> {
-        let tracks = self.setup.mixer.mix(until);
+        while let Some(tracks) = self.setup.mixer.mix(until) {
+            self.encode_piece(&tracks)?;
+        }
+        Ok(())
+    }
+
+    fn encode_piece(&mut self, tracks: &[Vec<f32>]) -> Result<()> {
         for (index, (samples, encoder)) in tracks.iter().zip(&mut self.encoders).enumerate() {
             let muxer = &self.setup.muxer;
             encoder.encode(samples, |frame, pts| muxer.write_audio(index, frame, pts))?;

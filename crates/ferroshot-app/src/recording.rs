@@ -50,6 +50,8 @@ pub struct RecordingSession {
     devices: Option<Arc<[AudioDevice]>>,
     last: Option<Summary>,
     dropped_reported: bool,
+    /// Missing input was announced for the current recording, before or by its start.
+    input_reported: bool,
     opening: usize,
     queued: Vec<RecordingEvent>,
 }
@@ -79,6 +81,7 @@ impl RecordingSession {
             devices: None,
             last: None,
             dropped_reported: false,
+            input_reported: false,
             opening: 0,
             queued: Vec::new(),
         }
@@ -187,6 +190,7 @@ impl RecordingSession {
 
     /// Effects that would be silently missing are announced.
     fn report_missing_input(&mut self) {
+        self.input_reported = false;
         let recording = &self.settings.recording;
         let Some(access) = self.capabilities.map(|caps| caps.input_events) else {
             return;
@@ -196,6 +200,12 @@ impl RecordingSession {
         let wanted = recording.keys.show || clicks;
         let opted_in = access == InputAccess::NeedsOptIn && recording.wayland_input_access;
         if wanted && !opted_in && access != InputAccess::Available {
+            self.on_input_missing(access);
+        }
+    }
+
+    fn on_input_missing(&mut self, access: InputAccess) {
+        if !std::mem::replace(&mut self.input_reported, true) {
             self.queued.push(RecordingEvent::InputMissing(access));
         }
     }
@@ -353,6 +363,8 @@ impl RecordingSession {
             RecorderEvent::DeviceLost(name) => {
                 self.queued.push(RecordingEvent::DeviceLost(name));
             }
+            RecorderEvent::InputMissing(access) => self.on_input_missing(access),
+            RecorderEvent::PointerLost => self.queued.push(RecordingEvent::PointerLost),
             RecorderEvent::DroppedFrames(count) => self.on_dropped(count),
             RecorderEvent::ExportProgress(done) => self.on_progress(done),
             RecorderEvent::Failed(err) => self.on_failed(err),

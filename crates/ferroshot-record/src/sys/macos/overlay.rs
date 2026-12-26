@@ -3,9 +3,8 @@
 use super::compositor::Compositor;
 use super::writer::Writer;
 use crate::Result;
-use crate::effects::{Renderer, Sprite};
+use crate::effects::{Renderer, Sprite, unchanged};
 use objc2_core_video::CVPixelBuffer;
-use std::sync::Arc;
 use std::time::Duration;
 
 /// An unchanged screen is still written this often, so the audio tracks are never held back.
@@ -65,7 +64,7 @@ impl Painter {
             at
         };
         let early = self.last.is_some_and(|last| at <= last);
-        if early || (!changed && !stale && same(&sprites, &self.shown)) {
+        if early || (!changed && !stale && unchanged(&sprites, &self.shown)) {
             return Ok(Emitted::Unchanged);
         }
         if !writer.video_ready() {
@@ -84,10 +83,4 @@ impl Painter {
         self.last = Some(at);
         Ok(Emitted::Written)
     }
-}
-
-fn same(a: &[Sprite], b: &[Sprite]) -> bool {
-    let equal =
-        |a: &Sprite, b: &Sprite| a.x == b.x && a.y == b.y && Arc::ptr_eq(&a.image, &b.image);
-    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| equal(a, b))
 }

@@ -3,7 +3,7 @@
 use super::open::{OpenError, Opened};
 use crate::i18n::{tn, tr};
 use crate::workflow::Notice;
-use ferroshot_record::{InputAccess, RecordError, Summary};
+use ferroshot_record::{InputAccess, Permission, RecordError, Summary};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, PartialEq)]
@@ -21,6 +21,8 @@ pub enum RecordingEvent {
     DroppedFrames(u64),
     /// Effects the settings ask for need input events this session does not deliver.
     InputMissing(InputAccess),
+    /// The pointer effects end; the recording goes on.
+    PointerLost,
     KeysVisible(bool),
     Exported(PathBuf),
     ExportFailed(RecordError),
@@ -36,14 +38,33 @@ pub enum RecordingEvent {
 pub const PERMISSION_COVERS_CLICKS: bool = cfg!(target_os = "linux");
 
 pub fn error_message(err: &RecordError) -> String {
-    let (key, name, reason) = match err {
-        RecordError::Unsupported(why) => ("record.error.unsupported", "reason", why),
-        RecordError::PermissionDenied(why) => ("record.error.permission", "reason", why),
-        RecordError::DeviceLost(device) => ("record.error.device_lost", "name", device),
-        RecordError::Io(why) => ("record.error.io", "reason", why),
-        RecordError::Backend(why) => ("record.error.backend", "reason", why),
-    };
-    tr(key, &[(name, reason)])
+    match err {
+        RecordError::Unsupported(why) => tr("record.error.unsupported", &[("reason", why)]),
+        RecordError::PermissionDenied(what) => tr(permission_key(*what), &[]),
+        RecordError::MissingPlugin(name) => tr("record.error.missing_plugin", &[("name", name)]),
+        RecordError::NoEncoder => tr("record.error.no_encoder", &[]),
+        RecordError::RegionTooSmall(side) => tr(
+            "record.error.region_too_small",
+            &[("size", &side.to_string())],
+        ),
+        RecordError::RegionSpansMonitors => tr("record.error.region_spans", &[]),
+        RecordError::RegionOffScreen => tr("record.error.region_off_screen", &[]),
+        RecordError::NoActiveWindow => tr("record.error.no_active_window", &[]),
+        RecordError::ScreenChanged => tr("record.error.screen_changed", &[]),
+        RecordError::WindowClosed => tr("record.error.window_closed", &[]),
+        RecordError::NewerProject => tr("record.notice.open_too_new", &[]),
+        RecordError::DeviceLost(device) => tr("record.error.device_lost", &[("name", device)]),
+        RecordError::Io(why) => tr("record.error.io", &[("reason", why)]),
+        RecordError::Backend(why) => tr("record.error.backend", &[("reason", why)]),
+    }
+}
+
+fn permission_key(what: Permission) -> &'static str {
+    match what {
+        Permission::ScreenRecording => "record.error.permission_screen",
+        Permission::Microphone => "record.error.permission_microphone",
+        Permission::ScreenShare => "record.error.permission_share",
+    }
 }
 
 fn failed(key: &'static str, err: &RecordError) -> Notice {
@@ -101,6 +122,7 @@ impl RecordingEvent {
             }
             Self::DroppedFrames(count) => Notice::error(tn("record.notice.dropped", *count, &[])),
             Self::InputMissing(access) => return input_missing(*access),
+            Self::PointerLost => Notice::error(tr("record.notice.pointer_lost", &[])),
             Self::KeysVisible(true) => Notice::info(tr("record.notice.keys_shown", &[])),
             Self::KeysVisible(false) => Notice::info(tr("record.notice.keys_hidden", &[])),
             Self::Exported(path) => {

@@ -1,9 +1,9 @@
-//! Captures the configured devices into the shared [`Mixer`] and feeds its tracks to the muxer.
+//! Captures the configured devices into the shared [`Mixer`] and feeds its tracks to the encoders.
 
 use super::devices::{self, Found};
-use super::plugins;
 use super::shared::Shared;
 use super::video::clock_time;
+use super::{plugins, sink};
 use crate::audio::{CHANNELS, InputFormat, Mixer, SAMPLE_RATE};
 use crate::{RecorderEvent, Result};
 use gstreamer as gst;
@@ -15,32 +15,39 @@ use std::time::Duration;
 /// How far the mix lags behind, so that the samples of every device have arrived.
 const LATENCY: Duration = Duration::from_millis(200);
 
-pub type SharedMixer = Arc<Mutex<Mixer>>;
+type SharedMixer = Arc<Mutex<Mixer>>;
 
 fn lock(mixer: &SharedMixer) -> MutexGuard<'_, Mixer> {
     mixer.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-pub fn mixer(settings: &crate::RecordingSettings) -> SharedMixer {
-    Arc::new(Mutex::new(Mixer::new(
+pub fn mixer(settings: &crate::RecordingSettings) -> Mixer {
+    Mixer::new(
         &settings.audio,
         settings.cursor.click_sound,
         settings.cursor.click_volume,
-    )))
+    )
 }
 
-pub fn track_count(mixer: &SharedMixer) -> usize {
-    lock(mixer).tracks().len()
+/// The recorded devices as they are now. Without a list every device counts as lost.
+pub fn found(settings: &crate::RecordingSettings) -> Vec<Found> {
+    if settings.audio.devices.is_empty() {
+        return Vec::new();
+    }
+    devices::list().unwrap_or_default()
 }
 
-/// The pipeline branches that encode the mixed tracks into the muxer named `mux`.
+/// The pipeline branches that encode the mixed tracks.
 pub fn branches(count: usize, aac: &str) -> String {
     (0..count)
         .map(|track| {
+            // Never blocks: a pipeline that broke would hang the recording. The encoder is many
+            // times faster than the recording.
             format!(
-                " appsrc name=track{track} is-live=true format=time block=true max-bytes=1000000 \
+                " appsrc name=track{track} is-live=true format=time block=false max-bytes=0 \
                  caps=audio/x-raw,format=F32LE,layout=interleaved,rate={SAMPLE_RATE},channels={CHANNELS} \
-                 ! queue ! {aac} ! queue ! mux."
+                 ! queue ! {aac} ! {end}",
+                end = sink::audio(track)
             )
         })
         .collect()
@@ -130,26 +137,37 @@ pub struct Audio {
     written: u64,
 }
 
+fn time(frames: u64) -> Duration {
+    Duration::from_nanos(frames * 1_000_000_000 / u64::from(SAMPLE_RATE))
+}
+
+fn buffer(samples: &[f32], at: Duration, length: Duration) -> gst::Buffer {
+    let bytes: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
+    let mut buffer = gst::Buffer::from_mut_slice(bytes);
+    if let Some(buffer) = buffer.get_mut() {
+        buffer.set_pts(clock_time(at));
+        buffer.set_duration(clock_time(length));
+    }
+    buffer
+}
+
 impl Audio {
     /// Starts the captures. A device that cannot be opened is silent and reported.
     pub fn start(
-        mixer: SharedMixer,
+        mixer: Mixer,
+        found: &[Found],
         pipeline: &gst::Pipeline,
         shared: &Arc<Shared>,
     ) -> Result<Self> {
-        let tracks = (0..track_count(&mixer))
+        let tracks = (0..mixer.tracks().len())
             .map(|track| {
                 plugins::element(pipeline, &format!("track{track}"))?
                     .downcast::<AppSrc>()
                     .map_err(|_| plugins::backend("an audio track is not an appsrc"))
             })
             .collect::<Result<Vec<_>>>()?;
+        let mixer = Arc::new(Mutex::new(mixer));
         let wanted = &shared.settings().audio.devices;
-        let found = if wanted.is_empty() {
-            Vec::new()
-        } else {
-            devices::list()?
-        };
         let mut captures = Vec::new();
         for (index, source) in wanted.iter().enumerate() {
             let device = found.iter().find(|f| f.info.id == source.id);
@@ -172,24 +190,17 @@ impl Audio {
     }
 
     fn push_tracks(&mut self, until: Duration) {
-        let buffers = lock(&self.mixer).mix(until);
-        let frames = buffers.first().map_or(0, |b| b.len() / CHANNELS) as u64;
-        if frames == 0 {
-            return;
-        }
-        let time =
-            |frames: u64| Duration::from_nanos(frames * 1_000_000_000 / u64::from(SAMPLE_RATE));
-        for (track, samples) in self.tracks.iter().zip(buffers) {
-            let bytes: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
-            let mut buffer = gst::Buffer::from_mut_slice(bytes);
-            if let Some(buffer) = buffer.get_mut() {
-                buffer.set_pts(clock_time(time(self.written)));
-                buffer.set_duration(clock_time(time(frames)));
+        loop {
+            let Some(pieces) = lock(&self.mixer).mix(until) else {
+                break;
+            };
+            let frames = pieces.first().map_or(0, |b| b.len() / CHANNELS) as u64;
+            for (track, samples) in self.tracks.iter().zip(pieces) {
+                // Fails only while the pipeline shuts down.
+                let _ = track.push_buffer(buffer(&samples, time(self.written), time(frames)));
             }
-            // Fails only while the pipeline shuts down.
-            let _ = track.push_buffer(buffer);
+            self.written += frames;
         }
-        self.written += frames;
     }
 
     /// Devices whose capture failed become silence.
@@ -210,20 +221,23 @@ impl Audio {
 
     pub fn pump(&mut self, shared: &Shared) {
         self.drop_lost(shared);
-        for at in shared.take_clicks() {
-            lock(&self.mixer).click(at);
-        }
+        self.take_clicks(shared);
         if let Some(now) = shared.position() {
             self.push_tracks(now.saturating_sub(LATENCY));
         }
     }
 
-    /// Writes the rest of the audio up to `end` and closes the tracks.
-    pub fn finish(mut self, end: Duration) {
-        self.captures.clear();
-        if !self.tracks.is_empty() {
-            self.push_tracks(end);
+    fn take_clicks(&self, shared: &Shared) {
+        for at in shared.take_clicks() {
+            lock(&self.mixer).click(at);
         }
+    }
+
+    /// Writes the rest of the audio up to `end` and closes the tracks.
+    pub fn finish(mut self, shared: &Shared, end: Duration) {
+        self.captures.clear();
+        self.take_clicks(shared);
+        self.push_tracks(end);
         for track in &self.tracks {
             let _ = track.end_of_stream();
         }

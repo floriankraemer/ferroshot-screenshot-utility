@@ -2,7 +2,7 @@
 //! global display space; video pixels and the virtual desktop of the core are derived from them.
 
 use super::objc::{self, SendRef};
-use crate::{RecordError, Rect, Result, Target};
+use crate::{Permission, RecordError, Rect, Result, Target};
 use block2::RcBlock;
 use objc2::AllocAnyThread;
 use objc2::rc::Retained;
@@ -59,7 +59,7 @@ fn shareable_content() -> Result<Retained<SCShareableContent>> {
     }
     objc::wait(&receiver, "the list of screens")?
         .map(|content| content.0)
-        .ok_or_else(|| RecordError::PermissionDenied("Screen Recording".into()))
+        .ok_or(RecordError::PermissionDenied(Permission::ScreenRecording))
 }
 
 fn monitor(content: &SCShareableContent, id: u32) -> Result<Source> {
