@@ -119,7 +119,6 @@ fn main() -> eframe::Result {
             let config = Config {
                 settings_path: config_path(),
                 start_hidden,
-                portal_picks_source: system::hotkeys::unsupported_session(),
             };
             let recording = recording_session(settings);
             let mut app = App::new(&cc.egui_ctx, flow, recording, shell, config);

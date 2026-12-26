@@ -10,9 +10,10 @@ use objc2_core_foundation::{
     CFDictionary, CFNumber, CFRetained, CFString, CFType, CGPoint, CGRect, CGSize,
 };
 use objc2_core_graphics::{
-    CGDirectDisplayID, CGDisplayBounds, CGDisplayCopyDisplayMode, CGDisplayMode,
-    CGGetActiveDisplayList, CGRectMakeWithDictionaryRepresentation, CGWindowListCopyWindowInfo,
-    CGWindowListOption, kCGWindowBounds, kCGWindowLayer, kCGWindowNumber, kCGWindowOwnerPID,
+    CGDirectDisplayID, CGDisplayBounds, CGDisplayCopyDisplayMode, CGDisplayMode, CGEvent,
+    CGGetActiveDisplayList, CGMainDisplayID, CGRectMakeWithDictionaryRepresentation,
+    CGWindowListCopyWindowInfo, CGWindowListOption, kCGWindowBounds, kCGWindowLayer,
+    kCGWindowNumber, kCGWindowOwnerPID,
 };
 use objc2_foundation::{NSArray, NSError};
 use objc2_screen_capture_kit::{SCContentFilter, SCDisplay, SCShareableContent};
@@ -38,7 +39,12 @@ pub fn resolve(target: Target) -> Result<Source> {
     match target {
         Target::Monitor(id) => monitor(&content, id),
         Target::Region(rect) => region(&content, rect),
-        Target::ActiveWindow => active_window(&content),
+        Target::CurrentMonitor => monitor(&content, current_display()),
+        Target::ActiveWindow => window(&content, frontmost_window(None)),
+        Target::WindowUnderCursor => {
+            let under_pointer = pointer().and_then(|at| frontmost_window(Some(at)));
+            window(&content, under_pointer)
+        }
     }
 }
 
@@ -113,14 +119,13 @@ fn display_source(display: &SCDisplay, origin: CGPoint, size: CGSize, scale: f64
     }
 }
 
-fn active_window(content: &SCShareableContent) -> Result<Source> {
-    let none = || objc::backend("no window to record");
-    let (id, bounds) = frontmost_window().ok_or_else(none)?;
+fn window(content: &SCShareableContent, picked: Option<(u32, CGRect)>) -> Result<Source> {
+    let (id, bounds) = picked.ok_or(RecordError::NoWindow)?;
     // SAFETY: plain property reads of the shareable content.
     let window = unsafe { content.windows() }
         .iter()
         .find(|window| unsafe { window.windowID() } == id)
-        .ok_or_else(none)?;
+        .ok_or(RecordError::NoWindow)?;
     // SAFETY: the window comes from the shareable content.
     let filter = unsafe {
         SCContentFilter::initWithDesktopIndependentWindow(SCContentFilter::alloc(), &window)
@@ -162,11 +167,28 @@ fn scale_of(id: CGDirectDisplayID) -> f64 {
 }
 
 fn scale_at(point: CGPoint) -> f64 {
-    let here = CGRect::new(point, CGSize::new(1.0, 1.0));
+    display_at(point).map_or(1.0, scale_of)
+}
+
+fn display_at(point: CGPoint) -> Option<CGDirectDisplayID> {
     active_displays()
         .into_iter()
-        .find(|&id| intersection(here, CGDisplayBounds(id)).is_some())
-        .map_or(1.0, scale_of)
+        .find(|&id| covers(CGDisplayBounds(id), point))
+}
+
+fn current_display() -> CGDirectDisplayID {
+    pointer()
+        .and_then(display_at)
+        .unwrap_or_else(|| CGMainDisplayID())
+}
+
+fn pointer() -> Option<CGPoint> {
+    let event = CGEvent::new(None)?;
+    Some(CGEvent::location(Some(&event)))
+}
+
+fn covers(rect: CGRect, point: CGPoint) -> bool {
+    intersection(rect, CGRect::new(point, CGSize::new(1.0, 1.0))).is_some()
 }
 
 fn intersection(a: CGRect, b: CGRect) -> Option<CGRect> {
@@ -212,8 +234,9 @@ fn bounds_of(info: &WindowInfo) -> Option<CGRect> {
 }
 
 /// The window list is ordered front to back; layer 0 holds normal windows. Our own windows are
-/// skipped, because the record button was just clicked in one of them.
-fn frontmost_window() -> Option<(u32, CGRect)> {
+/// skipped, because the record button was just clicked in one of them. With a point, the window has
+/// to cover it.
+fn frontmost_window(at: Option<CGPoint>) -> Option<(u32, CGRect)> {
     let option =
         CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements;
     let own = i64::from(std::process::id());
@@ -222,7 +245,8 @@ fn frontmost_window() -> Option<(u32, CGRect)> {
     window_list(option, 0)
         .iter()
         .filter(|info| number(info, layer) == Some(0) && number(info, owner) != Some(own))
-        .find_map(|info| Some((u32::try_from(number(info, id)?).ok()?, bounds_of(info)?)))
+        .filter_map(|info| Some((u32::try_from(number(info, id)?).ok()?, bounds_of(info)?)))
+        .find(|&(_, bounds)| at.is_none_or(|at| covers(bounds, at)))
 }
 
 pub fn window_origin(id: u32) -> Option<CGPoint> {

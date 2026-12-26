@@ -2,7 +2,7 @@ use super::*;
 use crate::views::record_bar;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use ferroshot_app::recording::{RecordChoice, RecordingState};
+use ferroshot_app::recording::RecordingState;
 
 fn options() -> Options {
     Options {
@@ -21,9 +21,7 @@ fn harness(options: Options) -> Harness<'static, Vec<Action>> {
         options,
         record: record_bar::Model {
             state: RecordingState::Idle,
-            choice: RecordChoice::default(),
-            monitors: Vec::new(),
-            window_target: true,
+            recordable: true,
             elapsed: Default::default(),
             remaining: Default::default(),
             keys_visible: None,

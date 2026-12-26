@@ -25,7 +25,11 @@ pub enum Target {
     Monitor(u32),
     /// Virtual desktop pixels. On Wayland the portal dialog picks the source and this crops it.
     Region(Rect),
+    /// The monitor under the pointer when the recording starts, else the primary one.
+    CurrentMonitor,
     ActiveWindow,
+    /// The window under the pointer when the recording starts.
+    WindowUnderCursor,
 }
 
 #[derive(Clone, Debug, PartialEq)]

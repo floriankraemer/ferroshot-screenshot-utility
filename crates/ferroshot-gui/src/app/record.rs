@@ -6,10 +6,9 @@ use crate::system::notify;
 use crate::views::export::ExportView;
 use crate::views::record_bar;
 use egui::Context;
-use ferroshot_app::i18n::t;
-use ferroshot_app::recording::{Opened, RecordChoice, RecordingEvent, RecordingState};
+use ferroshot_app::recording::{Opened, RecordingEvent, RecordingState, target_of};
 use ferroshot_app::workflow::{Notice, Progress};
-use ferroshot_core::geometry::Monitor;
+use ferroshot_core::capture::CaptureMode;
 use ferroshot_record::{Summary, Target};
 use std::path::PathBuf;
 use std::time::Duration;
@@ -20,8 +19,6 @@ impl App {
             RecordAction::Toggle => self.toggle_recording(),
             RecordAction::TogglePause => self.recording.toggle_pause(),
             RecordAction::ToggleKeys => self.recording.toggle_keys(),
-            RecordAction::Choose(choice) => self.choice = choice,
-            RecordAction::RefreshTargets => self.monitors = self.listed_monitors(),
         }
     }
 
@@ -40,30 +37,23 @@ impl App {
         if self.flow.progress() != Progress::Idle {
             return;
         }
-        if self.choice == RecordChoice::Region {
-            return self.flow.pick_region();
-        }
-        match self.chosen_target() {
+        match target_of(&self.flow.mode()) {
             Some(target) => self.record(target),
-            None => {
-                let text = t("record.notice.no_monitor").to_owned();
-                self.pending.push(Notice::error(text));
-            }
+            None => self.flow.pick_region(),
         }
     }
 
-    pub(super) fn listed_monitors(&self) -> Vec<Monitor> {
-        if self.portal_picks_source {
-            return Vec::new();
-        }
-        self.flow.monitors()
-    }
-
-    fn chosen_target(&self) -> Option<Target> {
-        let pointer = self.flow.pointer();
-        let target = self.choice.target(&self.listed_monitors(), pointer);
-        let fallback = self.portal_picks_source.then_some(Target::Monitor(0));
-        target.or(fallback)
+    /// Whether the capture mode asks for a single window although only whole monitors can be recorded.
+    fn mode_not_recordable(&self) -> bool {
+        let windows = self
+            .recording
+            .capabilities()
+            .is_none_or(|c| c.window_target);
+        let window_mode = matches!(
+            self.flow.mode(),
+            CaptureMode::ActiveWindow | CaptureMode::WindowUnderCursor
+        );
+        window_mode && !windows
     }
 
     /// The other windows would end up in the video, so they close.
@@ -184,9 +174,7 @@ impl App {
         let exportable = session.last().is_some_and(|last| last.project.is_some());
         record_bar::Model {
             state: session.state(),
-            choice: self.choice,
-            monitors: self.monitors.clone(),
-            window_target: session.capabilities().is_none_or(|c| c.window_target),
+            recordable: !self.mode_not_recordable(),
             elapsed: session.elapsed(),
             remaining: session.remaining().unwrap_or(Duration::ZERO),
             keys_visible: shows_keys.then(|| session.keys_visible()),

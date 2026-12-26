@@ -1,21 +1,18 @@
-//! The recording row of the main window: what to record and the button that starts it, or the
+//! The recording row of the main window: the button that records what the capture mode says, or the
 //! running recording with its controls.
 
 use super::control_row;
 use crate::action::{Action, ExportAction, RecordAction};
 use crate::icons::{self, Icon};
-use egui::{ComboBox, Ui};
+use egui::Ui;
 use ferroshot_app::i18n::{t, tn, tr};
-use ferroshot_app::recording::{RecordChoice, RecordingState};
-use ferroshot_core::geometry::Monitor;
+use ferroshot_app::recording::RecordingState;
 use std::time::Duration;
 
 pub struct Model {
     pub state: RecordingState,
-    pub choice: RecordChoice,
-    pub monitors: Vec<Monitor>,
-    /// Whether a single window can be recorded.
-    pub window_target: bool,
+    /// `false` when the capture mode is a single window and the system cannot record one.
+    pub recordable: bool,
     pub elapsed: Duration,
     /// Until the recording starts.
     pub remaining: Duration,
@@ -47,58 +44,18 @@ pub fn show(ui: &mut Ui, model: &Model, actions: &mut Vec<Action>) {
 }
 
 fn idle(ui: &mut Ui, model: &Model, actions: &mut Vec<Action>) {
-    if icons::button(ui, Icon::Record, t("record.record")).clicked() {
+    let record = icons::button_widget(ui, Icon::Record, t("record.record"));
+    let response = ui.add_enabled(model.recordable, record);
+    if response.clicked() {
         actions.push(Action::Record(RecordAction::Toggle));
     }
-    target_picker(ui, model, actions);
+    response.on_disabled_hover_text(t("record.no_window_target"));
     if icons::button(ui, Icon::OpenFolder, t("record.open_project")).clicked() {
         actions.push(Action::Export(ExportAction::Browse));
     }
     if model.exportable && ui.button(t("record.open_export")).clicked() {
         actions.push(Action::Export(ExportAction::Open));
     }
-}
-
-fn choice_label(choice: RecordChoice, monitors: &[Monitor]) -> String {
-    match choice {
-        RecordChoice::CurrentMonitor => t("record.current_monitor").to_owned(),
-        RecordChoice::Monitor(id) => {
-            let found = monitors.iter().find(|monitor| monitor.id == id);
-            let name = found.map_or_else(|| id.to_string(), |monitor| monitor.name.clone());
-            tr("record.monitor", &[("name", &name)])
-        }
-        RecordChoice::Region => t("record.region").to_owned(),
-        RecordChoice::ActiveWindow => t("record.active_window").to_owned(),
-    }
-}
-
-fn target_picker(ui: &mut Ui, model: &Model, actions: &mut Vec<Action>) {
-    let label = ui.label(t("record.target"));
-    let mut picked = model.choice;
-    let combo = ComboBox::from_id_salt("record-target")
-        .selected_text(choice_label(model.choice, &model.monitors))
-        .show_ui(ui, |ui| targets(ui, model, &mut picked));
-    let response = combo.response.labelled_by(label.id);
-    if response.clicked() {
-        actions.push(Action::Record(RecordAction::RefreshTargets));
-    }
-    if picked != model.choice {
-        actions.push(Action::Record(RecordAction::Choose(picked)));
-    }
-}
-
-fn targets(ui: &mut Ui, model: &Model, picked: &mut RecordChoice) {
-    let monitors = model.monitors.iter().map(|m| RecordChoice::Monitor(m.id));
-    let first = [RecordChoice::CurrentMonitor].into_iter();
-    for choice in first.chain(monitors).chain([RecordChoice::Region]) {
-        ui.selectable_value(picked, choice, choice_label(choice, &model.monitors));
-    }
-    let window = RecordChoice::ActiveWindow;
-    let text = choice_label(window, &model.monitors);
-    ui.add_enabled_ui(model.window_target, |ui| {
-        ui.selectable_value(picked, window, text)
-            .on_disabled_hover_text(t("record.no_window_target"));
-    });
 }
 
 fn waiting(ui: &mut Ui, text: &str, actions: &mut Vec<Action>) {

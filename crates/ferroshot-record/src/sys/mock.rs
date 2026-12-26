@@ -31,6 +31,8 @@ fn record(log: &Log, call: MockCall) {
         .push(call);
 }
 
+/// Clones share the call log.
+#[derive(Clone)]
 pub struct MockRecorder {
     capabilities: Capabilities,
     events: Vec<RecorderEvent>,

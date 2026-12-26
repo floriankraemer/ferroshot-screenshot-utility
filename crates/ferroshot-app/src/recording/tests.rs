@@ -354,7 +354,7 @@ fn every_event_has_a_translated_notice() {
         RecordError::RegionTooSmall(2),
         RecordError::RegionSpansMonitors,
         RecordError::RegionOffScreen,
-        RecordError::NoActiveWindow,
+        RecordError::NoWindow,
         RecordError::ScreenChanged,
         RecordError::WindowClosed,
     ];

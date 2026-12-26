@@ -7,7 +7,8 @@ use ferroshot_app::{ClipboardError, ClipboardSink};
 use ferroshot_core::capture::sys::mock::MockBackend;
 use ferroshot_core::naming::DateTimeParts;
 use ferroshot_core::settings::{AfterCapture, Settings};
-use ferroshot_record::sys::mock::MockRecorder;
+use ferroshot_record::Target;
+use ferroshot_record::sys::mock::{MockCall, MockRecorder};
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -38,6 +39,7 @@ impl Launcher for Nothing {
 struct Rig {
     ctx: Context,
     app: App,
+    recorder: MockRecorder,
     frame: eframe::Frame,
     dir: tempfile::TempDir,
 }
@@ -72,10 +74,10 @@ fn rig_with(clipboard: Box<dyn ClipboardSink>, after: AfterCapture, start_hidden
     let config = Config {
         settings_path: Some(dir.path().join("settings.toml")),
         start_hidden,
-        portal_picks_source: false,
     };
+    let recorder = MockRecorder::default();
     let recording = RecordingSession::new(
-        Box::new(MockRecorder::default()),
+        Box::new(recorder.clone()),
         settings,
         Box::new(FixedWallClock(DateTimeParts {
             year: 2026,
@@ -91,6 +93,7 @@ fn rig_with(clipboard: Box<dyn ClipboardSink>, after: AfterCapture, start_hidden
     Rig {
         ctx,
         app,
+        recorder,
         frame: eframe::Frame::_new_kittest(),
         dir,
     }
@@ -111,6 +114,13 @@ impl Rig {
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
         panic!("the capture did not finish");
+    }
+
+    fn recorded_target(&self) -> Option<Target> {
+        self.recorder.calls().iter().find_map(|call| match call {
+            MockCall::Start(request) => Some(request.target),
+            _ => None,
+        })
     }
 
     fn act(&mut self, action: Action) {
@@ -335,7 +345,7 @@ fn quitting_while_recording_saves_first() {
 #[test]
 fn a_region_recording_starts_after_the_region_is_selected() {
     let mut rig = rig(AfterCapture::OpenEditor, false);
-    rig.act(Action::Record(RecordAction::Choose(RecordChoice::Region)));
+    rig.act(Action::SetMode(ModeChoice::Region));
     rig.act(Action::Record(RecordAction::Toggle));
     let deadline = Instant::now() + std::time::Duration::from_secs(5);
     while rig.app.flow.progress() != Progress::Selecting {
@@ -347,6 +357,23 @@ fn a_region_recording_starts_after_the_region_is_selected() {
     rig.act(Action::ConfirmRegion(region));
     run_until_recording_is(&mut rig, RecordingState::Recording);
     assert!(rig.app.flow.editor().is_none());
+    assert_eq!(rig.recorded_target(), Some(Target::Region(region)));
+}
+
+#[test]
+fn a_recording_covers_what_the_capture_mode_says() {
+    for (mode, target) in [
+        (ModeChoice::FullScreen, Target::CurrentMonitor),
+        (ModeChoice::CurrentMonitor, Target::CurrentMonitor),
+        (ModeChoice::ActiveWindow, Target::ActiveWindow),
+        (ModeChoice::WindowUnderCursor, Target::WindowUnderCursor),
+    ] {
+        let mut rig = rig(AfterCapture::OpenEditor, false);
+        rig.act(Action::SetMode(mode));
+        rig.act(Action::Record(RecordAction::Toggle));
+        run_until_recording_is(&mut rig, RecordingState::Recording);
+        assert_eq!(rig.recorded_target(), Some(target));
+    }
 }
 
 /// Opens a project of an earlier run and waits for the answer of the worker.
@@ -382,10 +409,4 @@ fn a_project_without_video_opens_no_dialog() {
     let mut rig = rig(AfterCapture::OpenEditor, false);
     open_project(&mut rig, false);
     assert!(rig.app.views.export.is_none());
-}
-
-#[test]
-fn the_monitors_are_listed_before_the_picker_is_first_opened() {
-    let rig = rig(AfterCapture::OpenEditor, false);
-    assert!(!rig.app.monitors.is_empty());
 }

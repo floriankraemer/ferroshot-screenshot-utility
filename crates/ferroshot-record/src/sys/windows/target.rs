@@ -3,15 +3,18 @@
 use super::fail::Context;
 use crate::{RecordError, Rect, Result, Target};
 use windows::Graphics::Capture::GraphicsCaptureItem;
-use windows::Win32::Foundation::{HWND, LPARAM, RECT};
+use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
 use windows::Win32::Graphics::Dwm::{DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{
-    EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITOR_DEFAULTTONEAREST, MONITORINFO,
-    MonitorFromWindow,
+    EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITOR_DEFAULTTONEAREST,
+    MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint, MonitorFromWindow,
 };
 use windows::Win32::System::WinRT::Graphics::Capture::IGraphicsCaptureItemInterop;
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
-use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, IsWindow};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GA_ROOT, GetAncestor, GetCursorPos, GetForegroundWindow, GetShellWindow, IsWindow,
+    WindowFromPoint,
+};
 use windows::core::{BOOL, factory};
 
 pub(super) struct Source {
@@ -35,7 +38,16 @@ pub(super) fn resolve(target: Target) -> Result<Source> {
             monitor_source(monitor, area, None)
         }
         Target::Region(region) => region_source(region),
-        Target::ActiveWindow => window_source(),
+        Target::CurrentMonitor => {
+            // SAFETY: any point is accepted.
+            let monitor = unsafe { MonitorFromPoint(pointer(), MONITOR_DEFAULTTOPRIMARY) };
+            let (monitor, area) = with_area(monitor)
+                .ok_or_else(|| RecordError::Backend("cannot find the current monitor".into()))?;
+            monitor_source(monitor, area, None)
+        }
+        // SAFETY: no preconditions.
+        Target::ActiveWindow => window_source(unsafe { GetForegroundWindow() }),
+        Target::WindowUnderCursor => window_source(window_under_cursor()),
     }
 }
 
@@ -61,11 +73,24 @@ fn monitor_source(monitor: HMONITOR, area: Rect, crop: Option<Rect>) -> Result<S
     })
 }
 
-fn window_source() -> Result<Source> {
+/// The corner of the primary monitor when the system does not tell, as on the lock screen.
+fn pointer() -> POINT {
+    let mut at = POINT::default();
+    // SAFETY: `at` is a valid out pointer.
+    let _ = unsafe { GetCursorPos(&mut at) };
+    at
+}
+
+fn window_under_cursor() -> HWND {
+    // SAFETY: any point and any handle are accepted. The hit is a control inside the window.
+    unsafe { GetAncestor(WindowFromPoint(pointer()), GA_ROOT) }
+}
+
+fn window_source(window: HWND) -> Result<Source> {
+    // The desktop counts as a window that covers every monitor.
     // SAFETY: no preconditions.
-    let window = unsafe { GetForegroundWindow() };
-    if window.is_invalid() {
-        return Err(RecordError::NoActiveWindow);
+    if window.is_invalid() || window == unsafe { GetShellWindow() } {
+        return Err(RecordError::NoWindow);
     }
     let interop = interop()?;
     // SAFETY: a stale window handle makes the call fail.

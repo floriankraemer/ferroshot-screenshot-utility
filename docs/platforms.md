@@ -24,7 +24,7 @@ The table shows what the code is built to do.
 | --- | --- | --- | --- | --- |
 | Monitor | yes | chosen in the system dialog | yes | yes |
 | Region | yes | crops the chosen screen | on one monitor | on one display |
-| Active window | no | chosen in the system dialog | yes | yes |
+| Active window, window under cursor | no | chosen in the system dialog | yes | yes |
 | Halo | yes | yes, if the desktop reports the pointer | yes | yes |
 | Clicks and keys | yes | opt-in only | yes | yes, keys need a permission |
 | Global shortcuts | yes | no | yes | yes |

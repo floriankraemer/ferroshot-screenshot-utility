@@ -1,13 +1,11 @@
 use super::*;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 
 fn model(state: RecordingState) -> Model {
     Model {
         state,
-        choice: RecordChoice::CurrentMonitor,
-        monitors: Vec::new(),
-        window_target: true,
+        recordable: true,
         elapsed: Duration::from_secs(65),
         remaining: Duration::from_millis(2500),
         keys_visible: Some(true),
@@ -29,6 +27,16 @@ fn the_idle_row_starts_a_recording() {
     harness.get_by_label(t("record.record")).click();
     harness.run();
     assert_eq!(harness.state(), &vec![Action::Record(RecordAction::Toggle)]);
+}
+
+#[test]
+fn a_window_that_cannot_be_recorded_disables_the_button() {
+    let harness = harness(Model {
+        recordable: false,
+        ..model(RecordingState::Idle)
+    });
+    let button = harness.get_by_label(t("record.record"));
+    assert!(button.accesskit_node().is_disabled());
 }
 
 #[test]

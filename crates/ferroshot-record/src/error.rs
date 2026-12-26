@@ -26,7 +26,7 @@ pub enum RecordError {
     RegionSpansMonitors,
     /// The region is not on the screen that was picked in the dialog of the desktop.
     RegionOffScreen,
-    NoActiveWindow,
+    NoWindow,
     /// The recorded screen got another resolution.
     ScreenChanged,
     /// The recorded window went away.
@@ -48,7 +48,7 @@ impl fmt::Display for RecordError {
             Self::RegionTooSmall(side) => write!(f, "a region smaller than {side} pixels"),
             Self::RegionSpansMonitors => write!(f, "a region on more than one monitor"),
             Self::RegionOffScreen => write!(f, "the region is outside the recorded screen"),
-            Self::NoActiveWindow => write!(f, "there is no active window"),
+            Self::NoWindow => write!(f, "there is no window to record"),
             Self::ScreenChanged => write!(f, "the size of the recorded screen changed"),
             Self::WindowClosed => write!(f, "the recorded window was closed"),
             Self::NewerProject => write!(f, "the project file has a newer version"),
