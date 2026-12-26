@@ -47,7 +47,7 @@ impl Resampler {
         while self.phase < count as f64 {
             let index = self.phase as usize;
             let t = (self.phase - index as f64) as f32;
-            let from = index.checked_sub(1).map_or(self.previous, &frame);
+            let from = index.checked_sub(1).map_or(self.previous, frame);
             let to = frame(index);
             out.push([0, 1].map(|c| from[c] + (to[c] - from[c]) * t));
             self.phase += step;
