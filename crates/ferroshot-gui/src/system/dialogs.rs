@@ -9,8 +9,10 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 #[derive(Debug, PartialEq, Eq)]
 pub enum Picked {
     SaveFolder(PathBuf),
+    RecordingFolder(PathBuf),
     SaveAs(PathBuf),
     Program(PathBuf),
+    Project(PathBuf),
 }
 
 pub struct Dialogs {
@@ -36,6 +38,13 @@ impl Dialogs {
         self.ask(move || dialog.pick_folder().map(Picked::SaveFolder));
     }
 
+    pub fn pick_recording_folder(&self, start: &Path) {
+        let dialog = FileDialog::new()
+            .set_title(t("record.settings.save_dir"))
+            .set_directory(start);
+        self.ask(move || dialog.pick_folder().map(Picked::RecordingFolder));
+    }
+
     pub fn save_as(&self, folder: &Path, name: &str) {
         let dialog = FileDialog::new()
             .set_title(t("cmd.save_as"))
@@ -47,6 +56,14 @@ impl Dialogs {
     pub fn pick_program(&self) {
         let dialog = FileDialog::new().set_title(t("cmd.open_with"));
         self.ask(move || dialog.pick_file().map(Picked::Program));
+    }
+
+    pub fn pick_project(&self, start: &Path) {
+        let dialog = FileDialog::new()
+            .set_title(t("command.open_project"))
+            .set_directory(start)
+            .add_filter(t("record.project_files"), &["ferroshot-project"]);
+        self.ask(move || dialog.pick_file().map(Picked::Project));
     }
 
     pub fn poll(&self) -> Vec<Picked> {

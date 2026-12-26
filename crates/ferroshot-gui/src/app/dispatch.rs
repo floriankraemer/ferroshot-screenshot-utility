@@ -2,7 +2,7 @@
 
 use super::App;
 use super::shell::Event;
-use crate::action::{Action, Options};
+use crate::action::{Action, Options, RecordAction};
 use crate::command::Keymap;
 use crate::fonts;
 use crate::system::dialogs::Picked;
@@ -37,9 +37,13 @@ impl App {
             Action::Undo | Action::Redo | Action::SelectTool(_) => self.edit(action),
             Action::OpenSettings => self.open_settings(),
             Action::PickSaveFolder => self.pick_save_folder(),
+            Action::Record(action) => self.record_action(action),
+            Action::Export(action) => self.export_action(action),
+            Action::RefreshDevices => self.recording.refresh_devices(),
+            Action::PickRecordingFolder => self.pick_recording_folder(),
             Action::ApplySettings => self.apply_settings(ctx),
             Action::CloseSettings => self.views.settings = None,
-            Action::Quit => self.window.quit(ctx),
+            Action::Quit => self.quit(ctx),
             Action::ConfirmRegion(region) => {
                 let notices = self.flow.confirm_region(region);
                 self.announce(ctx, notices);
@@ -75,7 +79,9 @@ impl App {
             TrayEvent::Toggle => self.window.toggle(),
             TrayEvent::Open => self.window.show(),
             TrayEvent::Capture(choice) => self.execute(ctx, Action::Capture(choice.mode())),
-            TrayEvent::Quit => self.window.quit(ctx),
+            TrayEvent::Record => self.record_action(RecordAction::Toggle),
+            TrayEvent::PauseRecording => self.record_action(RecordAction::TogglePause),
+            TrayEvent::Quit => self.quit(ctx),
         }
     }
 
@@ -86,10 +92,16 @@ impl App {
                     view.set_save_dir(dir);
                 }
             }
+            Picked::RecordingFolder(dir) => {
+                if let Some(view) = &mut self.views.settings {
+                    view.set_recording_dir(dir);
+                }
+            }
             Picked::SaveAs(path) => {
                 let notice = self.flow.save_as(&path);
                 self.announce(ctx, notice.into_iter().collect());
             }
+            Picked::Project(project) => self.recording.open_project(project),
             Picked::Program(program) => {
                 let notice = self.flow.open_with(&program.to_string_lossy());
                 self.announce(ctx, notice.into_iter().collect());
@@ -133,8 +145,12 @@ impl App {
         self.views.editor = EditorViewState::new();
     }
 
-    /// Escape stops a capture in progress; with nothing in progress it drops the capture.
+    /// Escape calls off a recording that has not started and stops a capture in progress; with
+    /// nothing in progress it drops the capture.
     fn cancel(&mut self, ctx: &Context) {
+        if self.recording.cancel() {
+            return;
+        }
         if self.flow.progress() == Progress::Idle {
             return self.discard();
         }
@@ -162,6 +178,14 @@ impl App {
         let global = self.shell.has_global_hotkeys();
         let settings = self.flow.settings().clone();
         self.views.settings = Some(SettingsView::new(settings, global));
+        self.recording.refresh_capabilities();
+        self.recording.refresh_devices();
+    }
+
+    fn pick_recording_folder(&self) {
+        self.shell
+            .dialogs()
+            .pick_recording_folder(&self.recording.settings().save_dir);
     }
 
     fn pick_save_folder(&self) {
@@ -213,6 +237,7 @@ impl App {
     }
 
     fn persist_settings(&mut self) {
+        self.recording.update_settings(self.flow.settings().clone());
         let Some(path) = &self.settings_path else {
             return;
         };

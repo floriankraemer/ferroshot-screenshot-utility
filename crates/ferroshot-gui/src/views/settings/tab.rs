@@ -5,15 +5,17 @@ pub enum Tab {
     General,
     Save,
     Capture,
+    Recording,
     Shortcuts,
     Appearance,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 5] = [
+    pub const ALL: [Tab; 6] = [
         Self::General,
         Self::Save,
         Self::Capture,
+        Self::Recording,
         Self::Shortcuts,
         Self::Appearance,
     ];
@@ -23,6 +25,7 @@ impl Tab {
             Self::General => t("settings.general"),
             Self::Save => t("cmd.save"),
             Self::Capture => t("settings.capture"),
+            Self::Recording => t("record.title"),
             Self::Shortcuts => t("settings.shortcuts"),
             Self::Appearance => t("appearance.title"),
         }

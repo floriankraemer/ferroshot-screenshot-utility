@@ -22,15 +22,19 @@ pub enum TrayEvent {
     Toggle,
     Open,
     Capture(ModeChoice),
+    Record,
+    PauseRecording,
     Quit,
 }
 
-/// The menu: one entry per capture mode, then open and quit. The labels are in the current language.
+/// The menu: one entry per capture mode, the recording controls, then open and quit. The labels are in the current language.
 fn menu_entries() -> Vec<(TrayEvent, &'static str)> {
     let captures = ModeChoice::ALL
         .into_iter()
         .map(|choice| (TrayEvent::Capture(choice), t(choice.label_key())));
     let rest = [
+        (TrayEvent::Record, t("tray.record")),
+        (TrayEvent::PauseRecording, t("tray.pause")),
         (TrayEvent::Open, t("tray.open")),
         (TrayEvent::Quit, t("cmd.quit")),
     ];
@@ -48,9 +52,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_menu_lists_every_capture_mode_then_open_and_quit() {
+    fn the_menu_lists_every_capture_mode_then_recording_open_and_quit() {
         let entries = menu_entries();
-        assert_eq!(entries.len(), ModeChoice::ALL.len() + 2);
+        assert_eq!(entries.len(), ModeChoice::ALL.len() + 4);
         assert_eq!(entries[0].0, TrayEvent::Capture(ModeChoice::FullScreen));
         assert_eq!(entries[entries.len() - 1].0, TrayEvent::Quit);
         assert!(entries.iter().all(|(_, label)| !label.contains('.')));

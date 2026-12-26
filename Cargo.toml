@@ -1,10 +1,10 @@
 [workspace]
-members = ["crates/ferroshot-core", "crates/ferroshot-app", "crates/ferroshot-gui", "crates/ferroshot-cli", "crates/icon-theme"]
+members = ["crates/ferroshot-core", "crates/ferroshot-app", "crates/ferroshot-gui", "crates/ferroshot-cli", "crates/icon-theme", "crates/ferroshot-record"]
 resolver = "3"
 
 [workspace.package]
 edition = "2024"
-version = "0.2.0"
+version = "0.3.0"
 publish = false
 authors = ["Florian Krämer"]
 repository = "https://github.com/floriankraemer/ferroshot-screenshot-utility"

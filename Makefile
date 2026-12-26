@@ -16,12 +16,13 @@ DOCKER_MOUNTS = -v "$(CURDIR)":/workspace -w /workspace \
 # HOME is redirected because the image's /root is not writable by this uid.
 DOCKER_USER = --user $(shell id -u):$(shell id -g) --group-add 2000 -e HOME=/tmp
 COVERAGE_IGNORE := ferroshot-gui/|icon-theme/src/lib.rs
-COUPLING_CRATES := ferroshot-core ferroshot-app ferroshot-gui ferroshot-cli icon-theme
+COUPLING_CRATES := ferroshot-core ferroshot-app ferroshot-gui ferroshot-cli icon-theme ferroshot-record
 
+RECORDING := ferroshot-gui/gstreamer
 RUN_LINUX = $(DOCKER) run --rm --init $(DOCKER_USER) $(DOCKER_MOUNTS) $(LINUX_IMAGE)
 
 .PHONY: help all debug build build-linux build-windows build-osx release gui cli test lint coupling audit fmt check coverage coverage-lcov mutants \
-	linux-image test-container clean
+	linux-image test-container test-container-recording clean
 
 .DEFAULT_GOAL := help
 
@@ -103,6 +104,12 @@ check:
 ## fmt, clippy and tests inside the Linux image
 test-container: linux-image
 	$(RUN_LINUX) sh -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && xvfb-run -a cargo test --workspace'
+
+## The Linux recorder (feature gstreamer) in the same image: clippy, tests and a real recording of Xvfb
+test-container-recording: linux-image
+	$(RUN_LINUX) sh -c 'cargo clippy --workspace --all-targets --features $(RECORDING) -- -D warnings \
+		&& FERROSHOT_E2E=1 xvfb-run -a -s "-screen 0 1280x720x24" \
+		cargo test --workspace --features $(RECORDING) -- --include-ignored'
 
 ##@ Containers
 

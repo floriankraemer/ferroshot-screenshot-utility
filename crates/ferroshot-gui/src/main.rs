@@ -16,6 +16,7 @@ use ferroshot_app::clock::{LocalWallClock, SystemClock};
 use ferroshot_app::instance::{Instance, PrimaryInstance, acquire};
 use ferroshot_app::launch::Launch;
 use ferroshot_app::output::{Output, SystemLauncher};
+use ferroshot_app::recording::RecordingSession;
 use ferroshot_app::session::CaptureRequest;
 use ferroshot_app::workflow::Workflow;
 use ferroshot_core::capture::default_backend;
@@ -54,6 +55,15 @@ fn workflow(settings: Settings) -> Workflow {
     );
     let session = Session::new(default_backend(), settings);
     Workflow::new(session, output, Arc::new(SystemClock::default()))
+}
+
+fn recording_session(settings: Settings) -> RecordingSession {
+    RecordingSession::new(
+        ferroshot_record::default_backend(),
+        settings,
+        Box::new(LocalWallClock),
+        Arc::new(SystemClock::default()),
+    )
 }
 
 /// Kept in the binary even when release builds compile the startup log line out, so CI can verify the stamp.
@@ -109,8 +119,10 @@ fn main() -> eframe::Result {
             let config = Config {
                 settings_path: config_path(),
                 start_hidden,
+                portal_picks_source: system::hotkeys::unsupported_session(),
             };
-            let mut app = App::new(&cc.egui_ctx, flow, shell, config);
+            let recording = recording_session(settings);
+            let mut app = App::new(&cc.egui_ctx, flow, recording, shell, config);
             app.announce_later(notices);
             Ok(Box::new(app))
         }),

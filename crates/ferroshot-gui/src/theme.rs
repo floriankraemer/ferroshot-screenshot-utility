@@ -212,6 +212,10 @@ fn contrast(a: Color32, b: Color32) -> f64 {
     (x.max(y) + 0.05) / (x.min(y) + 0.05)
 }
 
+/// egui's oranges are hard to read on light panels and on the lighter dark ones.
+const LIGHT_WARNING: Color32 = Color32::from_rgb(0x9A, 0x34, 0x12);
+const DARK_WARNING: Color32 = Color32::from_rgb(0xFF, 0xB4, 0x54);
+
 fn set_text_styles(style: &mut egui::Style) {
     let sizes = [
         (TextStyle::Small, 11.0),
@@ -273,6 +277,10 @@ pub fn apply(ctx: &Context, theme: &Theme) {
     style.spacing.button_padding = egui::vec2(12.0, 4.0);
     style.visuals = base;
     set_visuals(&mut style.visuals, &theme.palette);
+    style.visuals.warn_fg_color = match theme.base {
+        Base::Light => LIGHT_WARNING,
+        Base::Dark => DARK_WARNING,
+    };
     ctx.set_theme(kind);
     ctx.set_style_of(kind, style);
 }
@@ -343,6 +351,17 @@ mod tests {
             );
             let ink = ink_on(p.accent, p.bg, p.text);
             assert!(contrast(ink, p.accent) >= 4.5, "{id} primary button");
+        }
+    }
+
+    #[test]
+    fn warnings_are_readable_in_every_theme() {
+        let ctx = Context::default();
+        for theme in all() {
+            apply(&ctx, theme);
+            let visuals = ctx.global_style().visuals.clone();
+            let ratio = contrast(visuals.warn_fg_color, visuals.panel_fill);
+            assert!(ratio >= 4.5, "{} warning {ratio}", theme.id);
         }
     }
 

@@ -5,7 +5,7 @@
 
 use crate::clock::{Clock, SystemClock};
 use ferroshot_core::capture::{Capture, CaptureBackend, CaptureError, CaptureMode, CaptureOptions};
-use ferroshot_core::geometry::Rect;
+use ferroshot_core::geometry::{Monitor, Point, Rect};
 use ferroshot_core::settings::{MAX_DELAY_MS, Settings};
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -116,6 +116,15 @@ impl Session {
     pub fn update_settings(&mut self, mut settings: Settings) {
         settings.validate();
         self.settings = settings;
+    }
+
+    /// Empty when the backend cannot list them.
+    pub fn monitors(&self) -> Vec<Monitor> {
+        self.backend.monitors().unwrap_or_default()
+    }
+
+    pub fn pointer(&self) -> Option<Point> {
+        self.backend.pointer()
     }
 
     pub fn capture(&self) -> Option<&Capture> {
@@ -469,7 +478,7 @@ mod tests {
 
     struct GatedBackend {
         inner: MockBackend,
-        gate: Mutex<Option<Receiver<()>>>,
+        gate: Mutex<Receiver<()>>,
     }
 
     impl CaptureBackend for GatedBackend {
@@ -482,9 +491,8 @@ mod tests {
             mode: &CaptureMode,
             opts: &CaptureOptions,
         ) -> Result<Capture, CaptureError> {
-            let gate = self.gate.lock().unwrap().take();
-            if let Some(gate) = gate {
-                let _ = gate.recv();
+            if *mode == CaptureMode::FullScreen {
+                let _ = self.gate.lock().unwrap().recv();
             }
             self.inner.capture(mode, opts)
         }
@@ -499,7 +507,7 @@ mod tests {
         let (release, gate) = channel();
         let backend = GatedBackend {
             inner: MockBackend::single(),
-            gate: Mutex::new(Some(gate)),
+            gate: Mutex::new(gate),
         };
         let mut session = Session::new(Box::new(backend), Settings::default());
         session.request_capture(CaptureRequest::new(CaptureMode::FullScreen));
@@ -528,7 +536,7 @@ mod tests {
         let (release, gate) = channel();
         let backend = GatedBackend {
             inner: MockBackend::single(),
-            gate: Mutex::new(Some(gate)),
+            gate: Mutex::new(gate),
         };
         let mut session = Session::new(Box::new(backend), Settings::default());
         session.request_capture(CaptureRequest::new(CaptureMode::FullScreen));

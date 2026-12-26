@@ -1,3 +1,4 @@
 #!/bin/sh
+# GStreamer and PipeWire come from the host: bundled plugins would not match the host's drivers.
 # AppImage entry point. The AppImage runtime exports $APPDIR before this runs.
 exec "$APPDIR/bin/ferroshot-gui" "$@"

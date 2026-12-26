@@ -11,6 +11,7 @@ pub mod launch;
 pub mod mode;
 pub mod notice;
 pub mod output;
+pub mod recording;
 pub mod region;
 pub mod session;
 pub mod workflow;

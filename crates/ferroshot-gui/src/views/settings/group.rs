@@ -2,13 +2,23 @@
 
 use super::tab::Tab;
 use crate::action::Action;
+use crate::views::effects_preview::EffectsPreview;
 use egui::Ui;
 use ferroshot_app::i18n::t;
 use ferroshot_core::settings::Settings;
+use ferroshot_record::{AudioDevice, Capabilities};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 /// What the user typed for each command, valid or not.
 pub type Typed = BTreeMap<&'static str, String>;
+
+/// What the recorder reports about this system; `None` while it is still asking.
+#[derive(Clone, Debug, Default)]
+pub struct RecordingInfo {
+    pub capabilities: Option<Capabilities>,
+    pub devices: Option<Arc<[AudioDevice]>>,
+}
 
 /// What a group draws into: the draft and the things its rows may raise or need.
 pub struct Form<'a> {
@@ -16,6 +26,8 @@ pub struct Form<'a> {
     pub typed: &'a mut Typed,
     pub actions: &'a mut Vec<Action>,
     pub global_hotkeys: bool,
+    pub recording: &'a RecordingInfo,
+    pub preview: &'a mut EffectsPreview,
 }
 
 pub struct Group {

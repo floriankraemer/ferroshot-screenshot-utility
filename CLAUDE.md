@@ -25,14 +25,17 @@ Linux and Windows release artifacts are built in Docker (`make build-linux`, `ma
 
 ## Architecture
 
-Five-crate workspace with strict layering; dependencies point downward only. Ferroshot is a function-wise clone of KDE Spectacle.
+Six-crate workspace with strict layering; dependencies point downward only. Ferroshot is a function-wise clone of KDE Spectacle.
 
 - `ferroshot-core`: domain, no UI.
   - `geometry.rs`: `Point`, `Size`, `Rect` (pixel rectangle, build from drag corners with `Rect::from_corners`), `Monitor`.
   - `capture/`: `CaptureBackend` trait, `CaptureMode`, `CaptureOptions`, `Capture`, `default_backend()`. `sys/{linux,windows,macos}.rs` are the per-OS backends; `sys/mock.rs` is the deterministic `MockBackend` for tests.
   - `annotate/`: `Shape`, `Stroke`, `Document` (shapes, undo/redo, render, crop) in image pixel coordinates.
   - `naming.rs` (file name templates), `encode.rs` (PNG, JPEG, WebP, BMP), `settings.rs` (`Settings`, serde, every field defaulted).
-- `ferroshot-app`: UI-agnostic application layer. `Session` is the capture state machine (`State`), `ClipboardSink` is the port the GUI implements, `i18n` holds the catalogs. No egui dependency.
+- `ferroshot-record`: screen recording, no UI, depends on `ferroshot-core` only.
+  - `RecorderBackend` and `Recording` traits; `sys/{linux,windows,macos}` are the per-OS recorders, `sys/mock.rs` is for tests. The Linux one is behind the `gstreamer` feature.
+  - Shared pure code: `effects/` (sprites for halo, ripples, keycaps), `audio/` (mixer), `timeline.rs`, `project/` (layer-mode file), `mp4/` (writer, Windows).
+- `ferroshot-app`: UI-agnostic application layer. `recording.rs` is the recording state machine. `Session` is the capture state machine (`State`), `ClipboardSink` is the port the GUI implements, `i18n` holds the catalogs. No egui dependency.
 - `ferroshot-gui`: egui/eframe presentation only; "renders state and forwards input; holds no logic". Binary `ferroshot-gui`.
   - The content of every window and dialog is padded with `views::CONTENT_PADDING`; never use another value.
   - Views (`views/*`) raise `Action`s (`action.rs`); `App` (`app.rs`) executes them against `Session`.
@@ -51,7 +54,7 @@ Five-crate workspace with strict layering; dependencies point downward only. Fer
 
 - Never put a user-facing string literal in `ferroshot-gui`. Use `t("key")`, `tr("key", &[("name", v)])` or `tn("key", count, &[])` from `ferroshot_app::i18n`.
 - Catalogs are `crates/ferroshot-app/locales/{en,de,es,fr,uk,pl,zh-CN,ja}.toml`, embedded at compile time. English is the source and fallback.
-- Add every new key to all six catalogs; test `every_catalog_matches_english` fails on missing/unknown keys, placeholder mismatch or missing plural forms (CLDR suffixes `.one/.few/.many/.other`, count passed as `{n}`).
+- Add every new key to all eight catalogs; test `every_catalog_matches_english` fails on missing/unknown keys, placeholder mismatch or missing plural forms (CLDR suffixes `.one/.few/.many/.other`, count passed as `{n}`).
 - New language steps are in `docs/translating.md`.
 
 ## Misc

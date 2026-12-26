@@ -2,6 +2,7 @@
 
 use ferroshot_app::editor::Tool;
 use ferroshot_app::mode::ModeChoice;
+use ferroshot_app::recording::RecordChoice;
 use ferroshot_core::capture::CaptureMode;
 use ferroshot_core::geometry::Rect;
 use ferroshot_core::settings::Settings;
@@ -43,7 +44,31 @@ impl Options {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RecordAction {
+    /// Starts a recording of the chosen target, or ends the one that is running or counting down.
+    Toggle,
+    TogglePause,
+    ToggleKeys,
+    Choose(RecordChoice),
+    /// The target list is being opened.
+    RefreshTargets,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExportAction {
+    Open,
+    /// Asks for the project file of an earlier recording.
+    Browse,
+    Start,
+    Close,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
+    Record(RecordAction),
+    Export(ExportAction),
+    RefreshDevices,
+    PickRecordingFolder,
     /// A capture with the mode and options picked in the main window.
     TakeScreenshot,
     /// A capture of one mode, for tray and shortcuts.

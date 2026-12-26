@@ -4,13 +4,13 @@
 use crate::clock::Clock;
 use crate::editor::Editor;
 use crate::i18n::tr;
-use crate::mode::is_interactive;
+use crate::mode::{ModeChoice, is_interactive};
 use crate::output::{Outcome, Output, OutputError, Source};
 use crate::region::RegionSelector;
 use crate::session::{CaptureRequest, Session, SessionEvent};
 use ferroshot_core::annotate::Document;
-use ferroshot_core::capture::{Capture, CaptureMode};
-use ferroshot_core::geometry::Rect;
+use ferroshot_core::capture::{Capture, CaptureMode, CaptureOptions};
+use ferroshot_core::geometry::{Monitor, Point, Rect};
 use ferroshot_core::settings::Settings;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -85,6 +85,9 @@ pub struct Workflow {
     saved: Option<PathBuf>,
     editor_opened: bool,
     quit: bool,
+    /// The running selection only asks for an area; nothing is captured from it.
+    picking: bool,
+    picked: Option<Rect>,
 }
 
 impl Workflow {
@@ -100,6 +103,8 @@ impl Workflow {
             saved: None,
             editor_opened: false,
             quit: false,
+            picking: false,
+            picked: None,
         }
     }
 
@@ -206,6 +211,31 @@ impl Workflow {
         self.phase = self.settling(request);
     }
 
+    /// Lets the user drag an area on the overlay, such as the one to record. The capture and its
+    /// editor stay as they are; the area arrives through [`Workflow::take_picked_region`].
+    pub fn pick_region(&mut self) {
+        self.abandon_selection();
+        self.picking = true;
+        let options = CaptureOptions {
+            delay_ms: 0,
+            ..self.settings().capture_options()
+        };
+        let request = CaptureRequest::new(ModeChoice::Region.mode()).with_options(options);
+        self.phase = self.settling(request);
+    }
+
+    pub fn take_picked_region(&mut self) -> Option<Rect> {
+        self.picked.take()
+    }
+
+    pub fn monitors(&self) -> Vec<Monitor> {
+        self.session.monitors()
+    }
+
+    pub fn pointer(&self) -> Option<Point> {
+        self.session.pointer()
+    }
+
     fn settling(&self, request: CaptureRequest) -> Phase {
         Phase::Settling {
             request,
@@ -215,6 +245,7 @@ impl Workflow {
 
     /// Stops pending work. A desktop snapshot that was only taken to select from must not stay in the history.
     fn abandon_selection(&mut self) {
+        self.picking = false;
         if matches!(self.phase, Phase::Selecting(_)) {
             self.session.drop_current();
         }
@@ -298,6 +329,11 @@ impl Workflow {
             return Vec::new();
         }
         self.phase = Phase::Idle;
+        if std::mem::take(&mut self.picking) {
+            self.session.drop_current();
+            self.picked = Some(region);
+            return Vec::new();
+        }
         match self.session.select_region(region) {
             Ok(_) => self.deliver(),
             Err(err) => {
@@ -695,6 +731,19 @@ mod tests {
 
     fn rig_without_memory() -> Rig {
         rig(MockBackend::single(), |s| s.remember_mode = false)
+    }
+
+    #[test]
+    fn picking_a_region_reports_it_and_captures_nothing() {
+        let mut rig = rig(MockBackend::single(), |_| {});
+        rig.flow.pick_region();
+        run_until_idle(&mut rig);
+        assert_eq!(rig.flow.progress(), Progress::Selecting);
+        let region = Rect::new(10, 10, 100, 50);
+        assert!(rig.flow.confirm_region(region).is_empty());
+        assert_eq!(rig.flow.take_picked_region(), Some(region));
+        assert_eq!(rig.flow.take_picked_region(), None);
+        assert!(rig.flow.editor().is_none());
     }
 
     #[test]

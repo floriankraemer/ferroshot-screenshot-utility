@@ -62,3 +62,19 @@ fn every_button_is_an_icon_with_a_translated_label() {
         assert_ne!(t(key), key);
     }
 }
+
+#[test]
+fn a_narrow_window_moves_whole_buttons_to_the_next_line() {
+    let mut harness = harness(NOTHING);
+    harness.set_size(egui::vec2(300.0, 600.0));
+    harness.run();
+    let height = |key| harness.get_by_label(t(key)).rect().height();
+    let single_line = height("cmd.save");
+    for (_, key, _, _) in entries(NOTHING) {
+        assert_eq!(height(key), single_line, "{key}");
+        assert!(
+            harness.get_by_label(t(key)).rect().right() <= 300.0,
+            "{key}"
+        );
+    }
+}

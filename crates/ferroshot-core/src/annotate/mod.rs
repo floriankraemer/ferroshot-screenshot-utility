@@ -13,6 +13,7 @@ mod text;
 
 pub use ops::HIT_TOLERANCE;
 pub use shapes::{bounds, translate};
+pub use text::{Layout, layout, rasterize};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Point2 {

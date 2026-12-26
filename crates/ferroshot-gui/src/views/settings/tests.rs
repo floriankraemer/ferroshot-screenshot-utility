@@ -1,7 +1,9 @@
+use super::recording::opt_in;
 use super::*;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use ferroshot_app::i18n::tr;
+use ferroshot_record::{AudioDevice, AudioKind, Capabilities, InputAccess};
 
 type State = (SettingsView, Vec<Action>);
 
@@ -233,5 +235,139 @@ fn every_group_is_found_by_its_title_and_has_catalog_text() {
         for term in (group.terms)() {
             assert_ne!(t(term), term);
         }
+    }
+}
+
+fn recording_harness(info: RecordingInfo) -> Harness<'static, State> {
+    let mut harness = harness();
+    harness.state_mut().0.set_recording_info(info);
+    harness.state_mut().0.tab = Tab::Recording;
+    harness.set_size(egui::vec2(760.0, 2600.0));
+    harness.run_steps(3);
+    harness
+}
+
+fn known(input_events: InputAccess) -> RecordingInfo {
+    let devices = [AudioDevice {
+        id: "mic".into(),
+        name: "Desk mic".into(),
+        kind: AudioKind::Microphone,
+    }];
+    RecordingInfo {
+        capabilities: Some(Capabilities {
+            hardware_encoder: false,
+            window_target: true,
+            input_events,
+        }),
+        devices: Some(devices.into()),
+    }
+}
+
+#[test]
+fn a_ticked_audio_device_is_recorded() {
+    let mut harness = recording_harness(known(InputAccess::Available));
+    let label = tr("record.settings.microphone", &[("name", "Desk mic")]);
+    harness.get_by_label(&label).click();
+    harness.run_steps(3);
+    let devices = &harness.state().0.settings().recording.audio.devices;
+    assert_eq!(devices.len(), 1);
+    assert_eq!(devices[0].id, "mic");
+    assert!(harness.state().1.contains(&Action::ApplySettings));
+}
+
+#[test]
+fn the_device_list_can_be_refreshed() {
+    let mut harness = recording_harness(known(InputAccess::Available));
+    harness.get_by_label(t("record.settings.refresh")).click();
+    harness.run_steps(3);
+    assert!(harness.state().1.contains(&Action::RefreshDevices));
+}
+
+#[test]
+fn keys_need_the_opt_in_where_the_system_asks_for_it() {
+    let harness = recording_harness(known(InputAccess::NeedsOptIn));
+    assert!(disabled(&harness, t("record.settings.show_keys")));
+    assert!(!disabled(&harness, t("record.settings.wayland_access")));
+    assert!(
+        harness
+            .query_by_label(t("record.settings.privacy"))
+            .is_some()
+    );
+    assert!(
+        harness
+            .query_by_label(t("record.settings.wayland_risk"))
+            .is_some()
+    );
+    assert!(
+        harness
+            .query_by_label(t("record.settings.software_only"))
+            .is_some()
+    );
+}
+
+#[test]
+fn the_opt_in_is_off_where_it_is_not_needed() {
+    let harness = recording_harness(known(InputAccess::Available));
+    assert!(!disabled(&harness, t("record.settings.show_keys")));
+    assert!(disabled(&harness, t("record.settings.wayland_access")));
+}
+
+#[test]
+fn a_missing_permission_leaves_the_click_effects_available() {
+    let harness = recording_harness(known(InputAccess::NeedsPermission));
+    assert!(!disabled(&harness, t("record.settings.click_sound")));
+    assert!(!disabled(&harness, t("record.settings.click_animation")));
+    let linux = cfg!(target_os = "linux");
+    let note = if linux {
+        t("record.settings.input_group")
+    } else {
+        t("record.settings.needs_permission")
+    };
+    assert!(harness.query_by_label(note).is_some());
+    let access = t("record.settings.wayland_access");
+    assert_eq!(disabled(&harness, access), !linux);
+}
+
+#[test]
+fn the_opt_in_is_usable_where_wayland_still_lacks_the_permission() {
+    let access = Some(InputAccess::NeedsPermission);
+    let missing = (true, Some("record.settings.input_group"));
+    assert_eq!(opt_in(access, false, true), missing);
+    assert_eq!(opt_in(access, true, true), missing);
+    let not_needed = (false, Some("record.settings.opt_in_not_needed"));
+    assert_eq!(opt_in(access, false, false), not_needed);
+    let available = Some(InputAccess::Available);
+    assert_eq!(opt_in(available, false, true), not_needed);
+    assert_eq!(opt_in(available, true, true), (true, None));
+}
+
+fn system_devices(names: &[&str]) -> RecordingInfo {
+    let devices: Vec<AudioDevice> = names
+        .iter()
+        .map(|name| AudioDevice {
+            id: (*name).into(),
+            name: (*name).into(),
+            kind: AudioKind::System,
+        })
+        .collect();
+    RecordingInfo {
+        devices: Some(devices.into()),
+        ..known(InputAccess::Available)
+    }
+}
+
+#[test]
+fn a_single_system_device_is_named_by_the_catalog() {
+    let harness = recording_harness(system_devices(&["Backend name"]));
+    let label = t("record.settings.system_audio_only");
+    assert!(harness.query_by_label(label).is_some());
+}
+
+#[test]
+fn several_system_devices_keep_their_names_apart() {
+    let harness = recording_harness(system_devices(&["Speakers", "Headset"]));
+    for name in ["Speakers", "Headset"] {
+        let label = tr("record.settings.system_audio", &[("name", name)]);
+        assert!(harness.query_by_label(&label).is_some());
     }
 }

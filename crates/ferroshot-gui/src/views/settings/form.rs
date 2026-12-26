@@ -62,7 +62,7 @@ pub fn row(ui: &mut Ui, text: &str, control: impl FnOnce(&mut Ui) -> Response) {
 
 pub fn choice<T: Copy + PartialEq>(
     ui: &mut Ui,
-    salt: &'static str,
+    id: &'static str,
     value: &mut T,
     options: &[(T, String)],
 ) -> Response {
@@ -70,7 +70,7 @@ pub fn choice<T: Copy + PartialEq>(
         .iter()
         .find(|(candidate, _)| candidate == value)
         .map_or("", |(_, text)| text.as_str());
-    ComboBox::from_id_salt(salt)
+    ComboBox::from_id_salt(id)
         .selected_text(shown)
         .width(super::COMBO_WIDTH)
         .show_ui(ui, |ui| {
