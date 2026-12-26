@@ -18,7 +18,6 @@ Start here:
 1. Run a one-minute 4K60 recording with two audio devices on each system and measure load, dropped frames and sync.
    On Windows use the [bench example](development.md#benchmark).
 2. Check every effect in the resulting video, both drawn into the video and exported from a separate layer.
-3. Add the missing screenshots of the recording controls, the **Recording** settings tab and the export window to the manual.
 
 ## Left out
 

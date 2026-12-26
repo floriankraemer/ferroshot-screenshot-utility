@@ -20,6 +20,9 @@ Linux needs GStreamer, see [Platforms](platforms.md#recording-on-linux).
 The countdown uses the delay of your screenshot settings (`delay_ms`), and **Cancel** calls it off.
 With a delay of zero there is still a short pause while the window gets out of the way.
 The main window is then minimized, and the settings and export windows close.
+
+![The main window during a recording: the elapsed time and the Pause, Stop and Hide keys buttons above the preview area](assets/screenshots/main-recording.png)
+
 Notices arrive as system notifications while a recording runs, so that they do not end up in the video.
 
 You can control a running recording in these ways:
@@ -61,6 +64,8 @@ Ferroshot uses the hardware encoder of your graphics card.
 If none works, it tells you and uses a software encoder, which costs much more processor time.
 
 ## Pointer and click effects
+
+![The Recording tab of the settings: a preview of the pointer effects above the recording folder, frame rate, effects mode and file name](assets/screenshots/settings-recording.png)
 
 | Setting | What you see or hear |
 | --- | --- |
@@ -128,6 +133,9 @@ Keep them in the same folder with the same name, or the project cannot find its 
 After such a recording the **Export recording** window opens.
 You can also open it later with **Export with effects…** (last recording) or **Open recording project…** (`Ctrl+O`, any project file).
 The window shows a preview and the pointer and key settings; changes apply to this export only.
+
+![The Export recording window: a preview with halo, click ring and the keys Ctrl and S above the effect settings, the Export and Close buttons at the bottom](assets/screenshots/export-recording.png)
+
 **Export** writes `<name>_export.mp4` next to the recording and leaves the recording untouched.
 
 The export can change how the halo, the ripples and the keys look and where they appear, and it can leave them out.
