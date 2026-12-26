@@ -106,6 +106,8 @@ impl App {
             overlay_open: false,
             cjk_font: None,
         };
+        // Listed up front: a list that grows while its popup is open is cut off at the old height.
+        app.monitors = app.listed_monitors();
         app.apply_language(ctx);
         app.apply_theme(ctx);
         app

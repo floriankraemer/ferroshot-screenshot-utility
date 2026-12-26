@@ -1,6 +1,6 @@
 //! The main window's body: the preview with its editor in the middle and the buttons for what to do with the capture below.
 
-use super::{CONTENT_PADDING, editor, welcome};
+use super::{CONTENT_PADDING, control_row, editor, welcome};
 use crate::action::Action;
 use crate::icons::{self, Icon};
 use editor::EditorViewState;
@@ -34,7 +34,7 @@ pub fn buttons(ui: &mut Ui, targets: Targets) -> Vec<Action> {
     Frame::NONE
         .inner_margin(Margin::same(CONTENT_PADDING))
         .show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
+            control_row(ui, |ui| {
                 let clicked = entries(targets)
                     .into_iter()
                     .filter(|entry| button(ui, entry));
@@ -47,8 +47,8 @@ pub fn buttons(ui: &mut Ui, targets: Targets) -> Vec<Action> {
 type Entry = (Icon, &'static str, bool, Action);
 
 fn button(ui: &mut Ui, (icon, key, enabled, _): &Entry) -> bool {
-    let clicked = ui.add_enabled_ui(*enabled, |ui| icons::button(ui, *icon, t(key)).clicked());
-    clicked.inner
+    let widget = icons::button_widget(ui, *icon, t(key));
+    ui.add_enabled(*enabled, widget).clicked()
 }
 
 fn entries(targets: Targets) -> [Entry; 9] {

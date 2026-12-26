@@ -383,3 +383,9 @@ fn a_project_without_video_opens_no_dialog() {
     open_project(&mut rig, false);
     assert!(rig.app.views.export.is_none());
 }
+
+#[test]
+fn the_monitors_are_listed_before_the_picker_is_first_opened() {
+    let rig = rig(AfterCapture::OpenEditor, false);
+    assert!(!rig.app.monitors.is_empty());
+}

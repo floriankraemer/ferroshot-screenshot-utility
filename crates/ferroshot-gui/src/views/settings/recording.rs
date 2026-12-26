@@ -75,8 +75,9 @@ fn video(ui: &mut Ui, f: &mut Form) {
         row(ui, t("record.settings.save_dir"), |ui| {
             folder(ui, &recording.save_dir, f.actions)
         });
-        file_name_rows(ui, recording);
         format_rows(ui, recording);
+        // Last, so the placeholder help below the grid sits under the template it explains.
+        file_name_rows(ui, recording);
     });
     ui.weak(t("settings.filename_help"));
     let software = f

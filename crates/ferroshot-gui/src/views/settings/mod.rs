@@ -169,10 +169,7 @@ impl SettingsView {
     }
 
     fn page(&mut self, ui: &mut Ui, actions: &mut Vec<Action>) {
-        let spacing = ui.spacing_mut();
-        spacing.item_spacing = vec2(8.0, ROW_GAP);
-        spacing.interact_size.y = CONTROL_HEIGHT;
-        spacing.icon_spacing = 6.0;
+        style::page_metrics(ui);
         if !self.searching() {
             title(ui, self.tab.label());
         }

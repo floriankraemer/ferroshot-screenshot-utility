@@ -2,10 +2,19 @@
 //! the export dialog.
 
 use super::form::{choice, grid, row};
-use egui::{Checkbox, Slider, Ui};
+use super::{CONTROL_HEIGHT, ROW_GAP};
+use egui::{Checkbox, Slider, Ui, vec2};
 use ferroshot_app::i18n::t;
 use ferroshot_core::settings::recording::{Anchor, CursorEffects, KeyFilter, KeyOverlay, KeyStyle};
 use ferroshot_record::InputAccess;
+
+/// The control sizes of an option page, so that labels and controls line up.
+pub fn page_metrics(ui: &mut Ui) {
+    let spacing = ui.spacing_mut();
+    spacing.item_spacing = vec2(8.0, ROW_GAP);
+    spacing.interact_size.y = CONTROL_HEIGHT;
+    spacing.icon_spacing = 6.0;
+}
 
 /// Why clicks and keys cannot be recorded, as a catalog key; `None` when they can, or when that is
 /// not known yet.

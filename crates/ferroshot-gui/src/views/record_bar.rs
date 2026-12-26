@@ -1,6 +1,7 @@
 //! The recording row of the main window: what to record and the button that starts it, or the
 //! running recording with its controls.
 
+use super::control_row;
 use crate::action::{Action, ExportAction, RecordAction};
 use crate::icons::{self, Icon};
 use egui::{ComboBox, Ui};
@@ -26,7 +27,7 @@ pub struct Model {
 }
 
 pub fn show(ui: &mut Ui, model: &Model, actions: &mut Vec<Action>) {
-    ui.horizontal_wrapped(|ui| match model.state {
+    control_row(ui, |ui| match model.state {
         RecordingState::Idle => idle(ui, model, actions),
         RecordingState::CountingDown => {
             let secs = model.remaining.as_millis().div_ceil(1000) as u64;

@@ -151,8 +151,14 @@ impl Icon {
 
 /// A button with the icon in front of the label, tinted like the label.
 pub fn button(ui: &mut Ui, icon: Icon, label: &str) -> Response {
+    let widget = button_widget(ui, icon, label);
+    ui.add(widget)
+}
+
+/// The same button, not yet added, for `add_enabled`.
+pub fn button_widget(ui: &Ui, icon: Icon, label: &str) -> Button<'static> {
     let image = tinted(ui, icon, ICON_PT);
-    ui.add(Button::image_and_text(image, label))
+    Button::image_and_text(image, label.to_owned())
 }
 
 /// The one call to action of a window: bigger, strong label, accent outline.

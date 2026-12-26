@@ -2,7 +2,9 @@
 //! pointer in the middle, a click and a key shortcut.
 
 use crate::icons::{self, Icon};
-use egui::{Color32, ColorImage, Rect, Sense, TextureHandle, TextureOptions, Ui, pos2, vec2};
+use egui::{
+    Color32, ColorImage, CornerRadius, Rect, Sense, TextureHandle, TextureOptions, Ui, pos2, vec2,
+};
 use ferroshot_core::geometry::{Point, Rect as PixelRect};
 use ferroshot_core::settings::recording::{CursorEffects, KeyOverlay};
 use ferroshot_record::effects::{Pixmap, Renderer, Sprite};
@@ -11,7 +13,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 const HEIGHT: f32 = 190.0;
-const MAX_WIDTH: f32 = 440.0;
 const CYCLE: Duration = Duration::from_secs(2);
 const FRAME: Duration = Duration::from_millis(50);
 const POINTER_PT: f32 = 18.0;
@@ -73,7 +74,7 @@ fn sample_events(size: [u32; 2]) -> [InputEvent; 5] {
 
 impl EffectsPreview {
     pub fn show(&mut self, ui: &mut Ui, cursor: CursorEffects, keys: KeyOverlay) {
-        let width = ui.available_width().min(MAX_WIDTH);
+        let width = ui.available_width();
         let (area, _) = ui.allocate_exact_size(vec2(width, HEIGHT), Sense::hover());
         if !ui.is_rect_visible(area) {
             return;
@@ -157,7 +158,12 @@ fn paint_backdrop(ui: &Ui, area: Rect) {
     let painter = ui.painter();
     painter.rect_filled(area, 6.0, Color32::from_gray(70));
     let light = Rect::from_min_max(pos2(area.center().x, area.min.y), area.max);
-    painter.rect_filled(light, 6.0, Color32::from_gray(200));
+    let right_corners = CornerRadius {
+        ne: 6,
+        se: 6,
+        ..CornerRadius::ZERO
+    };
+    painter.rect_filled(light, right_corners, Color32::from_gray(200));
 }
 
 fn paint_pointer(ui: &Ui, area: Rect, style: Style) {

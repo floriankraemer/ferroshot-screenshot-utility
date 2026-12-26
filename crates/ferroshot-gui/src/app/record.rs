@@ -52,7 +52,7 @@ impl App {
         }
     }
 
-    fn listed_monitors(&self) -> Vec<Monitor> {
+    pub(super) fn listed_monitors(&self) -> Vec<Monitor> {
         if self.portal_picks_source {
             return Vec::new();
         }

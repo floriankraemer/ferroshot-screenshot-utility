@@ -112,7 +112,7 @@ use_last = "Letzten Bereich verwenden"
 position = "{x}, {y}"
 
 [settings]
-search = "Einstellungen durchsuchen"
+search = "Suchen"
 none = "Keine passenden Einstellungen"
 search_group = "{category} › {group}"
 group.trigger = "Auslöser"
@@ -217,7 +217,7 @@ open = "Ferroshot öffnen"
 close = "Schließen"
 
 [record]
-title = "Aufnahme"
+title = "Bildschirmaufnahme"
 record = "Aufnehmen"
 target = "Aufnahmebereich"
 monitor = "Bildschirm {name}"

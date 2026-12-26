@@ -66,6 +66,7 @@ impl ExportView {
     }
 
     fn body(&mut self, ui: &mut Ui, editable: bool) {
+        style::page_metrics(ui);
         ui.label(t("record.export.hint"));
         self.preview.show(ui, self.style.cursor, self.style.keys);
         ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
@@ -87,8 +88,11 @@ impl ExportView {
             progress.is_none(),
             egui::Checkbox::new(&mut self.delete_project, t("record.export.delete_project")),
         );
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            buttons(ui, progress.is_none(), actions);
+        // The row bounds the layout's height; on its own it keeps the height the progress bar gave.
+        ui.horizontal(|ui| {
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                buttons(ui, progress.is_none(), actions);
+            });
         });
     }
 }

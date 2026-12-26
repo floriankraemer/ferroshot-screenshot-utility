@@ -1,6 +1,6 @@
 //! The strip above the preview: what to capture, the delay, the capture options and the button that starts it.
 
-use super::{CONTENT_PADDING, record_bar};
+use super::{CONTENT_PADDING, control_row, record_bar};
 use crate::action::{Action, Options};
 use crate::icons::{self, Icon};
 use egui::{ComboBox, DragValue, Frame, Margin, Ui};
@@ -20,14 +20,14 @@ pub fn show(ui: &mut Ui, model: &Model) -> Vec<Action> {
     Frame::NONE
         .inner_margin(Margin::same(CONTENT_PADDING))
         .show(ui, |ui| {
-            ui.horizontal(|ui| {
+            control_row(ui, |ui| {
                 if icons::primary_button(ui, Icon::Camera, t("capture.take_new")).clicked() {
                     actions.push(Action::TakeScreenshot);
                 }
                 mode_picker(ui, model.mode, &mut actions);
                 delay(ui, &mut options);
             });
-            ui.horizontal_wrapped(|ui| switches(ui, &mut options));
+            control_row(ui, |ui| switches(ui, &mut options));
             ui.separator();
             record_bar::show(ui, &model.record, &mut actions);
         });
