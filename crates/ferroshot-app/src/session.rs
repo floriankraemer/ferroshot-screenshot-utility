@@ -478,7 +478,7 @@ mod tests {
 
     struct GatedBackend {
         inner: MockBackend,
-        gate: Mutex<Option<Receiver<()>>>,
+        gate: Mutex<Receiver<()>>,
     }
 
     impl CaptureBackend for GatedBackend {
@@ -491,9 +491,8 @@ mod tests {
             mode: &CaptureMode,
             opts: &CaptureOptions,
         ) -> Result<Capture, CaptureError> {
-            let gate = self.gate.lock().unwrap().take();
-            if let Some(gate) = gate {
-                let _ = gate.recv();
+            if *mode == CaptureMode::FullScreen {
+                let _ = self.gate.lock().unwrap().recv();
             }
             self.inner.capture(mode, opts)
         }
@@ -508,7 +507,7 @@ mod tests {
         let (release, gate) = channel();
         let backend = GatedBackend {
             inner: MockBackend::single(),
-            gate: Mutex::new(Some(gate)),
+            gate: Mutex::new(gate),
         };
         let mut session = Session::new(Box::new(backend), Settings::default());
         session.request_capture(CaptureRequest::new(CaptureMode::FullScreen));
@@ -537,7 +536,7 @@ mod tests {
         let (release, gate) = channel();
         let backend = GatedBackend {
             inner: MockBackend::single(),
-            gate: Mutex::new(Some(gate)),
+            gate: Mutex::new(gate),
         };
         let mut session = Session::new(Box::new(backend), Settings::default());
         session.request_capture(CaptureRequest::new(CaptureMode::FullScreen));
