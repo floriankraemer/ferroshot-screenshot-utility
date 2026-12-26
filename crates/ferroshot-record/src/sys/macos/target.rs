@@ -177,9 +177,7 @@ fn display_at(point: CGPoint) -> Option<CGDirectDisplayID> {
 }
 
 fn current_display() -> CGDirectDisplayID {
-    pointer()
-        .and_then(display_at)
-        .unwrap_or_else(|| CGMainDisplayID())
+    pointer().and_then(display_at).unwrap_or(CGMainDisplayID())
 }
 
 fn pointer() -> Option<CGPoint> {
