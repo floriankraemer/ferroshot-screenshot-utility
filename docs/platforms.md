@@ -16,7 +16,8 @@ This page lists what each one can and cannot do.
 
 ## Recording
 
-No recorder has run on real hardware yet, and the macOS one has never been run.
+The Windows recorder has run on one machine with an NVIDIA card.
+Recording on Linux and macOS is experimental: the Linux recorder has only run on a virtual screen, and the macOS one has never been run.
 The table shows what the code is built to do.
 
 | | Linux X11 | Linux Wayland | Windows | macOS |

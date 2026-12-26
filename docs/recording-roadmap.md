@@ -6,7 +6,7 @@ This page lists what screen recording does not do yet, why, and where to continu
 
 | System | What ran | What never ran |
 | --- | --- | --- |
-| Windows | One minute of a 2560 x 1440 desktop on an RTX 5070 with two system audio devices, drawn-in effects, no keys and no click sound: 0.19 % processor load, no dropped frame, correct colours and length | The look of halo, ripples and keycaps, layer mode, export, regions, windows, microphones, constant motion at 60 frames per second, long recordings, audio sync, AMD and Intel encoders |
+| Windows | On an RTX 5070 at 60 frames per second: one minute of a 2560 x 1440 desktop with system audio and drawn-in effects (3553 frames, none dropped, 0.10 % processor load), 25 seconds in layer mode with export (0.41 %), and 12 seconds of a region; halo and click ripple sit on the pointer, a beep comes 6 to 56 ms after its flash, playback delay included | Keycaps, click sound, windows, microphones, 4K, recordings longer than a minute, pause and resume, AMD and Intel encoders, the recording controls of the app itself |
 | Linux X11 | A few seconds of a virtual screen (Xvfb) with the software encoder, in both effect modes, with export; the click sound is within 10 ms of the click | A real desktop, audio devices, VA-API and NVENC, drawing effects on the graphics card |
 | Linux Wayland | Nothing | Everything |
 | macOS | Nothing, the code is only type-checked | Everything |

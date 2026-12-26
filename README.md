@@ -18,7 +18,7 @@ It runs on Linux (X11 and Wayland), Windows and macOS.
 
 > Ferroshot is under construction.
 > The capture backends, annotation engine, settings, command line and application layer are done and tested.
-> Screen recording is new and has not run on real hardware yet.
+> Screen recording is new: tried on one Windows machine, experimental on Linux and macOS.
 > [docs/features.md](docs/features.md) marks what works today.
 
 ## Features

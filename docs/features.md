@@ -4,7 +4,7 @@ Ferroshot copies the functions of KDE Spectacle.
 The Status column tells where each function stands today:
 
 - **Done**: implemented, tested and reachable by the user.
-- **Implemented**: built and reachable, but not yet run on real hardware.
+- **Implemented**: built and reachable, but not or only partly run on real hardware.
 
 ## Capture modes
 
@@ -94,6 +94,8 @@ An unknown field stays as written.
 ## Screen recording
 
 [Screen recording](recording.md) explains how to use these.
+Recording on Linux and macOS is experimental: it has never run on a real desktop there.
+The [roadmap](recording-roadmap.md#state-of-testing) lists what ran on which system.
 
 | Function | Status |
 | --- | --- |

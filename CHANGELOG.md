@@ -5,6 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- Screen recording to MP4 (H.264, AAC) of a monitor, a region or the active window, with pause and resume.
+  It is tried on one Windows machine and experimental on Linux and macOS.
+- Pointer highlight, animated clicks and click sound, with adjustable colours, sizes and transparency.
+- Pressed keys drawn on screen, off by default, with a filter and adjustable position, look and size.
+- Recording of one or more audio devices, mixed into one track or as one track per device.
+- Separate layer mode that keeps effects out of the video until you export it.
+
+### Changed
+
+- macOS 13 or newer is now required.
+- The Linux builds of `ferroshot-gui` now need the GStreamer 1.0 and PipeWire libraries to start.
+  The `.deb` installs them; for the AppImage and the `.tar.gz` see [Platforms](docs/platforms.md#recording-on-linux).
+
 ## [0.2.0] - 2026-12-22
 
 First published release; the `v0.1.0` build failed and was never released.

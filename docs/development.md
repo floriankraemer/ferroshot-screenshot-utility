@@ -68,7 +68,8 @@ It records your screen, so run it on purpose.
 cargo run --release -p ferroshot-record --example bench -- --seconds 60 --fps 60
 ```
 
-The options are `--seconds N`, `--fps 30|60`, `--monitor ID`, `--effects on|off`, `--layered`, `--audio ID` (repeatable), `--output FILE` and `--list`.
+The options are `--seconds N`, `--fps 30|60`, `--monitor ID`, `--region X,Y,WxH`, `--effects on|off`, `--layered`, `--audio ID` (repeatable), `--output FILE` and `--list`.
+With `--layered` it also exports the project and prints how long that took.
 Setting `FERROSHOT_RECORD_STATS` makes any Windows recording print per-stage timings when it ends; the benchmark sets it.
 
 ## Quality gates
