@@ -52,6 +52,8 @@ pub(super) struct Inputs {
     filter: KeyFilter,
     keys: KeyGate,
     mapping: Mapping,
+    /// Where the effects were last told that the pointer is, in the frame.
+    pointer: Option<Point>,
 }
 
 impl Inputs {
@@ -84,6 +86,7 @@ impl Inputs {
             filter: keys.filter,
             keys: KeyGate::default(),
             mapping,
+            pointer: None,
         })
     }
 
@@ -94,11 +97,7 @@ impl Inputs {
         mapping: Mapping,
         audio: Option<&AudioThread>,
     ) -> Result<()> {
-        let moved = mapping.origin != self.mapping.origin;
         self.mapping = mapping;
-        if moved {
-            self.locate(shared)?;
-        }
         let visible = shared.keys_visible();
         let pending: Vec<RawEvent> = self
             .hooks
@@ -107,6 +106,7 @@ impl Inputs {
         for raw in pending {
             self.handle(shared, raw, visible, audio)?;
         }
+        self.locate(shared)?;
         // Keys whose release will not arrive (secure desktop, unplugged keyboard) or that must
         // not stay up (pause, hidden key display).
         let hide = !visible || shared.clock().is_paused();
@@ -156,7 +156,8 @@ impl Inputs {
         }
     }
 
-    /// Tells the effects where the pointer is, which the hooks only do when it moves.
+    /// Tells the effects where the pointer is. Asked for instead of taken from the mouse hook,
+    /// which does not see a pointer that a program moves.
     pub(super) fn locate(&mut self, shared: &Shared) -> Result<()> {
         if self.hooks.is_none() {
             return Ok(());
@@ -164,9 +165,13 @@ impl Inputs {
         let Some(at) = pointer::position() else {
             return Ok(());
         };
+        let at = self.mapping.frame(at);
+        if self.pointer.replace(at) == Some(at) {
+            return Ok(());
+        }
         let event = InputEvent {
             at: shared.clock().length(),
-            kind: InputKind::PointerMoved(self.mapping.frame(at)),
+            kind: InputKind::PointerMoved(at),
         };
         self.deliver(&event, None)
     }
@@ -199,7 +204,6 @@ impl Inputs {
 
     fn translate(&mut self, raw: Raw, keys_visible: bool) -> Option<InputKind> {
         match raw {
-            Raw::Move(x, y) => Some(InputKind::PointerMoved(self.mapping.frame((x, y)))),
             Raw::Button {
                 button,
                 pressed,

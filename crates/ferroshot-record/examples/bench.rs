@@ -1,7 +1,9 @@
 //! Command-line benchmark of the Windows recorder. It records the screen, so run it on purpose.
 //!
-//! `bench [--seconds N] [--fps 30|60] [--monitor ID] [--effects on|off] [--layered]
+//! `bench [--seconds N] [--fps 30|60] [--monitor ID] [--region X,Y,WxH] [--effects on|off] [--layered]
 //! [--audio ID]... [--output FILE] [--list]`
+//!
+//! With `--layered` the recording is exported as well, to `<output>.export.mp4`.
 
 fn main() -> std::process::ExitCode {
     #[cfg(windows)]
@@ -15,10 +17,11 @@ fn main() -> std::process::ExitCode {
 
 #[cfg(windows)]
 mod windows_bench {
+    use ferroshot_core::geometry::Rect;
     use ferroshot_core::settings::recording::{AudioSource, EffectsMode};
     use ferroshot_record::{
-        RecorderBackend, RecorderEvent, RecordingRequest, RecordingSettings, Summary, Target,
-        default_backend,
+        ExportRequest, RecorderBackend, RecorderEvent, RecordingRequest, RecordingSettings,
+        Summary, Target, default_backend,
     };
     use std::path::PathBuf;
     use std::process::ExitCode;
@@ -30,6 +33,7 @@ mod windows_bench {
     struct Options {
         seconds: u64,
         monitor: Option<u32>,
+        region: Option<Rect>,
         list: bool,
         request: RecordingRequest,
     }
@@ -52,15 +56,17 @@ mod windows_bench {
         if options.list {
             return list(recorder.as_ref());
         }
-        options.request.target = Target::Monitor(match options.monitor {
-            Some(id) => id,
-            None => primary_monitor()?,
-        });
+        options.request.target = match (options.region, options.monitor) {
+            (Some(region), _) => Target::Region(region),
+            (None, Some(id)) => Target::Monitor(id),
+            (None, None) => Target::Monitor(primary_monitor()?),
+        };
         record(recorder.as_ref(), options)
     }
 
     fn record(recorder: &dyn RecorderBackend, options: Options) -> Result<(), String> {
         let (events, received) = mpsc::channel();
+        let settings = options.request.settings.clone();
         let recording = recorder
             .start(options.request, events)
             .map_err(|e| e.to_string())?;
@@ -69,6 +75,28 @@ mod windows_bench {
         let (cpu, wall) = (process_time().saturating_sub(cpu), wall.elapsed());
         let summary = recording.stop().map_err(|e| e.to_string())?;
         report(&summary, &received, cpu, wall);
+        export(recorder, summary, settings)
+    }
+
+    fn export(
+        recorder: &dyn RecorderBackend,
+        summary: Summary,
+        settings: RecordingSettings,
+    ) -> Result<(), String> {
+        let Some(project) = summary.project else {
+            return Ok(());
+        };
+        let request = ExportRequest {
+            output: summary.path.with_extension("export.mp4"),
+            video: summary.path,
+            project,
+            settings,
+        };
+        let begun = Instant::now();
+        recorder
+            .export(request, mpsc::channel().0)
+            .map_err(|e| e.to_string())?;
+        println!("export: {:.2} s", begun.elapsed().as_secs_f64());
         Ok(())
     }
 
@@ -114,6 +142,7 @@ mod windows_bench {
         let mut options = Options {
             seconds: 10,
             monitor: None,
+            region: None,
             list: false,
             request: RecordingRequest {
                 target: Target::ActiveWindow,
@@ -144,6 +173,7 @@ mod windows_bench {
             "--seconds" => options.seconds = number()?,
             "--fps" => settings.fps = number()? as u32,
             "--monitor" => options.monitor = Some(number()? as u32),
+            "--region" => options.region = Some(region(&value)?),
             "--effects" => set_effects(settings, value == "on"),
             "--audio" => settings.audio.devices.push(AudioSource {
                 id: value,
@@ -153,6 +183,17 @@ mod windows_bench {
             _ => return Err(format!("unknown option {flag}")),
         }
         Ok(())
+    }
+
+    fn region(text: &str) -> Result<Rect, String> {
+        let numbers: Vec<i32> = text
+            .split([',', 'x'])
+            .map(|n| n.parse().map_err(|e| format!("--region: {e}")))
+            .collect::<Result<_, _>>()?;
+        match numbers[..] {
+            [x, y, w, h] if w > 0 && h > 0 => Ok(Rect::new(x, y, w as u32, h as u32)),
+            _ => Err("--region needs X,Y,WxH".into()),
+        }
     }
 
     fn set_effects(settings: &mut RecordingSettings, on: bool) {

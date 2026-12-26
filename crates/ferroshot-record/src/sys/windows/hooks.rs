@@ -18,12 +18,12 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetMessageW, HC_ACTION, HHOOK, KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT,
     PM_NOREMOVE, PeekMessageW, PostThreadMessageW, SetWindowsHookExW, UnhookWindowsHookEx,
     WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP,
-    WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP,
-    WM_SYSKEYDOWN, WM_SYSKEYUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
+    WM_MBUTTONDOWN, WM_MBUTTONUP, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN,
+    WM_SYSKEYUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
 };
 
-/// Room for seconds of mouse movement; further events are dropped.
-const QUEUE: usize = 4096;
+/// Room for a burst of clicks and keys; further events are dropped.
+const QUEUE: usize = 256;
 
 /// An event as the hook saw it, in virtual desktop pixels. Deliberately not `Debug`: it holds keys.
 pub(super) struct RawEvent {
@@ -32,7 +32,6 @@ pub(super) struct RawEvent {
 }
 
 pub(super) enum Raw {
-    Move(i32, i32),
     Button {
         button: MouseButton,
         pressed: bool,
@@ -148,7 +147,6 @@ unsafe extern "system" fn on_mouse(code: i32, message: WPARAM, data: LPARAM) -> 
 
 fn mouse_event(message: u32, at: POINT) -> Option<Raw> {
     let (button, pressed) = match message {
-        WM_MOUSEMOVE => return Some(Raw::Move(at.x, at.y)),
         WM_LBUTTONDOWN => (MouseButton::Left, true),
         WM_LBUTTONUP => (MouseButton::Left, false),
         WM_RBUTTONDOWN => (MouseButton::Right, true),
