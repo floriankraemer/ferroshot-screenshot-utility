@@ -34,7 +34,8 @@ The table shows what the code is built to do.
 
 Recording needs a binary built with the `gstreamer` feature, which the Linux release builds are.
 Such a binary links against GStreamer and PipeWire, so install them.
-The `.deb` does not declare these packages yet.
+Without the GStreamer and PipeWire libraries `ferroshot-gui` does not start, not even for screenshots.
+The `.deb` installs what it needs; for the AppImage and the `.tar.gz` install the packages yourself.
 On Debian and Ubuntu:
 
 ```
