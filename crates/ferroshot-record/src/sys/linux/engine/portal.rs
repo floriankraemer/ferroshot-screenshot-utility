@@ -53,6 +53,11 @@ fn cursor_mode(available: CursorMode, include_pointer: bool) -> CursorMode {
     CursorMode::HIDDEN
 }
 
+/// The dialog lets the user pick the window, whichever window mode was asked for.
+fn is_window(target: Target) -> bool {
+    matches!(target, Target::ActiveWindow | Target::WindowUnderCursor)
+}
+
 /// One token per kind of target, so that picking another target asks again.
 fn token_path(target: Target) -> Option<PathBuf> {
     let state = std::env::var_os("XDG_STATE_HOME")
@@ -61,7 +66,8 @@ fn token_path(target: Target) -> Option<PathBuf> {
     let key = match target {
         Target::Monitor(id) => format!("monitor-{id}"),
         Target::Region(_) => "region".into(),
-        Target::ActiveWindow => "window".into(),
+        Target::CurrentMonitor => "monitor".into(),
+        Target::ActiveWindow | Target::WindowUnderCursor => "window".into(),
     };
     Some(
         state
@@ -106,9 +112,10 @@ async fn pick(
         portal.available_cursor_modes().await?,
         request.include_pointer,
     );
-    let source = match request.target {
-        Target::ActiveWindow => SourceType::WINDOW,
-        _ => SourceType::MONITOR,
+    let source = if is_window(request.target) {
+        SourceType::WINDOW
+    } else {
+        SourceType::MONITOR
     };
     let options = SelectSourcesOptions::default()
         .set_cursor_mode(mode)
@@ -166,7 +173,7 @@ async fn open(
             Target::Region(region) => Some(region),
             _ => None,
         },
-        window: request.target == Target::ActiveWindow,
+        window: is_window(request.target),
         metadata: picked.metadata,
         session: picked.session,
     };

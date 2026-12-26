@@ -13,7 +13,7 @@ Linux needs GStreamer, see [Platforms](platforms.md#recording-on-linux).
 ## Start and stop
 
 1. Open the main window of `ferroshot-gui`.
-2. Choose what to record in **Record what**.
+2. Choose what to record in **Capture mode**, the same setting that screenshots use.
 3. Click **Record**.
 4. Click **Stop** when you are done.
 
@@ -42,12 +42,18 @@ If you quit Ferroshot during a recording, it finishes the file first.
 
 ## What you can record
 
-| Choice | What ends up in the video |
+The **Capture mode** decides, whether you start with the button, a shortcut or the tray icon.
+
+| Capture mode | What ends up in the video |
 | --- | --- |
-| Current monitor | The monitor under the pointer, else the primary one |
-| Monitor *name* | That monitor |
-| Rectangular region | A region you drag on the screen first |
+| Full screen | The same as **Current monitor**, because a video covers one monitor at most |
+| Current monitor | The monitor under the pointer when the countdown ends, else the primary one |
 | Active window | The window in front when the countdown ends |
+| Window under cursor | The window under the pointer when the countdown ends |
+| Rectangular region | A region you drag on the screen first |
+
+To record another monitor, set a delay and move the pointer there during the countdown, or press `Ctrl+Alt+R` while the pointer is on it.
+Where a single window cannot be recorded, **Record** is greyed out in the two window modes.
 
 Each system has its own rules for regions and windows, listed in [Platforms](platforms.md#recording).
 On Wayland the system dialog decides what is shared, see [Recording on Wayland](platforms.md#recording-on-wayland).

@@ -49,7 +49,7 @@ pub fn error_message(err: &RecordError) -> String {
         ),
         RecordError::RegionSpansMonitors => tr("record.error.region_spans", &[]),
         RecordError::RegionOffScreen => tr("record.error.region_off_screen", &[]),
-        RecordError::NoActiveWindow => tr("record.error.no_active_window", &[]),
+        RecordError::NoWindow => tr("record.error.no_window", &[]),
         RecordError::ScreenChanged => tr("record.error.screen_changed", &[]),
         RecordError::WindowClosed => tr("record.error.window_closed", &[]),
         RecordError::NewerProject => tr("record.notice.open_too_new", &[]),

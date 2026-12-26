@@ -5,6 +5,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-26
+
+### Fixed
+
+- Recordings follow the capture mode.
+  Before, the **Record** button ignored it and recorded the whole monitor unless a second list, **Record what**, was changed too.
+
+### Added
+
+- Recording of the window under the cursor.
+
+### Changed
+
+- The monitor to record is picked when the countdown ends, not when you click **Record**.
+
+### Removed
+
+- The **Record what** list, and with it the choice of a monitor by name.
+  Move the pointer to the monitor during the countdown instead.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

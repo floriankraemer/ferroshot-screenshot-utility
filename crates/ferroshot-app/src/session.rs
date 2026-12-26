@@ -5,7 +5,7 @@
 
 use crate::clock::{Clock, SystemClock};
 use ferroshot_core::capture::{Capture, CaptureBackend, CaptureError, CaptureMode, CaptureOptions};
-use ferroshot_core::geometry::{Monitor, Point, Rect};
+use ferroshot_core::geometry::Rect;
 use ferroshot_core::settings::{MAX_DELAY_MS, Settings};
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -116,15 +116,6 @@ impl Session {
     pub fn update_settings(&mut self, mut settings: Settings) {
         settings.validate();
         self.settings = settings;
-    }
-
-    /// Empty when the backend cannot list them.
-    pub fn monitors(&self) -> Vec<Monitor> {
-        self.backend.monitors().unwrap_or_default()
-    }
-
-    pub fn pointer(&self) -> Option<Point> {
-        self.backend.pointer()
     }
 
     pub fn capture(&self) -> Option<&Capture> {

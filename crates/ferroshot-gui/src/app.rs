@@ -21,9 +21,8 @@ use crate::views::{click_catcher, toolbar};
 use eframe::egui::{CentralPanel, Color32, Context, Frame, Panel, Ui, ViewportCommand};
 use ferroshot_app::i18n::{Language, t, tn};
 use ferroshot_app::mode::ModeChoice;
-use ferroshot_app::recording::{RecordChoice, RecordingSession, RecordingState};
+use ferroshot_app::recording::{RecordingSession, RecordingState};
 use ferroshot_app::workflow::{Notice, Progress, Workflow};
-use ferroshot_core::geometry::Monitor;
 use std::path::PathBuf;
 use std::time::Duration;
 use window::Window;
@@ -39,8 +38,6 @@ pub struct Config {
     /// Where the settings are stored; `None` keeps them in memory.
     pub settings_path: Option<PathBuf>,
     pub start_hidden: bool,
-    /// Wayland: the system dialog picks what is recorded, and listing monitors would take a screenshot.
-    pub portal_picks_source: bool,
 }
 
 struct Views {
@@ -54,10 +51,6 @@ struct Views {
 pub struct App {
     flow: Workflow,
     recording: RecordingSession,
-    /// What the record button and its shortcuts record.
-    choice: RecordChoice,
-    monitors: Vec<Monitor>,
-    portal_picks_source: bool,
     quit_pending: bool,
     keymap: Keymap,
     shell: Shell,
@@ -85,9 +78,6 @@ impl App {
         let mut app = Self {
             flow,
             recording,
-            choice: RecordChoice::default(),
-            monitors: Vec::new(),
-            portal_picks_source: config.portal_picks_source,
             quit_pending: false,
             keymap,
             shell,
@@ -106,8 +96,6 @@ impl App {
             overlay_open: false,
             cjk_font: None,
         };
-        // Listed up front: a list that grows while its popup is open is cut off at the old height.
-        app.monitors = app.listed_monitors();
         app.apply_language(ctx);
         app.apply_theme(ctx);
         app

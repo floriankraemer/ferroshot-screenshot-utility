@@ -3,7 +3,7 @@
 use super::shared::{self, Shared};
 use super::{area, plugins, pointer};
 use crate::{InputKind, Point, PointerImage, RecordError, Rect, Result, Target};
-use ferroshot_core::capture::default_backend;
+use ferroshot_core::capture::{default_backend, region};
 use gstreamer as gst;
 use gstreamer::prelude::*;
 use gstreamer_app::AppSrc;
@@ -33,9 +33,9 @@ pub struct Grab {
 
 /// The monitor scale and the area of `target`.
 fn resolve(target: Target) -> Result<(Rect, f32)> {
-    let monitors = default_backend()
-        .monitors()
-        .map_err(|err| RecordError::Backend(format!("cannot list the monitors: {err:?}")))?;
+    let desktop = default_backend();
+    let unlisted = |err| RecordError::Backend(format!("cannot list the monitors: {err:?}"));
+    let monitors = desktop.monitors().map_err(unlisted)?;
     let primary_scale = monitors.first().map_or(1.0, |m| m.scale);
     match target {
         Target::Monitor(id) => monitors
@@ -44,7 +44,10 @@ fn resolve(target: Target) -> Result<(Rect, f32)> {
             .map(|m| (m.rect, m.scale))
             .ok_or_else(|| RecordError::DeviceLost(format!("monitor {id}"))),
         Target::Region(region) => Ok((region, primary_scale)),
-        Target::ActiveWindow => Err(RecordError::Unsupported(
+        Target::CurrentMonitor => region::current_monitor(&monitors, desktop.pointer())
+            .map(|m| (m.rect, m.scale))
+            .map_err(unlisted),
+        Target::ActiveWindow | Target::WindowUnderCursor => Err(RecordError::Unsupported(
             "recording a single window on X11".into(),
         )),
     }

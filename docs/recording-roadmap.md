@@ -28,6 +28,7 @@ Start here:
 | Trimming | Needs a timeline editor | The export path (`sys/*/export.rs`) already decodes and re-encodes |
 | HEVC and AV1 | H.264 plays everywhere, others would need per-system codec probing | Encoder setup in `sys/*` and the MP4 writer in `ferroshot-record/src/mp4` |
 | Recording from the command line | The GUI came first | `ferroshot-cli` on top of `RecorderBackend` |
+| Full screen over several monitors | A capture item is one monitor or one window | Compose several captures in each `sys` backend |
 | Single window on X11 | The XShm grab reads the whole root window | `sys/linux/engine/x11_capture.rs` |
 | Cancelling an export | The recorder contract has no cancel call | `RecorderBackend::export` and `ferroshot-app/src/recording.rs` |
 | Opening a project file from the file manager | No file association is registered | Packaging files in `assets/` and the GUI command line |

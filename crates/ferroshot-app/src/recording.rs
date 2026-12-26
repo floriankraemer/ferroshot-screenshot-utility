@@ -5,22 +5,22 @@
 //! counter drops the result of a start that was cancelled. [`RecordingSession::tick`] advances the
 //! countdown and collects what the workers and the recorder reported.
 
-mod choice;
 mod event;
 mod files;
 mod open;
 mod phase;
+mod target;
 mod worker;
 
 #[cfg(test)]
 mod tests;
 
-pub use choice::RecordChoice;
 pub use event::{PERMISSION_COVERS_CLICKS, RecordingEvent, error_message};
 pub use files::name_preview;
 pub use open::{OpenError, Opened};
 pub use phase::RecordingState;
 use phase::{Countdown, Live, Phase};
+pub use target::target_of;
 
 use crate::clock::{Clock, WallClock};
 use crate::workflow::HIDE_SETTLE;

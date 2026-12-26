@@ -10,7 +10,7 @@ use crate::region::RegionSelector;
 use crate::session::{CaptureRequest, Session, SessionEvent};
 use ferroshot_core::annotate::Document;
 use ferroshot_core::capture::{Capture, CaptureMode, CaptureOptions};
-use ferroshot_core::geometry::{Monitor, Point, Rect};
+use ferroshot_core::geometry::Rect;
 use ferroshot_core::settings::Settings;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -226,14 +226,6 @@ impl Workflow {
 
     pub fn take_picked_region(&mut self) -> Option<Rect> {
         self.picked.take()
-    }
-
-    pub fn monitors(&self) -> Vec<Monitor> {
-        self.session.monitors()
-    }
-
-    pub fn pointer(&self) -> Option<Point> {
-        self.session.pointer()
     }
 
     fn settling(&self, request: CaptureRequest) -> Phase {

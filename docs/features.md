@@ -99,7 +99,7 @@ The [roadmap](recording-roadmap.md#state-of-testing) lists what ran on which sys
 
 | Function | Status |
 | --- | --- |
-| Record a monitor, a region or the active window to MP4 (H.264, AAC), 30 or 60 fps | Implemented; no single window on X11 |
+| Record what the capture mode says (one monitor, a window or a region) to MP4 (H.264, AAC), 30 or 60 fps | Implemented; no single window on X11 |
 | Pause, resume, stop from the window, the tray or global shortcuts | Implemented; no global shortcuts on Wayland |
 | Pointer halo, click animation, click sound | Implemented |
 | Pressed keys as keycaps, with a filter and a pause shortcut | Implemented, off by default |
