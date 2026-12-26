@@ -92,9 +92,14 @@ struct Picked {
     node: u32,
     logical: Option<Logical>,
     metadata: bool,
+    token: Option<String>,
 }
 
-async fn pick(request: &RecordingRequest) -> ashpd::Result<Picked> {
+async fn pick(
+    request: &RecordingRequest,
+    persist: PersistMode,
+    token: Option<&str>,
+) -> ashpd::Result<Picked> {
     let portal = Screencast::new().await?;
     let session = portal.create_session(Default::default()).await?;
     let mode = cursor_mode(
@@ -105,28 +110,17 @@ async fn pick(request: &RecordingRequest) -> ashpd::Result<Picked> {
         Target::ActiveWindow => SourceType::WINDOW,
         _ => SourceType::MONITOR,
     };
-    // Without a path the portal asks each time.
-    let path = token_path(request.target).filter(|_| request.settings.wayland_remember_screen);
-    let token = path.as_ref().and_then(|p| fs::read_to_string(p).ok());
-    let persist = match path {
-        Some(_) => PersistMode::ExplicitlyRevoked,
-        None => PersistMode::DoNot,
-    };
     let options = SelectSourcesOptions::default()
         .set_cursor_mode(mode)
         .set_sources(source)
         .set_multiple(false)
         .set_persist_mode(persist)
-        .set_restore_token(token.as_deref());
+        .set_restore_token(token);
     portal.select_sources(&session, options).await?.response()?;
     let streams = portal
         .start(&session, None, StartCastOptions::default())
         .await?
         .response()?;
-    if let (Some(path), Some(token)) = (&path, streams.restore_token()) {
-        // Without the stored token the next recording only asks again.
-        let _ = save_token(path, token);
-    }
     let stream = streams.streams().first().ok_or(ashpd::Error::NoResponse)?;
     let logical = stream.size().map(|(w, h)| {
         let (x, y) = stream.position().unwrap_or_default();
@@ -136,6 +130,7 @@ async fn pick(request: &RecordingRequest) -> ashpd::Result<Picked> {
         node: stream.pipe_wire_node_id(),
         logical,
         metadata: mode == CursorMode::METADATA,
+        token: streams.restore_token().map(ToOwned::to_owned),
         session,
         portal,
     })
@@ -149,15 +144,20 @@ async fn remote(picked: &Picked) -> ashpd::Result<OwnedFd> {
         .await
 }
 
-async fn open(request: &RecordingRequest) -> ashpd::Result<Cast> {
-    let picked = pick(request).await?;
+/// Also returns the token that lets the next recording skip the dialog.
+async fn open(
+    request: &RecordingRequest,
+    persist: PersistMode,
+    token: Option<&str>,
+) -> ashpd::Result<(Cast, Option<String>)> {
+    let picked = pick(request, persist, token).await?;
     let video = remote(&picked).await?;
     let cursor = if picked.metadata {
         Some(remote(&picked).await?)
     } else {
         None
     };
-    Ok(Cast {
+    let cast = Cast {
         video,
         cursor,
         node: picked.node,
@@ -169,12 +169,26 @@ async fn open(request: &RecordingRequest) -> ashpd::Result<Cast> {
         window: request.target == Target::ActiveWindow,
         metadata: picked.metadata,
         session: picked.session,
-    })
+    };
+    Ok((cast, picked.token))
 }
 
 impl Cast {
     pub fn open(request: &RecordingRequest) -> Result<Self> {
-        pollster::block_on(open(request)).map_err(portal_error)
+        // Without a path the portal asks each time.
+        let path = token_path(request.target).filter(|_| request.settings.wayland_remember_screen);
+        let token = path.as_ref().and_then(|p| fs::read_to_string(p).ok());
+        let persist = match path {
+            Some(_) => PersistMode::ExplicitlyRevoked,
+            None => PersistMode::DoNot,
+        };
+        let (cast, next) =
+            pollster::block_on(open(request, persist, token.as_deref())).map_err(portal_error)?;
+        if let (Some(path), Some(next)) = (path, next) {
+            // Without the stored token the next recording only asks again.
+            let _ = save_token(&path, &next);
+        }
+        Ok(cast)
     }
 
     pub fn pointer_metadata(&self) -> bool {
